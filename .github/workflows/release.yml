@@ -1,0 +1,80 @@
+name: Build & Release Torus
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Universal · Test · Package
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run C hardware bridge tests
+        run: |
+          mkdir -p .build/c-tests
+          cc -Wall -Wextra -Werror -Wno-nullability-completeness \
+            -I Sources/TorusHardwareBridge/include \
+            Sources/TorusHardwareBridge/*.c \
+            Tests/TorusHardwareBridgeCTests/test_hardware_bridge.c \
+            -framework CoreFoundation -framework IOKit \
+            -o .build/c-tests/test_hardware_bridge
+          ./.build/c-tests/test_hardware_bridge
+
+      - name: Run unit tests
+        # --disable-sandbox 与本地一致；CI runner 若支持原生沙箱可去掉该 flag
+        run: swift test --disable-sandbox
+
+      - name: Build Universal 2 binary & package app
+        # 只有版本 tag 才要求真凭据 + 公证；普通 push 明确产出 ad-hoc 调试包，
+        # release.sh 不会写 dist/.release-ready，因此不可能被发布。
+        run: bash scripts/release.sh
+        env:
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'ci' }}
+          REQUIRE_SIGNING: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '0' }}
+          DEVELOPER_ID_APPLICATION: ${{ secrets.DEVELOPER_ID_APPLICATION }}
+          NOTARY_KEYCHAIN_PROFILE: ${{ secrets.NOTARY_KEYCHAIN_PROFILE }}
+
+      - name: Enforce release gate (tag builds only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        # 任何签名/公证/校验失败都会让 release.sh 以非 0 退出；这里是第二道显式闸门，
+        # 防止有人误改脚本把失败 continue-on-error 掉之后仍然发布。
+        run: |
+          set -euo pipefail
+          test -f dist/.release-ready || { echo "ERROR: release gate not satisfied" >&2; exit 1; }
+          ls dist/*.dmg.sha256 >/dev/null 2>&1 || { echo "ERROR: missing SHA-256 manifest" >&2; exit 1; }
+          grep -q 'sha256 "[0-9a-f]\{64\}"' dist/torus.rb || { echo "ERROR: publish-ready Cask missing" >&2; exit 1; }
+          echo "Signed, notarized and stapled release verified."
+
+      - name: Upload build artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Torus-${{ github.ref_type == 'tag' && github.ref_name || 'ci' }}
+          path: |
+            dist/Torus-*.dmg
+            dist/Torus-*.dmg.sha256
+            dist/torus.rb
+
+      - name: Publish GitHub Release (only on signed + notarized tag builds)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Torus-*.dmg
+            dist/Torus-*.dmg.sha256
+            dist/torus.rb
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Package.swift 已链接 Sparkle >= 2.6.0；当发布凭据注入 SPARKLE_PUBLIC_ED_KEY 与
+      # SUFeedURL（以及对应 appcast EdDSA 签名）后，OmniUpdaterController 自动启用应用内
+      # SPUStandardUpdaterController 更新流并将生成版 Cask 升级为 auto_updates true；
+      # 未配置密钥时安全降级为仅由用户主动触发的 GitHub Releases API 版本比对。

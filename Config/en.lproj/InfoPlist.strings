@@ -1,0 +1,4 @@
+"NSBluetoothAlwaysUsageDescription" = "Torus needs Bluetooth access to inspect connected peripherals (such as AirPods, mice, and keyboards) and show their battery levels in the menu bar and console.";
+"NSLocalNetworkUsageDescription" = "Torus needs local network interface access to read your local IPv4 address and negotiated wireless link parameters.";
+"NSLocationUsageDescription" = "Since macOS 14, Apple treats Wi-Fi network names and the current SSID as location data. Torus needs Location Services only to display Wi-Fi names and never records or uploads your location.";
+"NSLocationWhenInUseUsageDescription" = "Since macOS 14, Apple treats Wi-Fi network names and the current SSID as location data. Torus needs Location Services only to display Wi-Fi names and never records or uploads your location.";

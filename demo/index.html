@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Torus 三合一状态图标设计规范与实时仿真演示</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card-bg: rgba(255, 255, 255, 0.05);
+      --card-border: rgba(255, 255, 255, 0.1);
+      --text-main: #f0f6fc;
+      --text-muted: #8b949e;
+      --accent: #2f81f7;
+      --green: #30d158;
+      --red: #ff453a;
+      --amber: #ff9f0a;
+      --blue: #0a84ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      padding: 32px 24px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 28px;
+    }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 12px;
+      background: rgba(47, 129, 247, 0.2);
+      color: var(--accent);
+      border: 1px solid rgba(47, 129, 247, 0.4);
+    }
+
+    p.subtitle {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-top: 6px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* 仿真画布区域 */
+    .preview-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .mock-menubar {
+      width: 100%;
+      height: 48px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      transition: background 0.3s ease, color 0.3s ease;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .menubar-dark {
+      background: rgba(22, 27, 34, 0.85);
+      color: #f0f6fc;
+    }
+
+    .menubar-light {
+      background: rgba(245, 245, 247, 0.9);
+      color: #1d1d1f;
+      border-color: rgba(0, 0, 0, 0.1);
+    }
+
+    .menubar-left {
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    .menubar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* 大倍率放大视口 */
+    .magnified-box {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 10px;
+    }
+
+    .layer-view {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px dashed rgba(255, 255, 255, 0.15);
+    }
+
+    .layer-title {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      font-weight: 500;
+    }
+
+    /* 控制面板表单 */
+    .control-group {
+      margin-bottom: 16px;
+    }
+
+    .control-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .range-slider {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 13px;
+    }
+
+    .toggle-row:last-child {
+      border-bottom: none;
+    }
+
+    select, button {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    select:focus, button:hover {
+      border-color: var(--accent);
+      background: rgba(47, 129, 247, 0.15);
+    }
+
+    .theme-switch-btn {
+      padding: 4px 10px;
+      font-size: 11px;
+    }
+
+    canvas {
+      image-rendering: pixelated;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>
+      Torus 数据驱动三合一图标
+      <span class="badge">Dual-Layer Interactive Demo</span>
+    </h1>
+    <p class="subtitle">
+      实时双图层分离（模板层 Template Image + 物理色彩层 Chromatic Image）与自适应渲染仿真器
+    </p>
+  </header>
+
+  <div class="main-grid">
+    <!-- 左侧：实时仿真展示区 -->
+    <div class="card preview-stage">
+      <div class="card-title" style="width: 100%;">
+        <span>菜单栏原生渲染视角</span>
+        <button id="toggleThemeBtn" class="theme-switch-btn">切换 macOS 浅色/深色主题</button>
+      </div>
+
+      <!-- 模拟 macOS 菜单栏 -->
+      <div id="mockMenuBar" class="mock-menubar menubar-dark">
+        <div class="menubar-left">Torus Demo</div>
+        <div class="menubar-right">
+          <canvas id="menuBarCanvas" width="44" height="44" style="width: 22px; height: 22px; cursor: pointer;"></canvas>
+          <span style="font-size: 12px; opacity: 0.7;">23:08</span>
+        </div>
+      </div>
+
+      <!-- 放大 8 倍的图层分解观察区 -->
+      <div class="card-title" style="width: 100%; margin-top: 14px;">
+        <span>双图层架构微观分解 (8× Retina 放大)</span>
+      </div>
+
+      <div class="magnified-box">
+        <div class="layer-view">
+          <canvas id="templateCanvas" width="176" height="176" style="width: 88px; height: 88px;"></canvas>
+          <span class="layer-title">图层 1：模板层 (黑白反色)</span>
+        </div>
+        <div class="layer-view">
+          <canvas id="chromaticCanvas" width="176" height="176" style="width: 88px; height: 88px;"></canvas>
+          <span class="layer-title">图层 2：彩色层 (独立色彩)</span>
+        </div>
+      </div>
+
+      <div class="layer-view" style="width: 100%;">
+        <canvas id="compositeCanvas" width="176" height="176" style="width: 88px; height: 88px;"></canvas>
+        <span class="layer-title">最终合成 (Composite Output)</span>
+      </div>
+    </div>
+
+    <!-- 右侧：数据驱动参数控制区 -->
+    <div class="card">
+      <div class="card-title">
+        <span>遥测状态与槽位动态注入</span>
+      </div>
+
+      <!-- 电池控制 -->
+      <div class="control-group">
+        <div class="control-label">
+          <span>电量 (Battery Level)</span>
+          <span id="batteryVal">85%</span>
+        </div>
+        <input type="range" id="batterySlider" class="range-slider" min="0" max="100" value="85">
+      </div>
+
+      <div class="toggle-row">
+        <span>接通电源适配器 (Plugged In)</span>
+        <input type="checkbox" id="pluggedInCheck" checked>
+      </div>
+
+      <div class="toggle-row">
+        <span>电池充电中 (Is Charging)</span>
+        <input type="checkbox" id="chargingCheck" checked>
+      </div>
+
+      <!-- 防休眠控制 -->
+      <div class="toggle-row" style="margin-top: 8px;">
+        <span>防休眠守护激活 (Awake Active)</span>
+        <input type="checkbox" id="awakeCheck">
+      </div>
+
+      <div class="control-group" id="awakeGroup" style="display: none; margin-top: 8px;">
+        <div class="control-label">
+          <span>防休眠倒计时进度</span>
+          <span id="awakeVal">60%</span>
+        </div>
+        <input type="range" id="awakeSlider" class="range-slider" min="0" max="100" value="60">
+      </div>
+
+      <!-- 中心槽位控制 -->
+      <div class="control-group" style="margin-top: 14px;">
+        <div class="control-label">中心核心槽位 (Center Focal Slot)</div>
+        <select id="centerFocalSelect" style="width: 100%;">
+          <option value="wifi">Wi-Fi 无线网络 (Wi-Fi)</option>
+          <option value="ethernet">以太网线接口 (Ethernet)</option>
+          <option value="airpods">AirPods / 蓝牙音频 (Audio)</option>
+          <option value="input_en">输入法：英文 (A)</option>
+          <option value="input_zh">输入法：拼音 (拼)</option>
+          <option value="throughput">下行实时网速 (2.8M)</option>
+          <option value="power">实时整机瓦数 (12W)</option>
+        </select>
+      </div>
+
+      <!-- 音量控制 -->
+      <div class="control-group" style="margin-top: 14px;">
+        <div class="control-label">
+          <span>主输出音量 (Volume)</span>
+          <span id="volumeVal">70%</span>
+        </div>
+        <input type="range" id="volumeSlider" class="range-slider" min="0" max="100" value="70">
+      </div>
+
+      <div class="toggle-row">
+        <span>静音 (Muted)</span>
+        <input type="checkbox" id="mutedCheck">
+      </div>
+
+      <div class="toggle-row">
+        <span>蓝牙音频设备接管 (Bluetooth Audio Active)</span>
+        <input type="checkbox" id="btAudioCheck">
+      </div>
+
+      <div class="control-group" style="margin-top: 12px;">
+        <div class="control-label">底部音量指示样式</div>
+        <select id="volumeStyleSelect" style="width: 100%;">
+          <option value="dot">经典多彩圆点 (Chromatic Dot)</option>
+          <option value="arc">底部平滑圆弧 (Bottom Arc Bar)</option>
+          <option value="hidden">隐藏音量 (Hidden)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 状态模型
+  const state = {
+    isDark: true,
+    battery: 85,
+    isPlugged: true,
+    isCharging: true,
+    isAwake: false,
+    awakeProgress: 60,
+    centerFocal: 'wifi',
+    volume: 70,
+    isMuted: false,
+    isBtAudio: false,
+    volumeStyle: 'dot'
+  };
+
+  // 绑定控件
+  const toggleThemeBtn = document.getElementById('toggleThemeBtn');
+  const mockMenuBar = document.getElementById('mockMenuBar');
+  const batterySlider = document.getElementById('batterySlider');
+  const batteryVal = document.getElementById('batteryVal');
+  const pluggedInCheck = document.getElementById('pluggedInCheck');
+  const chargingCheck = document.getElementById('chargingCheck');
+  const awakeCheck = document.getElementById('awakeCheck');
+  const awakeGroup = document.getElementById('awakeGroup');
+  const awakeSlider = document.getElementById('awakeSlider');
+  const awakeVal = document.getElementById('awakeVal');
+  const centerFocalSelect = document.getElementById('centerFocalSelect');
+  const volumeSlider = document.getElementById('volumeSlider');
+  const volumeVal = document.getElementById('volumeVal');
+  const mutedCheck = document.getElementById('mutedCheck');
+  const btAudioCheck = document.getElementById('btAudioCheck');
+  const volumeStyleSelect = document.getElementById('volumeStyleSelect');
+
+  toggleThemeBtn.onclick = () => {
+    state.isDark = !state.isDark;
+    mockMenuBar.className = 'mock-menubar ' + (state.isDark ? 'menubar-dark' : 'menubar-light');
+    render();
+  };
+
+  batterySlider.oninput = (e) => {
+    state.battery = parseInt(e.target.value);
+    batteryVal.textContent = state.battery + '%';
+    render();
+  };
+
+  pluggedInCheck.onchange = (e) => {
+    state.isPlugged = e.target.checked;
+    render();
+  };
+
+  chargingCheck.onchange = (e) => {
+    state.isCharging = e.target.checked;
+    render();
+  };
+
+  awakeCheck.onchange = (e) => {
+    state.isAwake = e.target.checked;
+    awakeGroup.style.display = state.isAwake ? 'block' : 'none';
+    render();
+  };
+
+  awakeSlider.oninput = (e) => {
+    state.awakeProgress = parseInt(e.target.value);
+    awakeVal.textContent = state.awakeProgress + '%';
+    render();
+  };
+
+  centerFocalSelect.onchange = (e) => {
+    state.centerFocal = e.target.value;
+    render();
+  };
+
+  volumeSlider.oninput = (e) => {
+    state.volume = parseInt(e.target.value);
+    volumeVal.textContent = state.volume + '%';
+    render();
+  };
+
+  mutedCheck.onchange = (e) => {
+    state.isMuted = e.target.checked;
+    render();
+  };
+
+  btAudioCheck.onchange = (e) => {
+    state.isBtAudio = e.target.checked;
+    render();
+  };
+
+  volumeStyleSelect.onchange = (e) => {
+    state.volumeStyle = e.target.value;
+    render();
+  };
+
+  // 画布准备
+  const menuBarCanvas = document.getElementById('menuBarCanvas');
+  const templateCanvas = document.getElementById('templateCanvas');
+  const chromaticCanvas = document.getElementById('chromaticCanvas');
+  const compositeCanvas = document.getElementById('compositeCanvas');
+
+  function renderLayer(ctx, scale, mode) {
+    // mode: 'template', 'chromatic', 'composite'
+    const cx = 22 * scale;
+    const cy = 22 * scale;
+    const r = 18 * scale;
+    const lineWidth = 3.6 * scale;
+
+    ctx.clearRect(0, 0, 44 * scale, 44 * scale);
+    ctx.lineCap = 'round';
+
+    const templateColor = state.isDark ? '#FFFFFF' : '#1D1D1F';
+    const templateDimColor = state.isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.2)';
+
+    // 1. 模板层：外环背景轨 (Notch 从 -110度到 -70度 开口，底部从 70度到 110度 开口)
+    if (mode === 'template' || mode === 'composite') {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, -0.38 * Math.PI, 0.38 * Math.PI, false);
+      ctx.strokeStyle = templateDimColor;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0.62 * Math.PI, 1.38 * Math.PI, false);
+      ctx.strokeStyle = templateDimColor;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+
+      // 中心槽位绘制
+      ctx.fillStyle = templateColor;
+      ctx.strokeStyle = templateColor;
+      ctx.lineWidth = 2 * scale;
+
+      if (state.centerFocal === 'wifi') {
+        // Wi-Fi 信号弧
+        ctx.beginPath();
+        ctx.arc(cx, cy + 3 * scale, 8 * scale, 1.25 * Math.PI, 1.75 * Math.PI, false);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy + 3 * scale, 4.5 * scale, 1.25 * Math.PI, 1.75 * Math.PI, false);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy + 3 * scale, 1.5 * scale, 0, 2 * Math.PI);
+        ctx.fill();
+      } else if (state.centerFocal === 'ethernet') {
+        // 以太网矩形与引脚
+        ctx.strokeRect(cx - 6 * scale, cy - 5 * scale, 12 * scale, 10 * scale);
+        ctx.fillRect(cx - 3 * scale, cy + 5 * scale, 6 * scale, 2 * scale);
+      } else if (state.centerFocal === 'airpods') {
+        // 耳机
+        ctx.beginPath();
+        ctx.arc(cx, cy - 2 * scale, 7 * scale, Math.PI, 0, false);
+        ctx.stroke();
+        ctx.fillRect(cx - 8 * scale, cy - 3 * scale, 3 * scale, 7 * scale);
+        ctx.fillRect(cx + 5 * scale, cy - 3 * scale, 3 * scale, 7 * scale);
+      } else if (state.centerFocal === 'input_en') {
+        ctx.font = `bold ${12 * scale}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('A', cx, cy);
+      } else if (state.centerFocal === 'input_zh') {
+        ctx.font = `bold ${10 * scale}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('拼', cx, cy);
+      } else if (state.centerFocal === 'throughput') {
+        ctx.font = `bold ${8.5 * scale}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('2.8M', cx, cy);
+      } else if (state.centerFocal === 'power') {
+        ctx.font = `bold ${9 * scale}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('12W', cx, cy);
+      }
+    }
+
+    // 2. 彩色层：电量环 / 防休眠环 + 闪电 + 音量指示
+    if (mode === 'chromatic' || mode === 'composite') {
+      const isLow = state.battery <= 20 && !state.isPlugged;
+      let ringColor = isLow ? '#FF453A' : '#30D158';
+      if (state.isAwake) ringColor = '#FF9F0A';
+
+      // 计算当前进度弧
+      const p = state.isAwake ? (state.awakeProgress / 100) : (state.battery / 100);
+      const startAngle = -0.38 * Math.PI;
+      const totalSweep = 1.76 * Math.PI; // 避开上下豁口
+      const endAngle = startAngle + p * totalSweep;
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, startAngle, endAngle, false);
+      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+
+      // 顶部豁口闪电（若正在充电）
+      if (state.isCharging) {
+        ctx.fillStyle = '#30D158';
+        ctx.beginPath();
+        ctx.moveTo(cx + 1 * scale, cy - r - 4 * scale);
+        ctx.lineTo(cx - 3 * scale, cy - r + 1 * scale);
+        ctx.lineTo(cx, cy - r + 1 * scale);
+        ctx.lineTo(cx - 1 * scale, cy - r + 5 * scale);
+        ctx.lineTo(cx + 3 * scale, cy - r);
+        ctx.lineTo(cx, cy - r);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 底部音量
+      if (state.volumeStyle === 'dot') {
+        const v = state.isMuted ? 0 : (state.volume / 100);
+        const dotAngle = 0.62 * Math.PI + v * (0.76 * Math.PI);
+        const dotX = cx + r * Math.cos(dotAngle);
+        const dotY = cy + r * Math.sin(dotAngle);
+        const dotColor = state.isMuted ? '#8E8E93' : (state.isBtAudio ? '#0A84FF' : '#FFFFFF');
+
+        ctx.beginPath();
+        ctx.arc(dotX, dotY, 3.2 * scale, 0, 2 * Math.PI);
+        ctx.fillStyle = dotColor;
+        ctx.fill();
+      } else if (state.volumeStyle === 'arc' && !state.isMuted) {
+        const v = state.volume / 100;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0.62 * Math.PI, 0.62 * Math.PI + v * (0.76 * Math.PI), false);
+        ctx.strokeStyle = state.isBtAudio ? '#0A84FF' : '#FFFFFF';
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+      }
+    }
+  }
+
+  function render() {
+    renderLayer(menuBarCanvas.getContext('2d'), 1, 'composite');
+    renderLayer(templateCanvas.getContext('2d'), 4, 'template');
+    renderLayer(chromaticCanvas.getContext('2d'), 4, 'chromatic');
+    renderLayer(compositeCanvas.getContext('2d'), 4, 'composite');
+  }
+
+  render();
+</script>
+
+</body>
+</html>

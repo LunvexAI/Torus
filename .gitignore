@@ -1,0 +1,12 @@
+.build/
+.swiftpm/
+dist/
+DerivedData/
+*.xcodeproj/
+*.xcworkspace/
+*.dmg
+*.dSYM/
+.DS_Store
+.env
+.env.*
+skills-lock.json

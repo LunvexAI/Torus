@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞报告 (Security Vulnerability)
+    url: https://github.com/LunvexAI/Torus/blob/main/SECURITY.md
+    about: 如发现涉及特权助手提权、XPC 验签或本地插件路径校验的安全隐患，请勿在公开 Issue 披露。
+  - name: 架构与设计文档 (Architecture & ADRs)
+    url: https://github.com/LunvexAI/Torus/blob/main/docs/ARCHITECTURE.md
+    about: 提交问题或建议前，可先查阅单向模块设计与架构决策记录。

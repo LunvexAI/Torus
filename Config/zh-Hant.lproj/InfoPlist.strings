@@ -1,0 +1,4 @@
+"NSBluetoothAlwaysUsageDescription" = "Torus 需要藍牙權限以偵測已連接周邊設備（如 AirPods、滑鼠、鍵盤）的電量，並在選單列與控制台呈現。";
+"NSLocalNetworkUsageDescription" = "Torus 需要區域網路介面存取權限以即時讀取本機區網 IP 與協商無線連線參數。";
+"NSLocationUsageDescription" = "自 macOS 14 起，Apple 將 Wi-Fi 網路名稱與目前 SSID 視為位置資料。Torus 僅在顯示網路名稱時需要「定位服務」權限，不會記錄或上傳你的位置。";
+"NSLocationWhenInUseUsageDescription" = "自 macOS 14 起，Apple 將 Wi-Fi 網路名稱與目前 SSID 視為位置資料。Torus 僅在顯示網路名稱時需要「定位服務」權限，不會記錄或上傳你的位置。";

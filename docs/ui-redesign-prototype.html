@@ -1,0 +1,2634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Torus UI 架构原型 · Bento 驾驶舱 × OmniRing 微环图标语言</title>
+  <style>
+    :root {
+      --bg-page: #0c0d10;
+      --bg-surface: #15171c;
+      --bg-elevated: #1c1f26;
+      --bg-tile: rgba(255, 255, 255, 0.045);
+      --bg-tile-hover: rgba(255, 255, 255, 0.075);
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #f2f4f8;
+      --text-secondary: #9aa3b2;
+      --text-muted: #687283;
+      --accent: #2dd4bf;
+      --accent-soft: rgba(45, 212, 191, 0.15);
+      --accent-border: rgba(45, 212, 191, 0.44);
+      --accent-contrast: #0f172a;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+      --shadow-panel: 0 28px 64px rgba(0, 0, 0, 0.56), 0 0 0 1px rgba(255, 255, 255, 0.11);
+      --radius-panel: 20px;
+      --radius-tile: 13px;
+      --radius-pill: 999px;
+      --mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    }
+
+    body[data-theme="light"] {
+      --bg-page: #eceef2;
+      --bg-surface: #f7f8fa;
+      --bg-elevated: #ffffff;
+      --bg-tile: rgba(15, 23, 42, 0.038);
+      --bg-tile-hover: rgba(15, 23, 42, 0.065);
+      --border-subtle: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --text-primary: #141821;
+      --text-secondary: #535d6e;
+      --text-muted: #7f899b;
+      --accent: #0d9488;
+      --accent-soft: rgba(13, 148, 136, 0.13);
+      --accent-border: rgba(13, 148, 136, 0.42);
+      --accent-contrast: #ffffff;
+      --shadow-panel: 0 24px 56px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.09);
+    }
+
+    body[data-accent="mono"] {
+      --accent: #e5e7eb;
+      --accent-soft: rgba(229, 231, 235, 0.14);
+      --accent-border: rgba(229, 231, 235, 0.40);
+      --accent-contrast: #111318;
+    }
+
+    body[data-theme="light"][data-accent="mono"] {
+      --accent: #1f2937;
+      --accent-soft: rgba(31, 41, 55, 0.12);
+      --accent-border: rgba(31, 41, 55, 0.34);
+      --accent-contrast: #ffffff;
+    }
+
+    body[data-accent="cobalt"] {
+      --accent: #5b9df9;
+      --accent-soft: rgba(91, 157, 249, 0.16);
+      --accent-border: rgba(91, 157, 249, 0.44);
+      --accent-contrast: #0c1322;
+    }
+
+    body[data-theme="light"][data-accent="cobalt"] {
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.13);
+      --accent-border: rgba(37, 99, 235, 0.38);
+      --accent-contrast: #ffffff;
+    }
+
+    body[data-accent="pine"] {
+      --accent: #34d399;
+      --accent-soft: rgba(52, 211, 153, 0.15);
+      --accent-border: rgba(52, 211, 153, 0.42);
+      --accent-contrast: #0b1914;
+    }
+
+    body[data-theme="light"][data-accent="pine"] {
+      --accent: #059669;
+      --accent-soft: rgba(5, 150, 105, 0.13);
+      --accent-border: rgba(5, 150, 105, 0.38);
+      --accent-contrast: #ffffff;
+    }
+
+    body[data-accent="amber"] {
+      --accent: #e88b28;
+      --accent-soft: rgba(232, 139, 40, 0.16);
+      --accent-border: rgba(232, 139, 40, 0.45);
+      --accent-contrast: #141008;
+    }
+
+    body[data-theme="light"][data-accent="amber"] {
+      --accent: #c96d12;
+      --accent-soft: rgba(201, 109, 18, 0.14);
+      --accent-border: rgba(201, 109, 18, 0.40);
+      --accent-contrast: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.45;
+      transition: background 0.22s ease, color 0.22s ease;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .tabular {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 顶部模拟 macOS 菜单栏 */
+    .menubar-stage {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-subtle);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .menubar-stage.wallpaper-dark {
+      background: rgba(18, 20, 26, 0.84);
+      color: #f3f5f8;
+    }
+
+    .menubar-stage.wallpaper-light {
+      background: rgba(244, 245, 249, 0.88);
+      color: #151821;
+    }
+
+    .menubar-stage.wallpaper-dusk {
+      background: linear-gradient(90deg, rgba(22, 26, 39, 0.88), rgba(44, 34, 48, 0.86));
+      color: #f6f7fb;
+    }
+
+    .menubar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      height: 36px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      user-select: none;
+    }
+
+    .menubar-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-weight: 500;
+      opacity: 0.92;
+    }
+
+    .menubar-left .sys-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .menubar-menu-items {
+      display: flex;
+      gap: 13px;
+      font-size: 12px;
+      opacity: 0.72;
+    }
+
+    .menubar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .menubar-hint {
+      font-size: 11px;
+      opacity: 0.62;
+      margin-right: 4px;
+    }
+
+    .capsule-tray {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 7px;
+      border-radius: 8px;
+      background: rgba(127, 137, 155, 0.14);
+      border: 1px solid rgba(127, 137, 155, 0.22);
+    }
+
+    .capsule-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 4px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.14s ease, transform 0.1s ease;
+    }
+
+    .capsule-btn:hover {
+      background: rgba(127, 137, 155, 0.22);
+    }
+
+    .capsule-btn:active {
+      transform: scale(0.95);
+    }
+
+    .capsule-btn.active {
+      background: rgba(127, 137, 155, 0.28);
+    }
+
+    .capsule-btn.hidden {
+      display: none;
+    }
+
+    .menubar-clock {
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0.88;
+    }
+
+    /* 主容器 */
+    .page-wrap {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px 20px 56px;
+      display: grid;
+      gap: 24px;
+    }
+
+    .hero-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .hero-title-group h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-title-group p {
+      margin: 6px 0 0;
+      color: var(--text-secondary);
+      font-size: 13px;
+      max-width: 780px;
+    }
+
+    .preset-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill-btn {
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .pill-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* 第一部分：图标图腾对比实验室 */
+    .section-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 18px 20px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .section-head span {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .icon-lab-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 1020px) {
+      .icon-lab-grid {
+        grid-template-columns: repeat(2, minmax(210px, 1fr));
+      }
+    }
+
+    @media (max-width: 580px) {
+      .icon-lab-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .totem-option {
+      text-align: left;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-tile);
+      cursor: pointer;
+      display: grid;
+      gap: 10px;
+      transition: all 0.16s ease;
+    }
+
+    .totem-option:hover {
+      background: var(--bg-tile-hover);
+      border-color: var(--border-strong);
+    }
+
+    .totem-option.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      box-shadow: inset 0 0 0 1px var(--accent-border);
+    }
+
+    .totem-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .totem-name {
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .totem-tag {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(127, 137, 155, 0.18);
+      color: var(--text-secondary);
+    }
+
+    .totem-option.selected .totem-tag {
+      background: var(--accent);
+      color: var(--accent-contrast);
+    }
+
+    .totem-canvases {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(10, 12, 16, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    body[data-theme="light"] .totem-canvases {
+      background: rgba(255, 255, 255, 0.85);
+      border-color: rgba(15, 23, 42, 0.08);
+    }
+
+    .totem-desc {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .anatomy-bar {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 20px;
+      align-items: center;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--bg-tile);
+      border: 1px solid var(--border-subtle);
+    }
+
+    @media (max-width: 820px) {
+      .anatomy-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .anatomy-ring {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .anatomy-item {
+      display: grid;
+      gap: 6px;
+      justify-items: center;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .anatomy-frame {
+      width: 96px;
+      height: 96px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #101218;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    body[data-theme="light"] .anatomy-frame {
+      background: #ffffff;
+      border-color: rgba(15, 23, 42, 0.12);
+    }
+
+    .diff-points {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+    }
+
+    .diff-chip {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .diff-chip strong {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+
+    .diff-chip span {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    /* 第二部分：核心舞台（Bento 驾驶舱 + 新版设置窗 + 状态调试台） */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 452px minmax(360px, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+    }
+
+    .panel-column {
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+    }
+
+    .column-caption {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* 方案一：Bento Cockpit 面板实体 */
+    .bento-panel {
+      width: 448px;
+      min-height: 608px;
+      background: var(--bg-surface);
+      border-radius: var(--radius-panel);
+      box-shadow: var(--shadow-panel);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bento-header {
+      padding: 13px 16px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .brand-badge {
+      font-size: 10px;
+      font-family: var(--mono);
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-tile);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-tile-hover);
+      border-color: var(--border-strong);
+    }
+
+    .bento-toast {
+      margin: 8px 14px 0;
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      font-size: 11.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .bento-toast.hidden {
+      display: none;
+    }
+
+    .bento-body {
+      padding: 12px 14px;
+      display: grid;
+      gap: 10px;
+      flex: 1;
+      align-content: start;
+    }
+
+    /* 顶部 Live Telemetry Hero 条 */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .tele-cell {
+      padding: 8px 9px;
+      border-radius: 11px;
+      background: var(--bg-tile);
+      border: 1px solid var(--border-subtle);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: grid;
+      gap: 2px;
+    }
+
+    .tele-cell:hover {
+      background: var(--bg-tile-hover);
+      border-color: var(--border-strong);
+    }
+
+    .tele-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tele-val {
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .tele-sub {
+      font-size: 10px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 2 列 Bento 网格 */
+    .bento-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .bento-tile {
+      padding: 11px 12px;
+      border-radius: var(--radius-tile);
+      background: var(--bg-tile);
+      border: 1px solid var(--border-subtle);
+      display: grid;
+      gap: 8px;
+      align-content: start;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .bento-tile.emphasized {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+
+    .bento-tile.danger-emphasized {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.42);
+    }
+
+    .tile-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tile-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .tile-action-link {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 10.5px;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 6px;
+    }
+
+    .tile-action-link:hover {
+      background: rgba(127, 137, 155, 0.18);
+      color: var(--text-primary);
+    }
+
+    .switch-chip {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .switch-chip.on {
+      background: var(--accent);
+      border-color: transparent;
+      color: var(--accent-contrast);
+    }
+
+    .switch-chip.red-on {
+      background: var(--danger);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .seg-mini {
+      display: flex;
+      gap: 4px;
+    }
+
+    .seg-mini button {
+      flex: 1;
+      padding: 4px 5px;
+      font-size: 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .seg-mini button.active {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .bt-device-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .buds-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .bud-cell {
+      padding: 4px 6px;
+      border-radius: 7px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+    }
+
+    /* 通栏精密刻度推子卡 */
+    .faders-card {
+      padding: 11px 12px;
+      border-radius: var(--radius-tile);
+      background: var(--bg-tile);
+      border: 1px solid var(--border-subtle);
+      display: grid;
+      gap: 9px;
+    }
+
+    .fader-row {
+      display: grid;
+      gap: 5px;
+    }
+
+    .fader-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+    }
+
+    .fader-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 550;
+    }
+
+    .badge-gamma {
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--warn);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .badge-ddc {
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(34, 197, 94, 0.14);
+      color: var(--ok);
+      border: 1px solid rgba(34, 197, 94, 0.32);
+    }
+
+    /* 自绘精密刻度滑块 */
+    .precision-slider-wrap {
+      position: relative;
+      height: 20px;
+      display: flex;
+      align-items: center;
+    }
+
+    .precision-ticks {
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 8px;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      opacity: 0.35;
+    }
+
+    .precision-ticks span {
+      width: 1px;
+      height: 5px;
+      background: var(--text-secondary);
+    }
+
+    .precision-ticks span.major {
+      height: 8px;
+      opacity: 0.9;
+    }
+
+    input[type="range"].precision {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(127, 137, 155, 0.32);
+      outline: none;
+      position: relative;
+      z-index: 2;
+      cursor: pointer;
+    }
+
+    input[type="range"].precision::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 16px;
+      border-radius: 4px;
+      background: var(--text-primary);
+      border: 2px solid var(--accent);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    /* 性能微图与剪贴板 */
+    .sparkline-box {
+      height: 36px;
+      width: 100%;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+    }
+
+    .mem-stack {
+      height: 7px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      gap: 1px;
+      background: rgba(127, 137, 155, 0.2);
+    }
+
+    .mem-legend {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    .clip-search {
+      width: 100%;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      font-size: 11px;
+      outline: none;
+    }
+
+    .clip-search:focus {
+      border-color: var(--accent-border);
+    }
+
+    .clip-list {
+      display: grid;
+      gap: 4px;
+    }
+
+    .clip-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 7px;
+      border-radius: 7px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      font-size: 10.5px;
+    }
+
+    .clip-text {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .clip-pin {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--text-muted);
+    }
+
+    .clip-pin.pinned {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* 二级下钻页 */
+    .drill-card {
+      padding: 12px;
+      border-radius: var(--radius-tile);
+      background: var(--bg-tile);
+      border: 1px solid var(--border-subtle);
+      display: grid;
+      gap: 8px;
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      padding: 3px 0;
+      border-bottom: 1px dashed var(--border-subtle);
+    }
+
+    .kv-row:last-child {
+      border-bottom: none;
+    }
+
+    .bento-footer {
+      padding: 9px 14px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      background: rgba(127, 137, 155, 0.04);
+    }
+
+    .footer-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+
+    .footer-btn:hover {
+      background: var(--bg-tile-hover);
+      border-color: var(--border-subtle);
+      color: var(--text-primary);
+    }
+
+    /* 右侧栏：新版 4 栏顶部工具栏设置窗 + 调试台 */
+    .right-column {
+      width: 100%;
+      display: grid;
+      gap: 18px;
+    }
+
+    .settings-window {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.25);
+    }
+
+    .settings-titlebar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(127, 137, 155, 0.06);
+    }
+
+    .traffic-lights {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .traffic-lights span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .toolbar-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-tab {
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toolbar-tab:hover {
+      background: var(--bg-tile);
+      color: var(--text-primary);
+    }
+
+    .toolbar-tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .settings-body {
+      padding: 16px 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .setting-group {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--bg-tile);
+      border: 1px solid var(--border-subtle);
+      display: grid;
+      gap: 10px;
+    }
+
+    .setting-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    .setting-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .hotkey-pill {
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px 16px;
+    }
+
+    .sim-control {
+      display: grid;
+      gap: 4px;
+      font-size: 12px;
+    }
+
+    .sim-control label {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-secondary);
+    }
+
+    select.clean-select {
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body data-theme="dark" data-accent="pine">
+
+  <!-- 1. 顶部 macOS 实时菜单栏舞台 -->
+  <header id="menubarStage" class="menubar-stage wallpaper-dark">
+    <div class="menubar-inner">
+      <div class="menubar-left">
+        <span class="sys-mark">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="8" cy="8" r="2.2" fill="currentColor"/>
+          </svg>
+          Torus 控制台预览
+        </span>
+        <div class="menubar-menu-items">
+          <span>Finder</span>
+          <span>文件</span>
+          <span>编辑</span>
+          <span>显示</span>
+          <span>窗口</span>
+        </div>
+      </div>
+
+      <div class="menubar-right">
+        <span class="menubar-hint">左键胶囊 / 滚轮调音</span>
+        <div class="capsule-tray">
+          <button id="mbPrimaryBtn" class="capsule-btn active" title="主胶囊：滚轮调音量，点击切换控制台">
+            <canvas id="mbPrimary" width="60" height="60" style="width:22px;height:22px;"></canvas>
+          </button>
+          <button id="mbVitalsBtn" class="capsule-btn" title="2 号性能胶囊：点击直达性能详情">
+            <canvas id="mbVitals" width="60" height="60" style="width:22px;height:22px;"></canvas>
+          </button>
+          <button id="mbFocusBtn" class="capsule-btn" title="3 号会议守卫胶囊：点击切换麦克风静音">
+            <canvas id="mbFocus" width="60" height="60" style="width:22px;height:22px;"></canvas>
+          </button>
+        </div>
+        <span class="menubar-clock tabular">11月23日 周一 00:05</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <section class="hero-header">
+      <div class="hero-title-group">
+        <h1>Torus Bento 驾驶舱 UI 原型（OmniRing 对称双弧微环图标语言）</h1>
+        <p>
+          围绕「统一对称微环几何、双列高效 Bento 信息密度、以及侧栏式清晰配置流」的演进目标：
+          菜单栏重构为参考图提炼的 <strong>连续纤细上弧 + 充裕留白中心 + 微刻度/微圆点</strong> 家族，下拉面板升级为 <strong>448×608 双列 Bento 驾驶舱</strong>，设置窗改为 <strong>顶部 4 栏工具栏</strong>。
+        </p>
+      </div>
+      <div style="display:grid;gap:8px;justify-items:end;">
+        <div class="preset-strip">
+          <button class="pill-btn active" data-preset="full">满电对称 (100%)</button>
+          <button class="pill-btn" data-preset="office">日常办公 (82%)</button>
+          <button class="pill-btn" data-preset="meeting">会议静音+保活</button>
+          <button class="pill-btn" data-preset="render">高负载渲染</button>
+          <button class="pill-btn" data-preset="lowbat">低电量告警</button>
+          <button class="pill-btn" data-preset="minimal">纯白模板态</button>
+        </div>
+        <div class="preset-strip">
+          <span style="font-size:11.5px;color:var(--text-secondary);">强调色对比：</span>
+          <button class="pill-btn accent-opt active" data-accent="pine">冷杉翠绿 (默认)</button>
+          <button class="pill-btn accent-opt" data-accent="teal">冰川松石青</button>
+          <button class="pill-btn accent-opt" data-accent="mono">钛银单色·语义点亮</button>
+          <button class="pill-btn accent-opt" data-accent="cobalt">航电冷蓝</button>
+          <button class="pill-btn accent-opt" data-accent="amber">钛金琥珀</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 菜单栏图标对比实验室 -->
+    <section class="section-card">
+      <div class="section-head">
+        <div>
+          <h2>A. 菜单栏图标图腾对比实验室（点击卡片即实时替换顶部真实菜单栏效果）</h2>
+          <span>提供「经典纤环」「分段四刻」等多套对称双弧矢量几何与微指示方案对比</span>
+        </div>
+        <div class="preset-strip">
+          <button class="pill-btn" id="btnToggleWallpaper">菜单栏背景：深色</button>
+          <button class="pill-btn" id="btnToggleLightDark">面板主题：深石墨</button>
+        </div>
+      </div>
+
+      <div id="totemGrid" class="icon-lab-grid">
+        <button class="totem-option selected" data-style="duoAiry">
+          <div class="totem-top">
+            <span class="totem-name">样式 1 · OmniRing 经典纤环</span>
+            <span class="totem-tag">默认对齐</span>
+          </div>
+          <div class="totem-canvases">
+            <canvas class="style-preview-lg" data-style="duoAiry" width="96" height="96" style="width:48px;height:48px;"></canvas>
+            <canvas class="style-preview-mb" data-style="duoAiry" width="52" height="52" style="width:22px;height:22px;"></canvas>
+          </div>
+          <p class="totem-desc">忠实还原参考图气质：纤细连续上弧（无顶部生硬豁口）+ 内缩留白呼吸中心 + 底部精致 4 颗微圆点。</p>
+        </button>
+
+        <button class="totem-option" data-style="duoTicks">
+          <div class="totem-top">
+            <span class="totem-name">样式 2 · Duo 进化四刻</span>
+            <span class="totem-tag">防撞脸推荐</span>
+          </div>
+          <div class="totem-canvases">
+            <canvas class="style-preview-lg" data-style="duoTicks" width="96" height="96" style="width:48px;height:48px;"></canvas>
+            <canvas class="style-preview-mb" data-style="duoTicks" width="52" height="52" style="width:22px;height:22px;"></canvas>
+          </div>
+          <p class="totem-desc">延续纤细连续上弧与中心留白，并将底部状态圆点演进为 4 段微弧刻度片，视觉辨识度更高。</p>
+        </button>
+
+        <button class="totem-option" data-style="squircle">
+          <div class="totem-top">
+            <span class="totem-name">样式 3 · 方圆仪表框</span>
+            <span class="totem-tag">硬朗几何</span>
+          </div>
+          <div class="totem-canvases">
+            <canvas class="style-preview-lg" data-style="squircle" width="96" height="96" style="width:48px;height:48px;"></canvas>
+            <canvas class="style-preview-mb" data-style="squircle" width="52" height="52" style="width:22px;height:22px;"></canvas>
+          </div>
+          <p class="totem-desc">超椭圆外框描边进度 + 中心信号视窗 + 底部 4 格短横杠，三枚胶囊并排宛如模块化硬件机架。</p>
+        </button>
+
+        <button class="totem-option" data-style="horizon">
+          <div class="totem-top">
+            <span class="totem-name">样式 4 · 水平双半弧</span>
+            <span class="totem-tag">极简对称</span>
+          </div>
+          <div class="totem-canvases">
+            <canvas class="style-preview-lg" data-style="horizon" width="96" height="96" style="width:48px;height:48px;"></canvas>
+            <canvas class="style-preview-mb" data-style="horizon" width="52" height="52" style="width:22px;height:22px;"></canvas>
+          </div>
+          <p class="totem-desc">3 点/9 点左右切口形成上下对称双弧：上弧表电量或防休眠，下弧表音量或外接屏亮度。</p>
+        </button>
+      </div>
+
+      <div class="anatomy-bar">
+        <div class="anatomy-ring">
+          <div class="anatomy-item">
+            <div class="anatomy-frame"><canvas id="anaPrimary" width="160" height="160" style="width:80px;height:80px;"></canvas></div>
+            <span>1 号主状态胶囊</span>
+          </div>
+          <div class="anatomy-item">
+            <div class="anatomy-frame"><canvas id="anaVitals" width="160" height="160" style="width:80px;height:80px;"></canvas></div>
+            <span>2 号性能与存储</span>
+          </div>
+          <div class="anatomy-item">
+            <div class="anatomy-frame"><canvas id="anaFocus" width="160" height="160" style="width:80px;height:80px;"></canvas></div>
+            <span>3 号会议守卫</span>
+          </div>
+        </div>
+
+        <div class="diff-points">
+          <div class="diff-chip">
+            <strong>精确左右镜像对称</strong>
+            <span>严格以 90° 为中轴：外弧从 145°（左 90+55°）经顶至 35°（右 90-55°），底部四点分布于 118.5° / 99.5° / 80.5° / 61.5°，两端等距留白 26.5°。</span>
+          </div>
+          <div class="diff-chip">
+            <strong>电量底轨清晰防误读</strong>
+            <span>提高未充电/未满电状态下的右侧底轨对比度（深色 0.34 / 浅色 0.28），确保在非 100% 电量时仍呈现完整对称轮廓，不显右侧缺失。</span>
+          </div>
+          <div class="diff-chip">
+            <strong>1~3 枚胶囊同家族语汇</strong>
+            <span>性能胶囊与会议麦克风胶囊自动继承所选图腾对称弧与 123°~57° 镜面底轨，多图标并排保持绝对重心一致。</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 核心交互舞台：Bento Cockpit + 新版 4 栏设置窗 -->
+    <section class="workspace-grid">
+      <!-- 左侧：方案一 Bento Cockpit 面板 -->
+      <div class="panel-column">
+        <div class="column-caption">
+          <strong>B. Bento Cockpit 悬浮控制台 (448×608)</strong>
+          <span id="routeIndicator">当前视图：驾驶舱首页</span>
+        </div>
+
+        <div class="bento-panel" id="bentoPanel">
+          <div class="bento-header">
+            <div class="brand-cluster">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" stroke-dasharray="42 16"/>
+                <circle cx="12" cy="12" r="3.4" fill="var(--accent)"/>
+              </svg>
+              <span class="brand-title">Torus</span>
+              <span class="brand-badge">BENTO COCKPIT</span>
+            </div>
+            <div class="header-actions">
+              <button class="icon-btn" id="btnPanelBackHome" title="回到驾驶舱首页" style="display:none;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <button class="icon-btn" id="btnPanelFocusToggle" title="切换麦克风静音">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+              </button>
+              <button class="icon-btn" id="btnPanelQuickSettings" title="切换到设置面板工具栏页签">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="bentoToast" class="bento-toast hidden">
+            <span id="bentoToastText"></span>
+            <button id="bentoToastClose" style="border:none;background:transparent;cursor:pointer;font-size:11px;">关闭</button>
+          </div>
+
+          <!-- 驾驶舱主页 -->
+          <div id="viewDashboard" class="bento-body">
+            <!-- 顶部 4 格 Live Telemetry 条 -->
+            <div class="telemetry-strip">
+              <button class="tele-cell" data-route="battery">
+                <div class="tele-label"><span>电源</span><span>&gt;</span></div>
+                <div id="teleBatVal" class="tele-val tabular">86%</div>
+                <div id="teleBatSub" class="tele-sub">适配器 28.4W</div>
+              </button>
+              <button class="tele-cell" data-route="vitals">
+                <div class="tele-label"><span>性能</span><span>&gt;</span></div>
+                <div id="teleCpuVal" class="tele-val tabular">32%</div>
+                <div id="teleCpuSub" class="tele-sub">54°C · 11.2/16G</div>
+              </button>
+              <button class="tele-cell" data-route="wifi">
+                <div class="tele-label"><span>网络</span><span>&gt;</span></div>
+                <div id="teleNetVal" class="tele-val tabular">4.8 MB/s</div>
+                <div id="teleNetSub" class="tele-sub">Studio-5G · VPN</div>
+              </button>
+              <button class="tele-cell" id="btnCycleInputMethod">
+                <div class="tele-label"><span>音频/键位</span><span>切换</span></div>
+                <div id="teleAudioVal" class="tele-val tabular">72%</div>
+                <div id="teleAudioSub" class="tele-sub">AirPods · 拼</div>
+              </button>
+            </div>
+
+            <!-- Row 1: 防休眠 + Wi-Fi/VPN -->
+            <div class="bento-grid-2">
+              <div id="tileAwake" class="bento-tile">
+                <div class="tile-head">
+                  <span class="tile-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg>
+                    防休眠保活
+                  </span>
+                  <button id="btnToggleAwake" class="switch-chip">待机</button>
+                </div>
+                <div class="seg-mini">
+                  <button class="active" data-awake-mode="display">屏幕常亮</button>
+                  <button data-awake-mode="lock">仅锁屏运行</button>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-secondary);">
+                  <span id="awakeStatusText" class="tabular">预设 1 小时</span>
+                  <span>熔断 &le; <span id="awakeFailsafeLabel" class="tabular">20</span>%</span>
+                </div>
+              </div>
+
+              <div class="bento-tile">
+                <div class="tile-head">
+                  <span class="tile-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                    Wi-Fi 与代理
+                  </span>
+                  <button class="tile-action-link" data-route="wifi">详情 &gt;</button>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <button id="btnToggleWifi" class="switch-chip on">Wi-Fi 已连</button>
+                  <button id="btnToggleVpn" class="switch-chip on">VPN 已连</button>
+                </div>
+                <div id="netMetaLine" style="font-size:10.5px;color:var(--text-secondary);display:flex;justify-content:space-between;">
+                  <span id="wifiNameText">Studio-5G (-56 dBm)</span>
+                  <span class="tabular">192.168.31.42</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 2: 蓝牙外设 + 会议麦克风守卫 -->
+            <div class="bento-grid-2">
+              <div class="bento-tile">
+                <div class="tile-head">
+                  <span class="tile-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
+                    蓝牙与耳机
+                  </span>
+                  <button id="btnAncCycle" class="tile-action-link">模式：<span id="ancLabel">ANC</span></button>
+                </div>
+                <div class="buds-bar">
+                  <div class="bud-cell"><span>L</span><strong class="tabular">85%</strong></div>
+                  <div class="bud-cell"><span>R</span><strong class="tabular">80%</strong></div>
+                  <div class="bud-cell"><span>盒</span><strong class="tabular">92%</strong></div>
+                </div>
+                <div class="bt-device-row">
+                  <span>Magic Trackpad</span>
+                  <span class="tabular">64%</span>
+                </div>
+              </div>
+
+              <div id="tileMic" class="bento-tile">
+                <div class="tile-head">
+                  <span class="tile-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                    会议守卫 &amp; 输入法
+                  </span>
+                  <button id="btnToggleMicMute" class="switch-chip">收音中</button>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;">
+                  <span>输入法：<strong id="inputLabel">简体拼音 (拼)</strong></span>
+                  <button id="btnToggleCaps" class="tile-action-link">Caps: <span id="capsLabel">关</span></button>
+                </div>
+                <div class="precision-slider-wrap">
+                  <input id="panelMicGain" class="precision" type="range" min="0" max="100" value="78" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 3: 通栏精密刻度推子（音频 + 多外接屏） -->
+            <div class="faders-card">
+              <div class="fader-row">
+                <div class="fader-meta">
+                  <span class="fader-left">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    主音频输出（AirPods Pro）
+                  </span>
+                  <span style="display:inline-flex;align-items:center;gap:8px;">
+                    <button id="btnPanelMute" class="tile-action-link">静音</button>
+                    <strong id="panelVolText" class="tabular">72%</strong>
+                  </span>
+                </div>
+                <div class="precision-slider-wrap">
+                  <div class="precision-ticks"><span class="major"></span><span></span><span></span><span></span><span></span><span class="major"></span><span></span><span></span><span></span><span></span><span class="major"></span></div>
+                  <input id="panelVolumeSlider" class="precision" type="range" min="0" max="100" value="72" />
+                </div>
+              </div>
+
+              <div class="fader-row">
+                <div class="fader-meta">
+                  <span class="fader-left">LG UltraFine <span class="badge-ddc">DDC/CI 硬件回读</span></span>
+                  <strong id="ddcLgText" class="tabular">75%</strong>
+                </div>
+                <div class="precision-slider-wrap">
+                  <div class="precision-ticks"><span class="major"></span><span></span><span></span><span></span><span></span><span class="major"></span><span></span><span></span><span></span><span></span><span class="major"></span></div>
+                  <input id="ddcLgSlider" class="precision" type="range" min="0" max="100" value="75" />
+                </div>
+              </div>
+
+              <div class="fader-row">
+                <div class="fader-meta">
+                  <span class="fader-left">BenQ HDMI-2 <span class="badge-gamma">Gamma 软件降暗回退</span></span>
+                  <strong id="ddcBenqText" class="tabular">60%</strong>
+                </div>
+                <div class="precision-slider-wrap">
+                  <div class="precision-ticks"><span class="major"></span><span></span><span></span><span></span><span></span><span class="major"></span><span></span><span></span><span></span><span></span><span class="major"></span></div>
+                  <input id="ddcBenqSlider" class="precision" type="range" min="25" max="100" value="60" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 4: 左 性能微仪表 / 右 持久化剪贴板 -->
+            <div class="bento-grid-2">
+              <div class="bento-tile">
+                <div class="tile-head">
+                  <span class="tile-title">性能微仪表</span>
+                  <button class="tile-action-link" data-route="vitals">详情 &gt;</button>
+                </div>
+                <div class="sparkline-box">
+                  <svg id="cpuSparkline" viewBox="0 0 180 28" width="100%" height="26" preserveAspectRatio="none"></svg>
+                </div>
+                <div class="mem-stack" title="App / Wired / Compressed / Free">
+                  <div style="width:42%;background:var(--accent);"></div>
+                  <div style="width:18%;background:var(--info);"></div>
+                  <div style="width:12%;background:var(--warn);"></div>
+                </div>
+                <div class="mem-legend tabular">
+                  <span>内存 11.2/16G</span>
+                  <span>磁盘 <span id="tileDiskText">58</span>%</span>
+                </div>
+              </div>
+
+              <div class="bento-tile">
+                <div class="tile-head">
+                  <span class="tile-title">剪贴板快取</span>
+                  <span style="font-size:10px;color:var(--text-muted);" id="clipCountLabel">3 条 · 已护密</span>
+                </div>
+                <input id="clipSearchInput" class="clip-search" type="text" placeholder="搜索历史（保留置顶）..." />
+                <div id="clipList" class="clip-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 下钻视图：电池功耗 -->
+          <div id="viewBattery" class="bento-body" style="display:none;">
+            <div class="drill-card">
+              <div class="tile-head">
+                <span class="tile-title">电源与 AppleSMC 功耗流向</span>
+                <span class="badge-ddc">实时硬件遥测</span>
+              </div>
+              <div class="kv-row"><span>适配器输入功率</span><strong class="tabular">28.4 W</strong></div>
+              <div class="kv-row"><span>电池净充电功率</span><strong class="tabular">+14.2 W</strong></div>
+              <div class="kv-row"><span>整机系统负载</span><strong class="tabular">14.2 W (内建屏 1.8 W)</strong></div>
+              <div class="kv-row"><span>电池健康度 / 循环次数</span><strong class="tabular">96% · 118 次</strong></div>
+              <div class="kv-row"><span>低电量防休眠熔断阈值</span><strong class="tabular">20%</strong></div>
+            </div>
+            <div class="drill-card">
+              <div class="tile-title">高能耗进程排行 (ps 采样)</div>
+              <div class="kv-row"><span>WindowServer</span><span class="tabular">14.2% CPU</span></div>
+              <div class="kv-row"><span>swift-frontend</span><span class="tabular">9.6% CPU</span></div>
+              <button class="pill-btn" id="btnOpenSysBattery" style="justify-self:start;">在「系统设置 → 电池」中查看（诚实跳转）</button>
+            </div>
+          </div>
+
+          <!-- 下钻视图：系统性能与传感器 -->
+          <div id="viewVitals" class="bento-body" style="display:none;">
+            <div class="drill-card">
+              <div class="tile-head">
+                <span class="tile-title">CPU / GPU / 传感器遥测 (Mach + IOHID)</span>
+                <span class="brand-badge">按需 2s 采样</span>
+              </div>
+              <div class="kv-row"><span>CPU 综合利用率</span><strong id="drillCpu" class="tabular">32% (User 22% / Sys 10%)</strong></div>
+              <div class="kv-row"><span>系统平均负载 (1m / 5m / 15m)</span><strong class="tabular">1.84 / 2.02 / 1.95</strong></div>
+              <div class="kv-row"><span>GPU 忙碌度 (IOAccelerator)</span><strong class="tabular">18%</strong></div>
+              <div class="kv-row"><span>SoC / CPU 温度 (AppleSMC + IOHID)</span><strong id="drillTemp" class="tabular">54°C</strong></div>
+              <div class="kv-row"><span>风扇转速</span><strong class="tabular">0 RPM（静音停转）</strong></div>
+            </div>
+            <div class="drill-card">
+              <div class="tile-title">内存压力与磁盘吞吐 (statfs + IOBlockStorageDriver)</div>
+              <div class="kv-row"><span>内存分项 (App / Wired / Compressed)</span><strong class="tabular">6.8G / 2.6G / 1.8G</strong></div>
+              <div class="kv-row"><span>内核压力 / Swap 已用</span><strong class="tabular">正常 · 512 MB</strong></div>
+              <div class="kv-row"><span>根卷存储已用 (statfs)</span><strong id="drillDisk" class="tabular">297 GB / 512 GB (58%)</strong></div>
+              <div class="kv-row"><span>磁盘实时读 / 写速率</span><strong class="tabular">42 MB/s · 18 MB/s</strong></div>
+            </div>
+          </div>
+
+          <!-- 下钻视图：Wi-Fi 三段列表 -->
+          <div id="viewWifi" class="bento-body" style="display:none;">
+            <div class="drill-card">
+              <div class="tile-head">
+                <span class="tile-title">CoreWLAN 三段分区网络列表</span>
+                <button class="tile-action-link" id="btnCopyIP">复制 IPv4: 192.168.31.42</button>
+              </div>
+              <div style="font-size:10.5px;color:var(--text-muted);">个人热点</div>
+              <div class="kv-row"><span>iPhone 16 Pro 热点</span><span class="tabular">-64 dBm</span></div>
+              <div style="font-size:10.5px;color:var(--text-muted);margin-top:4px;">已知网络</div>
+              <div class="kv-row"><strong style="color:var(--ok);">Studio-5G（已连接）</strong><span class="tabular">5 GHz · Ch 149 · -56 dBm</span></div>
+              <div class="kv-row"><span>Office-Corp</span><span class="tabular">-71 dBm</span></div>
+              <div style="font-size:10.5px;color:var(--text-muted);margin-top:4px;">其他网络</div>
+              <div class="kv-row"><span>Neighbor-Guest-2.4G</span><span class="tabular">-82 dBm</span></div>
+            </div>
+          </div>
+
+          <div class="bento-footer">
+            <button class="footer-btn" id="btnFooterSettings">设置…</button>
+            <span>Carbon 热键 · ⌘, 设置</span>
+            <button class="footer-btn" id="btnFooterGuide">图标说明</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：新版 4 栏顶部工具栏设置窗 + 实景状态模拟器 -->
+      <div class="right-column">
+        <div class="column-caption">
+          <strong>C. 新版 4 栏顶部工具栏设置窗口（替代旧版 8 栏彩标侧边栏）</strong>
+          <span>所有控件与菜单栏图标及 Bento 面板实时联动</span>
+        </div>
+
+        <div class="settings-window">
+          <div class="settings-titlebar">
+            <div class="traffic-lights">
+              <span style="background:#ff5f57;"></span>
+              <span style="background:#febc2e;"></span>
+              <span style="background:#28c840;"></span>
+            </div>
+            <div class="toolbar-tabs" id="settingsTabs">
+              <button class="toolbar-tab active" data-tab="icons">图标与胶囊</button>
+              <button class="toolbar-tab" data-tab="hardware">硬件与控制</button>
+              <button class="toolbar-tab" data-tab="monitors">监控与告警</button>
+              <button class="toolbar-tab" data-tab="general">通用与热键</button>
+            </div>
+          </div>
+
+          <div class="settings-body" id="settingsPaneIcons">
+            <div class="setting-group">
+              <div class="setting-row">
+                <div>
+                  <strong>菜单栏多胶囊开关（默认仅主胶囊）</strong>
+                  <div class="setting-sub">与 Torus 减负初衷一致，按需启用性能与会议守卫附属胶囊</div>
+                </div>
+              </div>
+              <div class="setting-row">
+                <span>启用 2 号「性能与存储」胶囊</span>
+                <input type="checkbox" id="chkShowVitals" checked />
+              </div>
+              <div class="setting-row">
+                <span>启用 3 号「会议麦克风与专注守护」胶囊</span>
+                <input type="checkbox" id="chkShowFocus" checked />
+              </div>
+              <div class="setting-row">
+                <span>菜单栏图标尺寸（安全限幅 16~26pt，Dock 维持 128px）</span>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <input type="range" id="rngIconSize" min="16" max="26" value="22" style="width:130px;" />
+                  <span id="lblIconSize" class="tabular">22 pt</span>
+                </div>
+              </div>
+              <div class="setting-row">
+                <span>充电温和呼吸动效（默认关闭，1.2s 节拍，不触发 Dock 重绘）</span>
+                <input type="checkbox" id="chkChargingAnim" />
+              </div>
+              <div class="setting-row">
+                <span>依据硬件状态语义着彩色（关闭则纯模板单色）</span>
+                <input type="checkbox" id="chkStatusColor" checked />
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-body" id="settingsPaneHardware" style="display:none;">
+            <div class="setting-group">
+              <div class="setting-row">
+                <span>反转状态栏滚轮调音方向（自然滚动习惯适配）</span>
+                <input type="checkbox" id="chkInvertScroll" />
+              </div>
+              <div class="setting-row">
+                <span>无 DDC 支持的外接屏允许软件 Gamma 降暗回退（最低 25%）</span>
+                <input type="checkbox" id="chkGammaFallback" checked />
+              </div>
+              <div class="setting-row">
+                <span>已连接网络时关闭 Wi-Fi 前先弹窗二次确认</span>
+                <input type="checkbox" id="chkConfirmWifiOff" checked />
+              </div>
+              <div class="setting-row">
+                <span>防休眠低电量自动熔断保护阈值</span>
+                <select class="clean-select" id="selFailsafe">
+                  <option value="10">10%</option>
+                  <option value="20" selected>20%</option>
+                  <option value="30">30%</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-body" id="settingsPaneMonitors" style="display:none;">
+            <div class="setting-group">
+              <div class="setting-row">
+                <div>
+                  <strong>ADR-004 零闲置唤醒采样策略</strong>
+                  <div class="setting-sub">仅面板展开、性能胶囊开启或外环选中 CPU 负载时以 2s 节拍采集</div>
+                </div>
+                <span class="badge-ddc">已就绪</span>
+              </div>
+              <div class="setting-row">
+                <span>自动过滤密码管理器 / Concealed / Transient 剪贴板写入</span>
+                <input type="checkbox" checked disabled />
+              </div>
+              <div class="setting-row">
+                <span>性能外环预警触发线（高于此值转橙/红）</span>
+                <span class="tabular">55% / 80%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-body" id="settingsPaneGeneral" style="display:none;">
+            <div class="setting-group">
+              <div class="setting-row">
+                <span>Bento 驾驶舱品牌强调色（5 套深浅双调校）</span>
+                <div class="preset-strip">
+                  <button class="pill-btn accent-opt active" data-accent="pine">冷杉翠绿</button>
+                  <button class="pill-btn accent-opt" data-accent="teal">冰川松石青</button>
+                  <button class="pill-btn accent-opt" data-accent="mono">钛银单色</button>
+                  <button class="pill-btn accent-opt" data-accent="cobalt">航电冷蓝</button>
+                  <button class="pill-btn accent-opt" data-accent="amber">钛金琥珀</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <span>界面语言（5 语全对等内置资源包）</span>
+                <select class="clean-select">
+                  <option selected>简体中文 (zh-Hans)</option>
+                  <option>繁體中文 (zh-Hant)</option>
+                  <option>English (en)</option>
+                  <option>日本語 (ja)</option>
+                  <option>한국어 (ko)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <span>全局快捷键 · 展开/收起 Bento 控制台（Carbon）</span>
+                <button class="hotkey-pill" data-hk="panel">⌥⌘O</button>
+              </div>
+              <div class="setting-row">
+                <span>全局快捷键 · 一键防休眠保活</span>
+                <button class="hotkey-pill" data-hk="awake">⌃⌥A</button>
+              </div>
+              <div class="setting-row">
+                <span>全局快捷键 · 一键麦克风静音</span>
+                <button class="hotkey-pill" data-hk="mic">⇧⌘M</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 实时硬件状态调试台 -->
+        <div class="section-card">
+          <div class="section-head">
+            <h2>D. 实时状态调试台（拖动观察图标弧线、中心留白与 Bento 驾驶舱联动）</h2>
+          </div>
+          <div class="sim-grid">
+            <div class="sim-control">
+              <label><span>主电量百分比</span><strong id="valBattery" class="tabular">100%</strong></label>
+              <input id="simBattery" type="range" min="4" max="100" value="100" />
+            </div>
+            <div class="sim-control">
+              <label><span>主音量</span><strong id="valVolume" class="tabular">85%</strong></label>
+              <input id="simVolume" type="range" min="0" max="100" value="85" />
+            </div>
+            <div class="sim-control">
+              <label><span>CPU 负载</span><strong id="valCpu" class="tabular">32%</strong></label>
+              <input id="simCpu" type="range" min="3" max="100" value="32" />
+            </div>
+            <div class="sim-control">
+              <label><span>核心温度 (°C)</span><strong id="valTemp" class="tabular">54°C</strong></label>
+              <input id="simTemp" type="range" min="32" max="98" value="54" />
+            </div>
+            <div class="sim-control">
+              <label><span>根卷磁盘已用</span><strong id="valDisk" class="tabular">58%</strong></label>
+              <input id="simDisk" type="range" min="15" max="95" value="58" />
+            </div>
+            <div class="sim-control">
+              <label><span>状态开关</span></label>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;padding-top:4px;font-size:12px;">
+                <label style="display:inline-flex;gap:4px;align-items:center;"><input type="checkbox" id="simCharging" /> 充电中</label>
+                <label style="display:inline-flex;gap:4px;align-items:center;"><input type="checkbox" id="simBtAudio" /> 蓝牙输出</label>
+                <label style="display:inline-flex;gap:4px;align-items:center;"><input type="checkbox" id="simDisconn" /> 断网</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const state = {
+        style: "duoAiry",
+        theme: "dark",
+        wallpaper: "dark",
+        accent: "pine",
+        iconSizePt: 22,
+        showVitals: true,
+        showFocus: true,
+        statusColor: true,
+        chargingAnim: false,
+        chargingPhase: 0,
+        invertScroll: false,
+        battery: 100,
+        isCharging: false,
+        isAwake: false,
+        awakeMode: "display",
+        failsafe: 20,
+        volume: 85,
+        isMuted: false,
+        btAudio: false,
+        ancMode: "ANC",
+        wifiOn: true,
+        vpnOn: true,
+        disconnected: false,
+        micMuted: false,
+        micGain: 78,
+        capsLock: false,
+        inputMethodIndex: 0,
+        inputMethods: ["拼", "EN"],
+        cpu: 32,
+        temp: 54,
+        disk: 58,
+        ddcLg: 75,
+        ddcBenq: 60,
+        route: "dashboard",
+        cpuHistory: [18, 22, 26, 21, 34, 41, 37, 29, 25, 31, 36, 33, 28, 30, 35, 32],
+        clips: [
+          { id: 1, text: "swift build -c release --disable-sandbox", pinned: true },
+          { id: 2, text: "https://github.com/apple/swift", pinned: false },
+          { id: 3, text: "CGDisplayRestoreColorSyncSettings()", pinned: false }
+        ]
+      };
+
+      const wallpapers = ["dark", "light", "dusk"];
+      const wallpaperLabels = { dark: "深色", light: "浅色", dusk: "暮色渐变" };
+
+      function deg(d) {
+        return (d * Math.PI) / 180;
+      }
+
+      // 判断菜单栏图标前景基底色
+      function foregroundForSurface(surface) {
+        return surface === "light" ? "#161922" : "#f3f5fa";
+      }
+
+      function trackForSurface(surface) {
+        return surface === "light" ? "rgba(22, 25, 34, 0.28)" : "rgba(243, 245, 250, 0.34)";
+      }
+
+      function primaryAccentColor() {
+        if (!state.statusColor) return null;
+        if (state.isAwake) return "#ff9f0a";
+        if (!state.isCharging && state.battery <= state.failsafe) return "#ff453a";
+        if (state.isCharging) return "#30d158";
+        return null;
+      }
+
+      function vitalsRingColor() {
+        if (!state.statusColor) return null;
+        if (state.cpu >= 80) return "#ff453a";
+        if (state.cpu >= 55) return "#ff9f0a";
+        return "#2dd4bf";
+      }
+
+      // 统一绘制超椭圆路径
+      function roundRectPath(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      // 在 120x120 物理坐标系下绘制居中对称 Wi-Fi（保持中心充裕呼吸留白）
+      function drawCenterWiFi(ctx, cx, cy, scale, fg, isOff) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        ctx.strokeStyle = fg;
+        ctx.fillStyle = fg;
+        ctx.lineCap = "round";
+
+        if (isOff) {
+          ctx.globalAlpha = 0.42;
+        }
+
+        // 两道对称圆弧 + 底部圆点，居中位于圆环光学正中心 (60, 60)
+        const yPivot = 14;
+        ctx.lineWidth = 6.8;
+        [30, 19].forEach((r) => {
+          ctx.beginPath();
+          ctx.arc(0, yPivot, r, deg(225), deg(315), false);
+          ctx.stroke();
+        });
+        // 底部实心圆滴
+        ctx.beginPath();
+        ctx.arc(0, yPivot - 4.5, 4.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isOff) {
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = 6.0;
+          ctx.beginPath();
+          ctx.moveTo(-20, -18);
+          ctx.lineTo(20, 18);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 绘制主蓝牙耳机极简中心符号
+      function drawCenterAudio(ctx, cx, cy, scale, fg) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        ctx.strokeStyle = fg;
+        ctx.lineWidth = 6.0;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(0, -1, 17, deg(180), deg(360), false);
+        ctx.stroke();
+        ctx.lineWidth = 7.2;
+        ctx.beginPath();
+        ctx.moveTo(-17, 1);
+        ctx.lineTo(-17, 13);
+        ctx.moveTo(17, 1);
+        ctx.lineTo(17, 13);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 绘制主状态胶囊（支持 4 种图腾风格）
+      function renderPrimaryIcon(canvas, styleKey, surface) {
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+        const s = w / 120;
+        ctx.save();
+        ctx.scale(s, s);
+
+        const fg = foregroundForSurface(surface);
+        const track = trackForSurface(surface);
+        const ringColor = primaryAccentColor() || fg;
+        const volColor = (state.statusColor && state.btAudio && !state.isMuted) ? "#0a84ff" : fg;
+        const ringProgress = Math.max(0.04, Math.min(1, state.battery / 100));
+        const volProgress = state.isMuted ? 0 : state.volume / 100;
+        const activeDots = state.isMuted || volProgress <= 0.01 ? 0 : volProgress <= 0.25 ? 1 : volProgress <= 0.5 ? 2 : volProgress <= 0.75 ? 3 : 4;
+
+        const breathAlpha = (state.isCharging && state.chargingAnim && state.statusColor)
+          ? (0.64 + 0.36 * (0.5 + 0.5 * Math.sin(state.chargingPhase)))
+          : 1.0;
+
+        if (styleKey === "duoAiry" || styleKey === "duoTicks") {
+          // 严格以 90° 为垂直对称轴：左端 145°（90+55°）顺时针经顶至右端 35°（90-55°），总跨度 250°
+          const cx = 60, cy = 60, r = 50.5;
+          const startDeg = 145, sweepDeg = 250;
+
+          ctx.lineCap = "round";
+          ctx.lineWidth = 7.6;
+
+          // 对称底轨（提高清晰度，避免非 100% 电量时右侧弧看似丢失）
+          ctx.strokeStyle = track;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, deg(startDeg), deg(startDeg + sweepDeg), false);
+          ctx.stroke();
+
+          // 活跃外环进度
+          ctx.save();
+          ctx.globalAlpha = breathAlpha;
+          ctx.strokeStyle = ringColor;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, deg(startDeg), deg(startDeg + sweepDeg * ringProgress), false);
+          ctx.stroke();
+          ctx.restore();
+
+          // 充电微指示（置于右上外缘，保持上弧连贯对称）
+          if (state.isCharging) {
+            ctx.save();
+            ctx.fillStyle = state.statusColor ? "#30d158" : fg;
+            ctx.beginPath();
+            ctx.arc(100, 18, 4.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // 底部音量指示（全部满足 angles[i] + angles[3-i] === 180 精确左右镜像）
+          if (styleKey === "duoAiry") {
+            // 底部 4 颗精巧圆点：间距 19°，左右两端距弧尾均留 26.5° 空隙
+            const dotAngles = [118.5, 99.5, 80.5, 61.5];
+            dotAngles.forEach((a, idx) => {
+              const x = cx + r * Math.cos(deg(a));
+              const y = cy + r * Math.sin(deg(a));
+              ctx.fillStyle = (idx < activeDots && !state.isMuted) ? volColor : track;
+              ctx.beginPath();
+              ctx.arc(x, y, 4.3, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          } else {
+            // 进化四刻：4 段纤细弧片（左右各 21° 空隙，段宽 11°，间隔 8°，精确对称且从左向右点亮）
+            const segCenters = [118.5, 99.5, 80.5, 61.5];
+            ctx.lineWidth = 6.2;
+            segCenters.forEach((cDeg, idx) => {
+              ctx.strokeStyle = (idx < activeDots && !state.isMuted) ? volColor : track;
+              ctx.beginPath();
+              ctx.arc(cx, cy, r, deg(cDeg + 5.5), deg(cDeg - 5.5), true);
+              ctx.stroke();
+            });
+          }
+        } else if (styleKey === "squircle") {
+          // 图腾 3：方圆仪表框
+          ctx.lineWidth = 6.4;
+          ctx.strokeStyle = track;
+          roundRectPath(ctx, 11, 11, 98, 84, 24);
+          ctx.stroke();
+
+          ctx.save();
+          ctx.globalAlpha = breathAlpha;
+          ctx.strokeStyle = ringColor;
+          roundRectPath(ctx, 11, 11, 98, 84, 24);
+          const totalLen = 340;
+          ctx.setLineDash([totalLen * ringProgress, totalLen]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+
+          // 底部 4 格短横杠音量条
+          for (let i = 0; i < 4; i++) {
+            const bx = 26 + i * 18;
+            ctx.fillStyle = (i < activeDots && !state.isMuted) ? volColor : track;
+            roundRectPath(ctx, bx, 106, 14, 5.5, 2.75);
+            ctx.fill();
+          }
+        } else if (styleKey === "horizon") {
+          // 图腾 4：水平双半弧表盘（左右 3点/9点切口）
+          const cx = 60, cy = 60, r = 50;
+          ctx.lineCap = "round";
+          ctx.lineWidth = 6.4;
+
+          // 上半弧 = 电量
+          ctx.strokeStyle = track;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, deg(192), deg(348), false);
+          ctx.stroke();
+
+          ctx.save();
+          ctx.globalAlpha = breathAlpha;
+          ctx.strokeStyle = ringColor;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, deg(192), deg(192 + 156 * ringProgress), false);
+          ctx.stroke();
+          ctx.restore();
+
+          // 下半弧 = 音量
+          ctx.strokeStyle = track;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, deg(168), deg(12), true);
+          ctx.stroke();
+          if (volProgress > 0.01 && !state.isMuted) {
+            ctx.strokeStyle = volColor;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, deg(168), deg(168 - 156 * volProgress), true);
+            ctx.stroke();
+          }
+        }
+
+        // 中心留白内容（共享高透气缩放）
+        const centerY = styleKey === "squircle" ? 53 : 60;
+        if (state.disconnected || !state.wifiOn) {
+          drawCenterWiFi(ctx, 60, centerY, 0.92, fg, true);
+        } else if (state.btAudio) {
+          drawCenterAudio(ctx, 60, centerY, 0.92, fg);
+        } else {
+          drawCenterWiFi(ctx, 60, centerY, 0.94, fg, false);
+        }
+
+        ctx.restore();
+      }
+
+      // 2 号胶囊：性能与存储（跟随所选图腾外观）
+      function renderVitalsIcon(canvas, styleKey, surface) {
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width;
+        ctx.clearRect(0, 0, w, w);
+        const s = w / 120;
+        ctx.save();
+        ctx.scale(s, s);
+
+        const fg = foregroundForSurface(surface);
+        const track = trackForSurface(surface);
+        const cpuColor = vitalsRingColor() || fg;
+        const cpuProgress = Math.max(0.05, Math.min(1, state.cpu / 100));
+        const diskColor = (state.statusColor && state.disk >= 85) ? "#ff453a" : fg;
+        const diskProgress = Math.max(0.04, Math.min(1, state.disk / 100));
+
+        if (styleKey === "squircle") {
+          ctx.lineWidth = 6.4;
+          ctx.strokeStyle = track;
+          roundRectPath(ctx, 11, 11, 98, 84, 24);
+          ctx.stroke();
+          ctx.strokeStyle = cpuColor;
+          roundRectPath(ctx, 11, 11, 98, 84, 24);
+          ctx.setLineDash([340 * cpuProgress, 340]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = track;
+          roundRectPath(ctx, 24, 106, 72, 5.5, 2.75);
+          ctx.fill();
+          ctx.fillStyle = diskColor;
+          roundRectPath(ctx, 24, 106, Math.max(8, 72 * diskProgress), 5.5, 2.75);
+          ctx.fill();
+        } else {
+          const cx = 60, cy = 60, r = 50.5;
+          ctx.lineCap = "round";
+          ctx.lineWidth = 7.6;
+          ctx.strokeStyle = track;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, deg(145), deg(395), false);
+          ctx.stroke();
+          ctx.strokeStyle = cpuColor;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, deg(145), deg(145 + 250 * cpuProgress), false);
+          ctx.stroke();
+          // 底部磁盘连续细弧：左右对称 123°~57°（距外弧尾各留 22°）
+          ctx.lineWidth = 6.2;
+          ctx.strokeStyle = track;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, deg(123), deg(57), true);
+          ctx.stroke();
+          ctx.strokeStyle = diskColor;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, deg(123), deg(123 - 66 * diskProgress), true);
+          ctx.stroke();
+        }
+
+        // 中心温度或 CPU%
+        ctx.fillStyle = fg;
+        ctx.font = "600 31px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`${state.temp}°`, 62, styleKey === "squircle" ? 55 : 62);
+        ctx.restore();
+      }
+
+      // 3 号胶囊：会议麦克风与专注守护
+      function renderFocusIcon(canvas, styleKey, surface) {
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width;
+        ctx.clearRect(0, 0, w, w);
+        const s = w / 120;
+        ctx.save();
+        ctx.scale(s, s);
+
+        const fg = foregroundForSurface(surface);
+        const track = trackForSurface(surface);
+        const awakeColor = (state.isAwake && state.statusColor) ? "#ff9f0a" : fg;
+        const cx = 60, cy = 60, r = 50.5;
+
+        ctx.lineCap = "round";
+        ctx.lineWidth = 7.6;
+        if (styleKey === "squircle") {
+          ctx.strokeStyle = track;
+          roundRectPath(ctx, 11, 11, 98, 84, 24);
+          ctx.stroke();
+          if (state.isAwake) {
+            ctx.strokeStyle = awakeColor;
+            roundRectPath(ctx, 11, 11, 98, 84, 24);
+            ctx.stroke();
+          }
+        } else {
+          ctx.strokeStyle = track;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, deg(145), deg(395), false);
+          ctx.stroke();
+          if (state.isAwake) {
+            ctx.strokeStyle = awakeColor;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, deg(145), deg(145 + 250 * 0.72), false);
+            ctx.stroke();
+          }
+        }
+
+        // 中心极简麦克风矢量（Mute 时用亮红斜杠强调）
+        const mcY = styleKey === "squircle" ? 52 : 59;
+        ctx.strokeStyle = state.micMuted ? "#ff453a" : fg;
+        ctx.fillStyle = state.micMuted ? "#ff453a" : fg;
+        ctx.lineWidth = 5.5;
+        roundRectPath(ctx, 51, mcY - 21, 18, 28, 9);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(60, mcY - 2, 16, deg(10), deg(170), false);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(60, mcY + 14);
+        ctx.lineTo(60, mcY + 23);
+        ctx.stroke();
+
+        if (state.micMuted) {
+          ctx.lineWidth = 6.2;
+          ctx.beginPath();
+          ctx.moveTo(41, mcY - 19);
+          ctx.lineTo(79, mcY + 19);
+          ctx.stroke();
+        }
+
+        // 底部麦克风增益微弧：左右对称 123°~57°
+        const gainProg = state.micMuted ? 0 : state.micGain / 100;
+        ctx.lineWidth = 6.2;
+        if (styleKey === "squircle") {
+          ctx.fillStyle = track;
+          roundRectPath(ctx, 24, 106, 72, 5.5, 2.75);
+          ctx.fill();
+          if (gainProg > 0.01) {
+            ctx.fillStyle = fg;
+            roundRectPath(ctx, 24, 106, Math.max(8, 72 * gainProg), 5.5, 2.75);
+            ctx.fill();
+          }
+        } else {
+          ctx.strokeStyle = track;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, deg(123), deg(57), true);
+          ctx.stroke();
+          if (gainProg > 0.01) {
+            ctx.strokeStyle = fg;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, deg(123), deg(123 - 66 * gainProg), true);
+            ctx.stroke();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function renderAllCanvases() {
+        const mbSurface = state.wallpaper === "light" ? "light" : "dark";
+        const px = Math.round(state.iconSizePt * 2.4);
+        ["mbPrimary", "mbVitals", "mbFocus"].forEach((id) => {
+          const c = document.getElementById(id);
+          c.width = px;
+          c.height = px;
+          c.style.width = state.iconSizePt + "px";
+          c.style.height = state.iconSizePt + "px";
+        });
+
+        renderPrimaryIcon(document.getElementById("mbPrimary"), state.style, mbSurface);
+        renderVitalsIcon(document.getElementById("mbVitals"), state.style, mbSurface);
+        renderFocusIcon(document.getElementById("mbFocus"), state.style, mbSurface);
+
+        renderPrimaryIcon(document.getElementById("anaPrimary"), state.style, state.theme);
+        renderVitalsIcon(document.getElementById("anaVitals"), state.style, state.theme);
+        renderFocusIcon(document.getElementById("anaFocus"), state.style, state.theme);
+
+        document.querySelectorAll("canvas.style-preview-lg").forEach((c) => {
+          renderPrimaryIcon(c, c.dataset.style, state.theme);
+        });
+        document.querySelectorAll("canvas.style-preview-mb").forEach((c) => {
+          renderPrimaryIcon(c, c.dataset.style, state.theme);
+        });
+      }
+
+      function showToast(msg) {
+        const box = document.getElementById("bentoToast");
+        document.getElementById("bentoToastText").textContent = msg;
+        box.classList.remove("hidden");
+      }
+
+      function switchRoute(route) {
+        state.route = route;
+        document.getElementById("viewDashboard").style.display = route === "dashboard" ? "grid" : "none";
+        document.getElementById("viewBattery").style.display = route === "battery" ? "grid" : "none";
+        document.getElementById("viewVitals").style.display = route === "vitals" ? "grid" : "none";
+        document.getElementById("viewWifi").style.display = route === "wifi" ? "grid" : "none";
+        document.getElementById("btnPanelBackHome").style.display = route === "dashboard" ? "none" : "inline-flex";
+
+        const titles = {
+          dashboard: "驾驶舱首页",
+          battery: "二级详情 · 电池与功耗流向",
+          vitals: "二级详情 · 性能与传感器",
+          wifi: "二级详情 · Wi-Fi 三段网络列表"
+        };
+        document.getElementById("routeIndicator").textContent = "当前视图：" + titles[route];
+      }
+
+      function renderSparkline() {
+        const svg = document.getElementById("cpuSparkline");
+        const pts = state.cpuHistory;
+        const w = 180, h = 28;
+        const coords = pts.map((v, i) => {
+          const x = (i / (pts.length - 1)) * w;
+          const y = h - 3 - ((Math.min(100, Math.max(0, v)) / 100) * (h - 6));
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        });
+        const area = `0,${h} ${coords.join(" ")} ${w},${h}`;
+        svg.innerHTML =
+          `<polygon points="${area}" fill="var(--accent-soft)" />` +
+          `<polyline points="${coords.join(" ")}" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />`;
+      }
+
+      function renderClips() {
+        const query = document.getElementById("clipSearchInput").value.trim().toLowerCase();
+        const list = document.getElementById("clipList");
+        const filtered = state.clips.filter((c) => !query || c.text.toLowerCase().includes(query));
+        list.innerHTML = "";
+        filtered.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "clip-item";
+          const txt = document.createElement("span");
+          txt.className = "clip-text tabular";
+          txt.textContent = item.text;
+          txt.onclick = () => showToast("已复制到系统剪贴板：" + item.text);
+          const pin = document.createElement("button");
+          pin.className = "clip-pin" + (item.pinned ? " pinned" : "");
+          pin.textContent = item.pinned ? "已置顶" : "置顶";
+          pin.onclick = () => {
+            item.pinned = !item.pinned;
+            renderClips();
+          };
+          row.appendChild(txt);
+          row.appendChild(pin);
+          list.appendChild(row);
+        });
+        document.getElementById("clipCountLabel").textContent = `${state.clips.length} 条 · 已护密`;
+      }
+
+      function syncAllUI() {
+        document.body.setAttribute("data-theme", state.theme);
+        document.body.setAttribute("data-accent", state.accent);
+
+        const stage = document.getElementById("menubarStage");
+        stage.className = "menubar-stage wallpaper-" + state.wallpaper;
+        document.getElementById("btnToggleWallpaper").textContent = "菜单栏背景：" + wallpaperLabels[state.wallpaper];
+        document.getElementById("btnToggleLightDark").textContent = "面板主题：" + (state.theme === "dark" ? "深石墨" : "暖陶瓷白");
+
+        document.getElementById("mbVitalsBtn").classList.toggle("hidden", !state.showVitals);
+        document.getElementById("mbFocusBtn").classList.toggle("hidden", !state.showFocus);
+
+        document.getElementById("teleBatVal").textContent = state.battery + "%";
+        document.getElementById("teleBatSub").textContent = state.isCharging ? "正在充电 +24.8W" : "离电 -11.6W";
+        document.getElementById("teleCpuVal").textContent = state.cpu + "%";
+        document.getElementById("teleCpuSub").textContent = `${state.temp}°C · 11.2/16G`;
+        document.getElementById("teleNetVal").textContent = state.disconnected || !state.wifiOn ? "未连接" : "4.8 MB/s";
+        document.getElementById("teleNetSub").textContent = state.disconnected ? "请检查网络" : (state.wifiOn ? `Studio-5G${state.vpnOn ? " · VPN" : ""}` : "Wi-Fi 已关闭");
+        document.getElementById("teleAudioVal").textContent = state.isMuted ? "静音" : state.volume + "%";
+        document.getElementById("teleAudioSub").textContent = `${state.btAudio ? "AirPods" : "Mac 扬声器"} · ${state.inputMethods[state.inputMethodIndex]}`;
+
+        // Bento tiles
+        const tileAwake = document.getElementById("tileAwake");
+        tileAwake.classList.toggle("emphasized", state.isAwake);
+        const btnAwake = document.getElementById("btnToggleAwake");
+        btnAwake.classList.toggle("on", state.isAwake);
+        btnAwake.textContent = state.isAwake ? "保活中" : "待机";
+        document.getElementById("awakeStatusText").textContent = state.isAwake ? "倒计时 00:58:42" : "预设 1 小时";
+        document.getElementById("awakeFailsafeLabel").textContent = String(state.failsafe);
+
+        const btnWifi = document.getElementById("btnToggleWifi");
+        btnWifi.classList.toggle("on", state.wifiOn && !state.disconnected);
+        btnWifi.textContent = state.wifiOn ? (state.disconnected ? "Wi-Fi 断连" : "Wi-Fi 已连") : "Wi-Fi 已关";
+        const btnVpn = document.getElementById("btnToggleVpn");
+        btnVpn.classList.toggle("on", state.vpnOn && !state.disconnected);
+        btnVpn.textContent = state.vpnOn ? "VPN 已连" : "VPN 断开";
+        document.getElementById("wifiNameText").textContent = state.wifiOn && !state.disconnected ? "Studio-5G (-56 dBm)" : "无可用 Wi-Fi";
+
+        const tileMic = document.getElementById("tileMic");
+        tileMic.classList.toggle("danger-emphasized", state.micMuted);
+        const btnMic = document.getElementById("btnToggleMicMute");
+        btnMic.classList.toggle("red-on", state.micMuted);
+        btnMic.textContent = state.micMuted ? "已静音" : "收音中";
+
+        document.getElementById("ancLabel").textContent = state.ancMode;
+        document.getElementById("inputLabel").textContent = state.inputMethodIndex === 0 ? "简体拼音 (拼)" : "ABC 英文 (EN)";
+        document.getElementById("capsLabel").textContent = state.capsLock ? "大写锁定" : "关";
+
+        document.getElementById("panelVolText").textContent = state.isMuted ? "已静音" : state.volume + "%";
+        document.getElementById("panelVolumeSlider").value = state.volume;
+        document.getElementById("simVolume").value = state.volume;
+        document.getElementById("valVolume").textContent = state.volume + "%";
+        document.getElementById("btnPanelMute").textContent = state.isMuted ? "取消静音" : "静音";
+
+        document.getElementById("panelMicGain").value = state.micGain;
+        document.getElementById("ddcLgText").textContent = state.ddcLg + "%";
+        document.getElementById("ddcBenqText").textContent = state.ddcBenq + "%";
+        document.getElementById("tileDiskText").textContent = String(state.disk);
+
+        document.getElementById("drillCpu").textContent = `${state.cpu}% (User ${Math.round(state.cpu * 0.68)}% / Sys ${Math.round(state.cpu * 0.32)}%)`;
+        document.getElementById("drillTemp").textContent = `${state.temp}°C`;
+        document.getElementById("drillDisk").textContent = `${Math.round(512 * state.disk / 100)} GB / 512 GB (${state.disk}%)`;
+
+        document.getElementById("lblIconSize").textContent = state.iconSizePt + " pt";
+        document.getElementById("valBattery").textContent = state.battery + "%";
+        document.getElementById("valCpu").textContent = state.cpu + "%";
+        document.getElementById("valTemp").textContent = state.temp + "°C";
+        document.getElementById("valDisk").textContent = state.disk + "%";
+
+        document.getElementById("simBattery").value = state.battery;
+        document.getElementById("simCpu").value = state.cpu;
+        document.getElementById("simTemp").value = state.temp;
+        document.getElementById("simDisk").value = state.disk;
+        document.getElementById("simCharging").checked = state.isCharging;
+        document.getElementById("simBtAudio").checked = state.btAudio;
+        document.getElementById("simDisconn").checked = state.disconnected;
+        document.getElementById("chkChargingAnim").checked = state.chargingAnim;
+        document.getElementById("chkStatusColor").checked = state.statusColor;
+
+        renderSparkline();
+        renderAllCanvases();
+      }
+
+      // 事件绑定
+      document.querySelectorAll(".totem-option").forEach((btn) => {
+        btn.onclick = () => {
+          state.style = btn.dataset.style;
+          document.querySelectorAll(".totem-option").forEach((b) => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          renderAllCanvases();
+        };
+      });
+
+      document.getElementById("btnToggleWallpaper").onclick = () => {
+        state.wallpaper = wallpapers[(wallpapers.indexOf(state.wallpaper) + 1) % wallpapers.length];
+        syncAllUI();
+      };
+
+      document.getElementById("btnToggleLightDark").onclick = () => {
+        state.theme = state.theme === "dark" ? "light" : "dark";
+        syncAllUI();
+      };
+
+      document.getElementById("mbPrimaryBtn").onclick = () => switchRoute("dashboard");
+      document.getElementById("mbVitalsBtn").onclick = () => switchRoute("vitals");
+      document.getElementById("mbFocusBtn").onclick = () => {
+        state.micMuted = !state.micMuted;
+        syncAllUI();
+        showToast(state.micMuted ? "已通过 3 号会议守卫胶囊静音麦克风" : "已恢复麦克风收音");
+      };
+
+      document.getElementById("mbPrimaryBtn").addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const dir = state.invertScroll ? -1 : 1;
+        const delta = e.deltaY < 0 ? 5 * dir : -5 * dir;
+        state.volume = Math.max(0, Math.min(100, state.volume + delta));
+        state.isMuted = state.volume === 0;
+        syncAllUI();
+        showToast(`菜单栏滚轮调音：${state.volume}%${state.invertScroll ? "（反向）" : ""}`);
+      }, { passive: false });
+
+      document.querySelectorAll("[data-route]").forEach((el) => {
+        el.onclick = () => switchRoute(el.dataset.route);
+      });
+      document.getElementById("btnPanelBackHome").onclick = () => switchRoute("dashboard");
+      document.getElementById("btnPanelFocusToggle").onclick = () => {
+        state.micMuted = !state.micMuted;
+        syncAllUI();
+      };
+      document.getElementById("btnToggleMicMute").onclick = () => {
+        state.micMuted = !state.micMuted;
+        syncAllUI();
+      };
+      document.getElementById("btnToggleAwake").onclick = () => {
+        state.isAwake = !state.isAwake;
+        syncAllUI();
+      };
+      document.querySelectorAll("[data-awake-mode]").forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll("[data-awake-mode]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.awakeMode = btn.dataset.awakeMode;
+        };
+      });
+      document.getElementById("btnToggleWifi").onclick = () => {
+        state.wifiOn = !state.wifiOn;
+        syncAllUI();
+      };
+      document.getElementById("btnToggleVpn").onclick = () => {
+        state.vpnOn = !state.vpnOn;
+        syncAllUI();
+      };
+      document.getElementById("btnAncCycle").onclick = () => {
+        const modes = ["ANC", "通透", "自适应", "关闭"];
+        state.ancMode = modes[(modes.indexOf(state.ancMode) + 1) % modes.length];
+        syncAllUI();
+      };
+      document.getElementById("btnCycleInputMethod").onclick = () => {
+        state.inputMethodIndex = (state.inputMethodIndex + 1) % state.inputMethods.length;
+        syncAllUI();
+      };
+      document.getElementById("btnToggleCaps").onclick = () => {
+        state.capsLock = !state.capsLock;
+        syncAllUI();
+      };
+      document.getElementById("btnPanelMute").onclick = () => {
+        state.isMuted = !state.isMuted;
+        syncAllUI();
+      };
+
+      document.getElementById("panelVolumeSlider").oninput = (e) => {
+        state.volume = Number(e.target.value);
+        state.isMuted = state.volume === 0;
+        syncAllUI();
+      };
+      document.getElementById("panelMicGain").oninput = (e) => {
+        state.micGain = Number(e.target.value);
+        renderAllCanvases();
+      };
+      document.getElementById("ddcLgSlider").oninput = (e) => {
+        state.ddcLg = Number(e.target.value);
+        syncAllUI();
+      };
+      document.getElementById("ddcBenqSlider").oninput = (e) => {
+        state.ddcBenq = Number(e.target.value);
+        syncAllUI();
+      };
+      document.getElementById("clipSearchInput").oninput = renderClips;
+      document.getElementById("bentoToastClose").onclick = () => document.getElementById("bentoToast").classList.add("hidden");
+      document.getElementById("btnOpenSysBattery").onclick = () => showToast("已调用系统协议打开：系统设置 → 电池");
+      document.getElementById("btnCopyIP").onclick = () => showToast("已复制局域网 IPv4：192.168.31.42");
+
+      // 设置窗口工具栏切换
+      const tabPanes = {
+        icons: "settingsPaneIcons",
+        hardware: "settingsPaneHardware",
+        monitors: "settingsPaneMonitors",
+        general: "settingsPaneGeneral"
+      };
+      function activateSettingsTab(tabKey) {
+        document.querySelectorAll("#settingsTabs .toolbar-tab").forEach((t) => {
+          t.classList.toggle("active", t.dataset.tab === tabKey);
+        });
+        Object.keys(tabPanes).forEach((k) => {
+          document.getElementById(tabPanes[k]).style.display = k === tabKey ? "grid" : "none";
+        });
+      }
+      document.querySelectorAll("#settingsTabs .toolbar-tab").forEach((btn) => {
+        btn.onclick = () => activateSettingsTab(btn.dataset.tab);
+      });
+      document.getElementById("btnPanelQuickSettings").onclick = () => activateSettingsTab("icons");
+      document.getElementById("btnFooterSettings").onclick = () => activateSettingsTab("general");
+      document.getElementById("btnFooterGuide").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+
+      document.getElementById("chkShowVitals").onchange = (e) => { state.showVitals = e.target.checked; syncAllUI(); };
+      document.getElementById("chkShowFocus").onchange = (e) => { state.showFocus = e.target.checked; syncAllUI(); };
+      document.getElementById("rngIconSize").oninput = (e) => { state.iconSizePt = Number(e.target.value); syncAllUI(); };
+      document.getElementById("chkChargingAnim").onchange = (e) => { state.chargingAnim = e.target.checked; syncAllUI(); };
+      document.getElementById("chkStatusColor").onchange = (e) => { state.statusColor = e.target.checked; syncAllUI(); };
+      document.getElementById("chkInvertScroll").onchange = (e) => { state.invertScroll = e.target.checked; };
+      document.getElementById("selFailsafe").onchange = (e) => { state.failsafe = Number(e.target.value); syncAllUI(); };
+
+      document.querySelectorAll(".accent-opt").forEach((btn) => {
+        btn.onclick = () => {
+          state.accent = btn.dataset.accent;
+          document.querySelectorAll(".accent-opt").forEach((b) => {
+            b.classList.toggle("active", b.dataset.accent === state.accent);
+          });
+          syncAllUI();
+        };
+      });
+
+      document.querySelectorAll(".hotkey-pill").forEach((btn) => {
+        btn.onclick = () => showToast(`快捷键 ${btn.textContent} 注册示例（若已被系统占用将如实返回冲突提示）`);
+      });
+
+      // 实时调试滑块
+      document.getElementById("simBattery").oninput = (e) => { state.battery = Number(e.target.value); syncAllUI(); };
+      document.getElementById("simVolume").oninput = (e) => {
+        state.volume = Number(e.target.value);
+        state.isMuted = state.volume === 0;
+        syncAllUI();
+      };
+      document.getElementById("simCpu").oninput = (e) => {
+        state.cpu = Number(e.target.value);
+        state.cpuHistory.push(state.cpu);
+        state.cpuHistory.shift();
+        syncAllUI();
+      };
+      document.getElementById("simTemp").oninput = (e) => { state.temp = Number(e.target.value); syncAllUI(); };
+      document.getElementById("simDisk").oninput = (e) => { state.disk = Number(e.target.value); syncAllUI(); };
+      document.getElementById("simCharging").onchange = (e) => { state.isCharging = e.target.checked; syncAllUI(); };
+      document.getElementById("simBtAudio").onchange = (e) => { state.btAudio = e.target.checked; syncAllUI(); };
+      document.getElementById("simDisconn").onchange = (e) => { state.disconnected = e.target.checked; syncAllUI(); };
+
+      // 场景预设一键切换
+      const presets = {
+        full: { battery: 100, volume: 85, isCharging: false, isAwake: false, micMuted: false, cpu: 26, temp: 49, disk: 58, btAudio: false, disconnected: false, statusColor: true },
+        office: { battery: 82, volume: 72, isCharging: false, isAwake: false, micMuted: false, cpu: 32, temp: 54, disk: 58, btAudio: false, disconnected: false, statusColor: true },
+        meeting: { battery: 74, volume: 78, isCharging: false, isAwake: true, micMuted: true, cpu: 28, temp: 51, disk: 58, btAudio: true, disconnected: false, statusColor: true },
+        render: { battery: 64, volume: 60, isCharging: true, isAwake: true, micMuted: false, cpu: 88, temp: 86, disk: 87, btAudio: false, disconnected: false, statusColor: true },
+        lowbat: { battery: 12, volume: 50, isCharging: false, isAwake: false, micMuted: false, cpu: 24, temp: 45, disk: 58, btAudio: false, disconnected: false, statusColor: true },
+        minimal: { battery: 100, volume: 85, isCharging: false, isAwake: false, micMuted: false, cpu: 22, temp: 46, disk: 52, btAudio: false, disconnected: false, statusColor: false }
+      };
+      document.querySelectorAll("[data-preset]").forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll("[data-preset]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          Object.assign(state, presets[btn.dataset.preset]);
+          syncAllUI();
+        };
+      });
+
+      // 1.2s 节拍温和充电呼吸定时器
+      setInterval(() => {
+        if (state.isCharging && state.chargingAnim && state.statusColor) {
+          state.chargingPhase += Math.PI * 0.45;
+          renderAllCanvases();
+        }
+      }, 280);
+
+      renderClips();
+      syncAllUI();
+    })();
+  </script>
+</body>
+</html>

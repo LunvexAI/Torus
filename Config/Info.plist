@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>com.torus.app</string>
+    <key>CFBundleName</key>
+    <string>Torus</string>
+    <key>CFBundleDisplayName</key>
+    <string>Torus</string>
+    <key>CFBundleExecutable</key>
+    <string>Torus</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+    <key>CFBundleVersion</key>
+    <string>100</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <!-- LSUIElement: 默认作为菜单栏常驻应用，不占用 Dock 图标；支持偏好设置动态显示 Dock 磁贴 -->
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSSupportsAutomaticGraphicsSwitching</key>
+    <true/>
+    
+    <!-- 硬件与隐私权限描述 -->
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Torus 需要蓝牙权限以检测已连接的外设（如 AirPods、鼠标、键盘）电量并在菜单栏与控制台直观呈现。</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Torus 需要网络接口访问权限以实时采集本地内网 IP 地址与协商信道技术参数。</string>
+    <!-- macOS 14+ 将 CoreWLAN 扫描结果与当前 SSID 视为位置信息，缺少此授权时系统会把网络名称全部脱敏为 nil -->
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Torus 需要「定位服务」权限以显示当前 Wi-Fi 网络名称（SSID）及附近网络；本应用不会记录或上传您的位置信息。</string>
+    <key>NSLocationUsageDescription</key>
+    <string>Torus 需要「定位服务」权限以显示当前 Wi-Fi 网络名称（SSID）及附近网络；本应用不会记录或上传您的位置信息。</string>
+
+    <!-- Package.swift 已链接 Sparkle >= 2.6.0；为防止仓内留存假公钥，
+         SUFeedURL / SUPublicEDKey / SUEnableAutomaticChecks / SUScheduledCheckInterval 仅在正式发布打包时通过
+         SPARKLE_PUBLIC_ED_KEY 与 SPARKLE_FEED_URL 环境变量注入；未配置时自动降级为 GitHub Releases API 版本比对。 -->
+</dict>
+</plist>

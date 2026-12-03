@@ -1,0 +1,4 @@
+"NSBluetoothAlwaysUsageDescription" = "Torus는 연결된 주변 기기(AirPods, 마우스, 키보드 등)의 배터리 잔량을 감지하여 메뉴 막대와 콘솔에 표시하기 위해 Bluetooth 권한이 필요합니다.";
+"NSLocalNetworkUsageDescription" = "Torus는 로컬 IPv4 주소와 무선 링크 기술 매개변수를 읽기 위해 로컬 네트워크 접근 권한이 필요합니다.";
+"NSLocationUsageDescription" = "macOS 14부터 Apple은 Wi-Fi 네트워크 이름과 현재 SSID를 위치 데이터로 취급합니다. Torus는 네트워크 이름을 표시하기 위해서만 위치 서비스를 사용하며, 사용자 위치를 기록하거나 업로드하지 않습니다.";
+"NSLocationWhenInUseUsageDescription" = "macOS 14부터 Apple은 Wi-Fi 네트워크 이름과 현재 SSID를 위치 데이터로 취급합니다. Torus는 네트워크 이름을 표시하기 위해서만 위치 서비스를 사용하며, 사용자 위치를 기록하거나 업로드하지 않습니다.";

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Torus 多胶囊状态栏图标交互规范演示</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f1115;
+      --card: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #6366f1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      background: radial-gradient(circle at top left, rgba(99, 102, 241, 0.18), transparent 45%), var(--bg);
+      color: var(--text);
+      padding: 28px 20px;
+      line-height: 1.5;
+    }
+    .container { max-width: 980px; margin: 0 auto; display: grid; gap: 20px; }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    p.sub { margin: 0; color: var(--muted); font-size: 13px; }
+    .menubar-sim {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .menubar-sim.dark { background: rgba(24, 25, 28, 0.92); color: #ffffff; }
+    .menubar-sim.light { background: rgba(245, 246, 248, 0.95); color: #18191b; }
+    .capsules { display: flex; align-items: center; gap: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: grid;
+      gap: 10px;
+    }
+    .card h2 { margin: 0; font-size: 14px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; }
+    input[type="range"] { width: 145px; accent-color: var(--accent); }
+    select, button {
+      background: rgba(255, 255, 255, 0.08);
+      color: inherit;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .big-preview { display: flex; gap: 16px; justify-content: space-around; align-items: center; padding: 10px 0; }
+    .big-item { text-align: center; font-size: 12px; color: var(--muted); }
+    canvas { display: block; margin: 0 auto; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div>
+      <h1>Torus 120×120 多胶囊状态栏图标交互演示</h1>
+      <p class="sub">演示菜单栏底层 Template（随深浅背景反色）+ 顶层 Chromatic（语义告警色彩）双图层几何方案</p>
+    </div>
+
+    <div id="menubarSim" class="menubar-sim dark">
+      <div style="font-size:12px;font-weight:600;letter-spacing:0.02em;">macOS 菜单栏实时比例模拟 (24pt)</div>
+      <div class="capsules">
+        <canvas id="mbPrimary" width="56" height="56" style="width:26px;height:26px;"></canvas>
+        <canvas id="mbVitals" width="56" height="56" style="width:26px;height:26px;"></canvas>
+        <canvas id="mbFocusMic" width="56" height="56" style="width:26px;height:26px;"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <strong>三枚融合胶囊高倍解剖 (120×120 物理网格映射)</strong>
+        <button id="toggleTheme">切换菜单栏浅色 / 深色壁纸</button>
+      </div>
+      <div class="big-preview">
+        <div class="big-item">
+          <canvas id="bigPrimary" width="144" height="144" style="width:120px;height:120px;"></canvas>
+          <div style="margin-top:6px;">主胶囊：电量/防休眠 + 网络/输入法 + 音量</div>
+        </div>
+        <div class="big-item">
+          <canvas id="bigVitals" width="144" height="144" style="width:120px;height:120px;"></canvas>
+          <div style="margin-top:6px;">性能胶囊：CPU 负载 + 核心温度 + 磁盘已用</div>
+        </div>
+        <div class="big-item">
+          <canvas id="bigFocusMic" width="144" height="144" style="width:120px;height:120px;"></canvas>
+          <div style="margin-top:6px;">会议守卫：防休眠环 + 静音红麦 + 输入增益</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>主胶囊状态参数</h2>
+        <div class="row"><span>电池电量</span><input id="battery" type="range" min="5" max="100" value="78" /><span id="batteryVal">78%</span></div>
+        <div class="row"><span>主音量</span><input id="volume" type="range" min="0" max="100" value="62" /><span id="volumeVal">62%</span></div>
+        <div class="row"><span>Wi-Fi 信号格</span>
+          <select id="wifi">
+            <option value="3" selected>3 格 (极佳)</option>
+            <option value="2">2 格 (良好)</option>
+            <option value="1">1 格 (微弱)</option>
+            <option value="0">未知 RSSI (弱显)</option>
+            <option value="-1">断开 / 关闭 (wifi.slash)</option>
+          </select>
+        </div>
+        <div class="row"><span>外环状态</span>
+          <select id="powerState">
+            <option value="charging" selected>充电中 (绿)</option>
+            <option value="normal">正常放电</option>
+            <option value="awake">防休眠激活 (琥珀金)</option>
+            <option value="lpm">低电量模式 (黄)</option>
+          </select>
+        </div>
+        <div class="row"><label><input id="btAudio" type="checkbox" /> 蓝牙音频输出 (音量点变蓝)</label></div>
+      </div>
+
+      <div class="card">
+        <h2>性能胶囊与会议守卫参数</h2>
+        <div class="row"><span>CPU 负载</span><input id="cpu" type="range" min="1" max="100" value="38" /><span id="cpuVal">38%</span></div>
+        <div class="row"><span>核心温度</span><input id="temp" type="range" min="32" max="102" value="54" /><span id="tempVal">54°</span></div>
+        <div class="row"><span>磁盘已用</span><input id="disk" type="range" min="5" max="98" value="62" /><span id="diskVal">62%</span></div>
+        <div class="row"><label><input id="micMuted" type="checkbox" checked /> 麦克风静音（红麦警示）</label></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let isDark = true;
+    const controls = ["battery", "volume", "wifi", "powerState", "btAudio", "cpu", "temp", "disk", "micMuted"];
+    controls.forEach(id => document.getElementById(id).addEventListener("input", redrawAll));
+    document.getElementById("toggleTheme").addEventListener("click", () => {
+      isDark = !isDark;
+      const bar = document.getElementById("menubarSim");
+      bar.className = "menubar-sim " + (isDark ? "dark" : "light");
+      redrawAll();
+    });
+
+    function deg2rad(d) { return d * Math.PI / 180; }
+
+    function drawRingArc(ctx, cx, cy, r, progress, lineWidth, color, hasGap) {
+      const startDeg = hasGap ? 114 : 90;
+      const totalSpan = hasGap ? 312 : 360;
+      const endDeg = startDeg + totalSpan * Math.max(0.02, Math.min(1, progress));
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, deg2rad(startDeg), deg2rad(endDeg), false);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = "round";
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawFooterDots(ctx, cx, cy, r, fraction, fg, activeColor) {
+      const steps = fraction <= 0.001 ? 0 : (fraction <= 0.25 ? 1 : fraction <= 0.5 ? 2 : fraction <= 0.75 ? 3 : 4);
+      const angles = [235, 258, 282, 305];
+      angles.forEach((deg, idx) => {
+        const x = cx + r * Math.cos(deg2rad(deg));
+        const y = cy + r * Math.sin(deg2rad(deg));
+        ctx.beginPath();
+        ctx.arc(x, y, 4.4, 0, Math.PI * 2);
+        ctx.fillStyle = idx < steps ? activeColor : (isDark ? "rgba(255,255,255,0.22)" : "rgba(0,0,0,0.22)");
+        ctx.fill();
+      });
+    }
+
+    function drawFooterArc(ctx, cx, cy, r, fraction, lw, color) {
+      const trackBg = isDark ? "rgba(255,255,255,0.22)" : "rgba(0,0,0,0.22)";
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, deg2rad(125), deg2rad(55), true);
+      ctx.strokeStyle = trackBg;
+      ctx.lineWidth = lw;
+      ctx.lineCap = "round";
+      ctx.stroke();
+      if (fraction > 0.005) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, deg2rad(125), deg2rad(125 - 70 * fraction), true);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function setup120(canvas) {
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      const s = canvas.width / 120;
+      ctx.scale(s, s);
+      return ctx;
+    }
+
+    function renderPrimary(canvas, state) {
+      const ctx = setup120(canvas);
+      const fg = isDark ? "#ffffff" : "#18191b";
+      const track = isDark ? "rgba(255,255,255,0.22)" : "rgba(0,0,0,0.22)";
+      drawRingArc(ctx, 60, 60, 49, 1, 13.5, track, true);
+
+      let ringColor = fg;
+      if (state.powerState === "awake") ringColor = "#ff9f0a";
+      else if (state.battery <= 20) ringColor = "#ff453a";
+      else if (state.powerState === "lpm") ringColor = "#ffd60a";
+      else if (state.powerState === "charging") ringColor = "#30d158";
+      drawRingArc(ctx, 60, 60, 49, state.battery / 100, 13.5, ringColor, true);
+
+      ctx.fillStyle = fg;
+      ctx.font = "700 22px -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(state.powerState === "charging" ? "⚡" : String(state.battery), 60, 14);
+
+      if (state.wifi < 0) {
+        ctx.strokeStyle = fg;
+        ctx.lineWidth = 6.5;
+        ctx.beginPath();
+        ctx.moveTo(42, 42);
+        ctx.lineTo(78, 78);
+        ctx.stroke();
+        ctx.fillText("×", 60, 60);
+      } else {
+        const wColor = state.wifi === 0 ? (isDark ? "rgba(255,255,255,0.28)" : "rgba(0,0,0,0.28)") : fg;
+        const bars = state.wifi === 0 ? 3 : state.wifi;
+        ctx.strokeStyle = wColor;
+        ctx.lineCap = "round";
+        ctx.lineWidth = 6.8;
+        if (bars >= 3) { ctx.beginPath(); ctx.arc(60, 74, 24, deg2rad(225), deg2rad(315)); ctx.stroke(); }
+        if (bars >= 2) { ctx.beginPath(); ctx.arc(60, 74, 15, deg2rad(222), deg2rad(318)); ctx.stroke(); }
+        if (bars >= 1) { ctx.beginPath(); ctx.arc(60, 74, 5, 0, Math.PI * 2); ctx.fillStyle = wColor; ctx.fill(); }
+      }
+      drawFooterDots(ctx, 60, 60, 49, state.volume / 100, fg, state.btAudio ? "#0a84ff" : fg);
+      ctx.restore();
+    }
+
+    function renderVitals(canvas, state) {
+      const ctx = setup120(canvas);
+      const fg = isDark ? "#ffffff" : "#18191b";
+      const track = isDark ? "rgba(255,255,255,0.22)" : "rgba(0,0,0,0.22)";
+      drawRingArc(ctx, 60, 60, 49, 1, 13.5, track, false);
+      const color = state.cpu >= 80 ? "#ff453a" : (state.cpu >= 55 ? "#ff9f0a" : "#30b0c7");
+      drawRingArc(ctx, 60, 60, 49, state.cpu / 100, 13.5, color, false);
+      ctx.fillStyle = fg;
+      ctx.font = "700 28px -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(state.temp + "°", 60, 56);
+      drawFooterArc(ctx, 60, 60, 49, state.disk / 100, 10, state.disk >= 85 ? "#ff453a" : fg);
+      ctx.restore();
+    }
+
+    function renderFocusMic(canvas, state) {
+      const ctx = setup120(canvas);
+      const fg = isDark ? "#ffffff" : "#18191b";
+      const track = isDark ? "rgba(255,255,255,0.22)" : "rgba(0,0,0,0.22)";
+      drawRingArc(ctx, 60, 60, 49, 1, 13.5, track, false);
+      if (state.powerState === "awake") {
+        drawRingArc(ctx, 60, 60, 49, 0.72, 13.5, "#ff9f0a", false);
+      }
+      ctx.fillStyle = state.micMuted ? "#ff453a" : fg;
+      ctx.beginPath();
+      ctx.roundRect(51, 36, 18, 30, 9);
+      ctx.fill();
+      if (state.micMuted) {
+        ctx.strokeStyle = "#ff453a";
+        ctx.lineWidth = 6.5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(41, 74);
+        ctx.lineTo(79, 36);
+        ctx.stroke();
+      }
+      drawFooterArc(ctx, 60, 60, 49, state.micMuted ? 0 : 0.72, 10, fg);
+      ctx.restore();
+    }
+
+    function redrawAll() {
+      const state = {
+        battery: Number(document.getElementById("battery").value),
+        volume: Number(document.getElementById("volume").value),
+        wifi: Number(document.getElementById("wifi").value),
+        powerState: document.getElementById("powerState").value,
+        btAudio: document.getElementById("btAudio").checked,
+        cpu: Number(document.getElementById("cpu").value),
+        temp: Number(document.getElementById("temp").value),
+        disk: Number(document.getElementById("disk").value),
+        micMuted: document.getElementById("micMuted").checked,
+      };
+      document.getElementById("batteryVal").textContent = state.battery + "%";
+      document.getElementById("volumeVal").textContent = state.volume + "%";
+      document.getElementById("cpuVal").textContent = state.cpu + "%";
+      document.getElementById("tempVal").textContent = state.temp + "°C";
+      document.getElementById("diskVal").textContent = state.disk + "%";
+
+      renderPrimary(document.getElementById("mbPrimary"), state);
+      renderVitals(document.getElementById("mbVitals"), state);
+      renderFocusMic(document.getElementById("mbFocusMic"), state);
+      renderPrimary(document.getElementById("bigPrimary"), state);
+      renderVitals(document.getElementById("bigVitals"), state);
+      renderFocusMic(document.getElementById("bigFocusMic"), state);
+    }
+
+    redrawAll();
+  </script>
+</body>
+</html>
