@@ -11,6 +11,7 @@
 </p>
 
 <p>
+  <a href="https://github.com/LunvexAI/Torus/releases/latest"><img src="https://img.shields.io/github/v/release/LunvexAI/Torus?style=flat-square&label=Release&color=059669" alt="Latest Release" /></a>
   <a href="https://github.com/LunvexAI/Torus/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/LunvexAI/Torus/release.yml?branch=main&style=flat-square&label=CI%20Build" alt="CI Build" /></a>
   <img src="https://img.shields.io/badge/macOS-14.0%2B%20Sonoma-111827?style=flat-square" alt="macOS 14.0+" />
   <img src="https://img.shields.io/badge/Swift-6.0%20Strict-059669?style=flat-square" alt="Swift 6.0" />
@@ -24,6 +25,7 @@
   <a href="#11-大模块与-12-类可选胶囊">功能矩阵</a> &nbsp;·&nbsp;
   <a href="#本地-json-图标插件">图标插件</a> &nbsp;·&nbsp;
   <a href="#快速开始">快速开始</a> &nbsp;·&nbsp;
+  <a href="#安装与常见问题处理">常见问题</a> &nbsp;·&nbsp;
   <a href="#系统权限与隐私透明说明">权限说明</a> &nbsp;·&nbsp;
   <a href="#架构与工程规范">工程架构</a>
 </p>
@@ -129,6 +131,12 @@
 
 - `clipboard`（剪贴板浮窗入口） · `cpu` · `gpu` · `memory`（RAM） · `network`（上下行双行网速） · `temperature`（TEMP） · `fps`（DCP 硬件帧率） · `disk`（SSD） · `power`（PWR / BAT） · `focusMic`（麦克风守卫） · `vitals`（综合性能微环） · `plugin`（自定义只读 JSON 徽标）
 
+### 交互体验与深度定制能力
+
+- **状态栏与 Dock 精细交互**：支持状态栏图标尺寸调节（`16–26pt`）与 3 档外环粗细、鼠标悬停 `0.2s` 预览展开控制台、悬停滚轮快速调音（支持步进与方向反转）、右键 7 项快捷菜单，以及 4 种背景风格（跟随系统 / 深色 / 浅色 / 透明玻璃）且随主题色自动联动的 Dock 瓷贴模式。
+- **驾驶舱与视觉设计器**：提供紧凑（`472×640`）/ 全景（`500×840`）/ 宽屏双栏（`660×780`）三档尺寸、毛玻璃与高对比纯色双材质、5 套主题强调色、10 种零 I/O 状态模拟器，以及包含待机外接电源和 AirPods 左右耳独立色彩在内的 11 项精细配色设计器。
+- **全局热键、配置迁移与免打扰更新**：集成基于 Carbon `RegisterEventHotKey` 的全局快捷键（呼出面板 / 剪贴板 / 防休眠 / 麦克风静音）与冲突检测、偏好设置 JSON 导出/导入（`Torus-Settings.json`），以及全屏应用独占时的更新检查/重启自动顺延。
+
 ---
 
 ## 本地 JSON 图标插件
@@ -173,9 +181,26 @@
 ### 环境要求
 
 - **操作系统**：macOS 14.0（Sonoma）或更高版本（Apple Silicon / Intel）
-- **构建工具**：Xcode 16+ / Swift 6 工具链、`cc` 与 `python3`
+- **源码构建工具**：Xcode 16+ / Swift 6 工具链、`cc` 与 `python3`
 
-### 1. 本地全量测试与发布前预检
+### 1. 直接下载 DMG 安装包
+
+1. 前往 [GitHub Releases](https://github.com/LunvexAI/Torus/releases/latest) 下载 `Torus-1.0.0.dmg`（以及可选的 `Torus-1.0.0.dmg.sha256` 校验文件）。
+2. 如需核验安装包完整性，可在终端运行：
+
+   ```bash
+   shasum -a 256 -c Torus-1.0.0.dmg.sha256
+   ```
+
+3. 双击挂载 `.dmg` 镜像，将 **Torus.app** 拖拽至 **Applications** 快捷方式文件夹。
+4. 从「应用程序」启动 **Torus** 即可在顶部菜单栏激活环枢控制台。
+
+> [!IMPORTANT]
+> **签名与公证状态说明**
+> - 当前社区版 `v1.0.0` 安装包为 **Universal 2（`arm64` + `x86_64`）通用架构**，采用 **ad-hoc 签名**（暂未经过 Apple Developer ID 签名与公证）。
+> - 首次下载打开时，macOS Gatekeeper 安全机制会拦截或提示未验证开发者，请按下方 [安装与常见问题处理](#安装与常见问题处理) 指引放行后即可正常使用。
+
+### 2. 本地全量测试与发布前预检
 
 ```bash
 git clone https://github.com/LunvexAI/Torus.git
@@ -190,7 +215,7 @@ bash scripts/release-preflight.sh
 
 > 若本地处于受限终端沙盒环境，命令中保留 `--disable-sandbox` 即可正常通过 SwiftPM manifest 编译；在 CI 环境中无需附加该参数。
 
-### 2. 本地打包运行与正式签名公证发布
+### 3. 本地打包运行与正式签名公证发布
 
 ```bash
 # 本地生成未公证的 ad-hoc 调试版 .app 与 .dmg（仅用于本地调试，不写入 .release-ready，不可对外发布）
@@ -208,6 +233,71 @@ bash scripts/release.sh
 > - Torus 需要直接读取 `IOAVService`、`AppleSMC` 与网络底层接口，采用 **非沙盒 Developer ID 公证直发架构**（[Config/Torus.entitlements](Config/Torus.entitlements) 配置 `com.apple.security.app-sandbox = false`），不面向 Mac App Store 沙盒分发。
 > - 仓库内的 [Cask/torus.rb](Cask/torus.rb) 为模板文件；执行 `scripts/release.sh` 后会生成填入真实 DMG SHA-256 的 `dist/torus.rb`。
 > - `Package.swift` 已集成 Sparkle `>= 2.6.0`；仓内不预置假公钥，仅在正式打包注入 `SPARKLE_PUBLIC_ED_KEY` 与 `SPARKLE_FEED_URL` 后激活应用内自动更新，未注入时自动降级为仅由用户主动触发的 GitHub Releases API 版本比对。完整说明见 [docs/SPARKLE_AND_DISTRIBUTION.md](docs/SPARKLE_AND_DISTRIBUTION.md)。
+
+---
+
+## 安装与常见问题处理
+
+如果在安装或日常使用过程中遇到系统安全拦截、权限未生效或硬件兼容问题，可按下列排查方案处理：
+
+<details open>
+<summary><strong>1. 打开时提示「无法验证开发者」或「Torus 已损坏，无法打开」（Gatekeeper 拦截）</strong></summary>
+
+由于当前社区发布包尚未配置 Apple Developer ID 公证，从浏览器下载的 DMG 会被 macOS 自动附加隔离属性（`com.apple.quarantine`）：
+
+- **方法 A（终端命令一步放行，推荐）**：将 `Torus.app` 拖入 `/Applications` 后，在终端执行：
+
+  ```bash
+  xattr -cr /Applications/Torus.app
+  open /Applications/Torus.app
+  ```
+
+- **方法 B（系统设置图形化放行）**：先双击打开一次 `Torus.app` 并点击弹窗中的「取消/完成」，随后进入 **系统设置 → 隐私与安全性**，向下滚动至 **安全性** 区域，点击 **仍要打开** 即可。
+
+</details>
+
+<details>
+<summary><strong>2. Wi-Fi 网络名称（SSID）显示隐藏或为空</strong></summary>
+
+自 macOS 14（Sonoma）起，Apple 将当前 Wi-Fi 名称及周边网络扫描归类为定位隐私保护数据：
+
+- 前往 **系统设置 → 隐私与安全性 → 定位服务**，打开 **Torus** 的开关。
+- Torus 仅将此权限用于展示网络名称，绝不记录、存储或上传任何位置坐标。
+
+</details>
+
+<details>
+<summary><strong>3. 蓝牙外设列表或耳机电量未显示</strong></summary>
+
+- 前往 **系统设置 → 隐私与安全性 → 蓝牙**，确认已允许 **Torus** 访问蓝牙。
+- 部分第三方非标协议外设系统自身未上报电量特征时，Torus 会如实留空而不猜测显示假电量。
+
+</details>
+
+<details>
+<summary><strong>4. 剪贴板「选中后自动粘贴」或顺序粘贴栈（`⌘V`）无效</strong></summary>
+
+- 模拟键盘自动粘贴依赖系统辅助功能权限：前往 **系统设置 → 隐私与安全性 → 辅助功能**，勾选启用 **Torus**。
+- **未公证版升级特别提示**：若重新打包或升级了 ad-hoc 签名版本，macOS 辅助功能列表会记住旧版签名哈希导致权限看似勾选实则失效。请先在辅助功能列表中选中 **Torus** 点击 **`-`** 删除，再点击 **`+`** 重新添加 `/Applications/Torus.app`。
+
+</details>
+
+<details>
+<summary><strong>5. 外接显示器无法使用 DDC/CI 调节亮度或音量</strong></summary>
+
+- 部分 MacBook 自带 HDMI 口、DisplayLink 扩展坞或非标准 USB-C 转接线在硬件层面屏蔽了 I2C DDC/CI 信号。
+- 当硬件 DDC/CI 回读不可用时，Torus 会自动启用 **软件 Gamma 降暗回退**（安全限幅 `>= 0.25`，热插拔或退出应用时自动恢复 ColorSync 曲线）。
+- 如果你同时安装了 **BetterDisplay**，可在 **设置 → 硬件与控制 → 外接屏控制后端** 选择 **自动协同** 或 **BetterDisplay** 以防总线控制冲突。
+
+</details>
+
+<details>
+<summary><strong>6. 可选特权电源助手（`TorusPowerHelper`）提示「未打包」或无法启用</strong></summary>
+
+- `SMAppService` 守护进程只能从完整 `.app` 包运行（请确保是从 `/Applications/Torus.app` 启动，而非裸终端 `swift run`）。
+- 在部分高版本 macOS 上，ad-hoc 签名应用可能无法通过 `SMAppService` 特权守护进程审批；此时相关低电量/高功率快捷开关会如实保持禁用，可通过卡片内的快捷按钮直达 **系统设置 → 电池** 进行切换。
+
+</details>
 
 ---
 

@@ -11,6 +11,7 @@
 </p>
 
 <p>
+  <a href="https://github.com/LunvexAI/Torus/releases/latest"><img src="https://img.shields.io/github/v/release/LunvexAI/Torus?style=flat-square&label=Release&color=059669" alt="Latest Release" /></a>
   <a href="https://github.com/LunvexAI/Torus/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/LunvexAI/Torus/release.yml?branch=main&style=flat-square&label=CI%20Build" alt="CI Build" /></a>
   <img src="https://img.shields.io/badge/macOS-14.0%2B%20Sonoma-111827?style=flat-square" alt="macOS 14.0+" />
   <img src="https://img.shields.io/badge/Swift-6.0%20Strict-059669?style=flat-square" alt="Swift 6.0" />
@@ -24,6 +25,7 @@
   <a href="#11-core-modules--12-optional-capsules">Capabilities</a> &nbsp;·&nbsp;
   <a href="#local-json-icon-plugins">JSON Plugins</a> &nbsp;·&nbsp;
   <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
+  <a href="#installation--troubleshooting">Troubleshooting</a> &nbsp;·&nbsp;
   <a href="#permissions--privacy">Permissions</a> &nbsp;·&nbsp;
   <a href="#architecture">Architecture</a>
 </p>
@@ -129,6 +131,12 @@ Disabled by default to keep your menu bar clean. Enable any subset in Onboarding
 
 - `clipboard` · `cpu` · `gpu` · `memory` · `network` · `temperature` · `fps` · `disk` · `power` · `focusMic` · `vitals` · `plugin`
 
+### Interaction, Customization & Power Tools
+
+- **Menu Bar & Dock Control**: Adjustable icon size (`16–26pt`) and 3 ring stroke weights, optional hover-to-preview (`0.2s` delay), reversible scroll-wheel volume adjustment on hover, 7-action context menu, and Dock tile mode with 4 background styles (System / Dark / Light / Transparent) synced to the active accent theme.
+- **Cockpit & Theme Designer**: 3 panel size presets (Compact `472×640`, Panoramic `500×840`, Wide 2-Column `660×780`), Translucent Glass vs. High-Contrast Solid surfaces, 5 built-in accent themes, 10 zero-I/O icon state simulators, and an 11-slot color palette designer (including standby AC & separate AirPods L/R colors).
+- **Global Hotkeys, Portability & Quiet Updates**: Carbon `RegisterEventHotKey` global shortcuts (toggle console, toggle clipboard popover, keep-awake, mic mute) with honest conflict detection, JSON preferences export/import (`Torus-Settings.json`), and full-screen-aware update deferral.
+
 ---
 
 ## Local JSON Icon Plugins
@@ -173,9 +181,26 @@ The 12th capsule renders custom read-only status badges from local JSON files wi
 ### Requirements
 
 - **OS**: macOS 14.0 (Sonoma) or later (Apple Silicon or Intel)
-- **Toolchain**: Xcode 16+ / Swift 6, `cc`, and `python3`
+- **For Building from Source**: Xcode 16+ / Swift 6 toolchain, `cc`, and `python3`
 
-### 1. Build & Run Full Verification Suite
+### 1. Download Prebuilt DMG
+
+1. Download `Torus-1.0.0.dmg` (and optionally `Torus-1.0.0.dmg.sha256`) from [GitHub Releases](https://github.com/LunvexAI/Torus/releases/latest).
+2. Verify integrity in Terminal (optional):
+
+   ```bash
+   shasum -a 256 -c Torus-1.0.0.dmg.sha256
+   ```
+
+3. Open the `.dmg` and drag **Torus.app** into the **Applications** folder.
+4. Launch **Torus** from `/Applications`.
+
+> [!IMPORTANT]
+> **Signing & Notarization Notice**
+> - Current community release `.dmg` builds are **Universal 2** (`arm64` + `x86_64`) and **ad-hoc signed** (not yet signed with an Apple Developer ID certificate or notarized by Apple).
+> - On first launch, macOS Gatekeeper will require manual approval or clearing the quarantine attribute — see [Installation & Troubleshooting](#installation--troubleshooting) below.
+
+### 2. Build & Run Full Verification Suite from Source
 
 ```bash
 git clone https://github.com/LunvexAI/Torus.git
@@ -190,7 +215,7 @@ bash scripts/release-preflight.sh
 
 > `--disable-sandbox` is included in local scripts for sandboxed environments; GitHub Actions runners do not require it.
 
-### 2. Local Packaging & Signed/Notarized Release Pipeline
+### 3. Local Packaging & Signed/Notarized Release Pipeline
 
 ```bash
 # Build a local ad-hoc Universal 2 .app & .dmg for testing (does not emit .release-ready; do not distribute)
@@ -208,6 +233,71 @@ bash scripts/release.sh
 > - Torus accesses hardware interfaces (`IOAVService`, `AppleSMC`, `sysctl`) directly and ships as a **non-sandboxed Developer ID notarized macOS app** ([Config/Torus.entitlements](Config/Torus.entitlements) sets `com.apple.security.app-sandbox = false`), outside the Mac App Store sandbox.
 > - [Cask/torus.rb](Cask/torus.rb) is a template; `scripts/release.sh` outputs the publish-ready `dist/torus.rb` with verified SHA-256 checksums.
 > - Sparkle `>= 2.6.0` is linked in `Package.swift`; placeholder keys are never committed. In-app auto-updates activate only when `SPARKLE_PUBLIC_ED_KEY` and `SPARKLE_FEED_URL` are injected at release time; otherwise Torus safely falls back to manual GitHub Releases API checks. See [docs/SPARKLE_AND_DISTRIBUTION.md](docs/SPARKLE_AND_DISTRIBUTION.md).
+
+---
+
+## Installation & Troubleshooting
+
+If you encounter permission prompts, Gatekeeper warnings, or hardware behavior differences after installing, check the items below:
+
+<details open>
+<summary><strong>1. macOS says "Torus cannot be opened" or "is damaged" (Gatekeeper)</strong></summary>
+
+Because the current community `v1.0.0` DMG uses ad-hoc signing rather than Apple Notarization, macOS flags downloaded apps with `com.apple.quarantine`:
+
+- **Method A (Terminal, recommended)**: Move `Torus.app` to `/Applications`, then run:
+
+  ```bash
+  xattr -cr /Applications/Torus.app
+  open /Applications/Torus.app
+  ```
+
+- **Method B (System Settings)**: Try opening `Torus.app` once, click **Done/Cancel**, then open **System Settings → Privacy & Security**, scroll down to the **Security** section, and click **Open Anyway**.
+
+</details>
+
+<details>
+<summary><strong>2. Wi-Fi name (SSID) shows as hidden or redacted</strong></summary>
+
+Starting in macOS 14 (Sonoma), Apple classifies current Wi-Fi SSID and nearby network scan details as Location Services data:
+
+- Open **System Settings → Privacy & Security → Location Services** and enable **Torus**.
+- Torus uses Location Services strictly for displaying Wi-Fi names and never records or uploads coordinates.
+
+</details>
+
+<details>
+<summary><strong>3. Bluetooth peripherals or battery levels are empty</strong></summary>
+
+- Open **System Settings → Privacy & Security → Bluetooth** and ensure **Torus** is enabled.
+- Note that some third-party Bluetooth accessories do not expose standard battery profiles over HID/IOBluetooth; Torus only reports real firmware-reported percentages.
+
+</details>
+
+<details>
+<summary><strong>4. Clipboard Auto-Paste or Paste Stack (`⌘V`) does not paste</strong></summary>
+
+- Auto-pasting to the frontmost app requires Accessibility permission: **System Settings → Privacy & Security → Accessibility → enable Torus**.
+- **Important for ad-hoc builds**: When upgrading or rebuilding an ad-hoc `.app`, macOS caches the previous code signature hash in the Accessibility list. If Auto-Paste stops working after an update, select **Torus** in **Accessibility**, click **`-`** to remove it, then click **`+`** to re-add `/Applications/Torus.app`.
+
+</details>
+
+<details>
+<summary><strong>5. External monitor DDC/CI brightness or volume is unavailable</strong></summary>
+
+- Some MacBook HDMI ports, DisplayLink docks, and USB-C hubs block I2C DDC/CI commands.
+- When hardware DDC/CI read-back fails, Torus automatically enables **Software Gamma Dimming** (clamped safely `>= 0.25`, automatically restoring ColorSync settings on quit or hot-plug).
+- If you already run **BetterDisplay**, switch **Settings → Hardware & Control → Display Control Backend** to **Auto** or **BetterDisplay** so Torus coordinates via BetterDisplay CLI without fighting for the display bus.
+
+</details>
+
+<details>
+<summary><strong>6. Optional Privileged Power Helper (`TorusPowerHelper`) shows "Not Bundled" or cannot register</strong></summary>
+
+- `SMAppService` requires launching from an actual `.app` bundle (ideally inside `/Applications/Torus.app`), not bare `swift run` binaries.
+- When `TorusPowerHelper` cannot be approved due to ad-hoc signing rules on newer macOS versions, Torus honestly disables privileged `pmset` switches and leaves direct shortcuts to **System Settings → Battery**.
+
+</details>
 
 ---
 
