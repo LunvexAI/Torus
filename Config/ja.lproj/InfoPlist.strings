@@ -1,0 +1,5 @@
+"NSBluetoothAlwaysUsageDescription" = "Torusは、接続中の周辺機器（AirPods、マウス、キーボードなど）のバッテリー残量を検出し、メニューバーやコンソールに表示するためBluetoothアクセスを必要とします。";
+"NSLocalNetworkUsageDescription" = "Torusは、ローカルIPv4アドレスおよびネゴシエートされた無線リンク情報を取得するためローカルネットワークアクセスを必要とします。";
+"NSLocationUsageDescription" = "macOS 14以降、AppleはWi-Fiネットワーク名と現在のSSIDを位置情報として扱います。TorusはWi-Fi名を表示するためだけに位置情報サービスを使用し、位置情報を記録またはアップロードすることはありません。";
+"NSLocationWhenInUseUsageDescription" = "macOS 14以降、AppleはWi-Fiネットワーク名と現在のSSIDを位置情報として扱います。TorusはWi-Fi名を表示するためだけに位置情報サービスを使用し、位置情報を記録またはアップロードすることはありません。";
+"NSAppleEventsUsageDescription" = "Torusは、「再生中」の曲目同期が有効な場合に Apple Music・Spotify および対応ブラウザから再生中の楽曲情報を取得・操作するためオートメーション権限を必要とします。";

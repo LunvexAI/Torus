@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>404 — Torus（环枢）</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script>
+    (function () {
+      var mode = localStorage.getItem("torusThemeMode") || "system";
+      var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = mode === "system" ? (dark ? "dark" : "light") : mode;
+    })();
+  </script>
+</head>
+<body>
+  <main class="hero-band" style="padding-top:140px;">
+    <div class="apple-container hero-inner">
+      <img src="/assets/torus-icon.png" alt="Torus" width="80" height="80" class="hero-app-icon" />
+      <h1 class="hero-headline" style="font-size:40px;">404</h1>
+      <p class="hero-copy" style="margin-bottom:24px;">找不到你要访问的页面，点击下方按钮返回 Torus 首页。</p>
+      <a href="/" class="apple-pill-btn">返回首页 torus.lunvexai.com</a>
+    </div>
+  </main>
+</body>
+</html>

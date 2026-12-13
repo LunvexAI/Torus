@@ -1,0 +1,47 @@
+name: Feature Request / 功能建议
+description: 为 Torus 提出新的能力设想、硬件适配或交互优化
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎提出功能建议！提交前请确认该需求符合 Torus「零闲置唤醒、真实硬件反馈、克制菜单栏占位」的设计原则。
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及领域
+      options:
+        - 菜单栏图标与多胶囊扩展
+        - Bento 驾驶舱与视觉交互
+        - 硬件/传感器探针支持
+        - 剪贴板与效率工具
+        - 快捷键与自动化
+        - 本地化与文档
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你遇到的问题或使用场景是什么？
+      description: 描述在日常使用 macOS 过程中希望解决的具体痛点
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你期望的解决方案
+      description: 说明希望呈现的 UI 入口、交互方式或配置项
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: 参与意愿
+      options:
+        - label: 如果方案确认可行，我愿意提交 Pull Request 协助实现
+          required: false

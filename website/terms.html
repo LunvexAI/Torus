@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>服务条款与硬件免责声明 — Torus（环枢）</title>
+  <meta name="description" content="Torus Terms of Use, Apache 2.0 obligations, low-level hardware disclaimer, and third-party trademark notices." />
+  <link rel="canonical" href="https://torus.lunvexai.com/terms.html" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <script>
+    (function () {
+      try {
+        var mode = localStorage.getItem("torusThemeMode") || "system";
+        var sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.themeMode = mode;
+        document.documentElement.dataset.theme = mode === "system" ? (sysDark ? "dark" : "light") : mode;
+        var lang = localStorage.getItem("torusLang") || ((navigator.language || "en").toLowerCase().startsWith("zh") ? "zh" : "en");
+        document.documentElement.dataset.lang = lang;
+        document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-title-zh="服务条款与硬件免责声明 — Torus（环枢）" data-title-en="Terms of Use & Hardware Disclaimer — Torus">
+  <header class="apple-nav">
+    <div class="nav-wrap">
+      <a href="index.html" class="nav-brand">
+        <img src="assets/favicon.png" alt="" width="20" height="20" />
+        <span>Torus</span>
+      </a>
+
+      <nav class="nav-menu" aria-label="Legal Navigation">
+        <a href="index.html" data-i18n="nav.home">首页</a>
+        <a href="privacy.html" data-i18n="nav.privacy">隐私政策</a>
+        <a href="terms.html" class="is-current" data-i18n="nav.terms">服务条款</a>
+        <a href="license.html" data-i18n="nav.license">开源协议</a>
+        <a href="https://github.com/LunvexAI/Torus" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+
+      <div class="nav-controls">
+        <div class="mini-seg" role="group" aria-label="Appearance">
+          <button type="button" class="mini-seg-btn" data-theme-mode="system" data-i18n="theme.system">自动</button>
+          <button type="button" class="mini-seg-btn" data-theme-mode="light" data-i18n="theme.light">浅色</button>
+          <button type="button" class="mini-seg-btn" data-theme-mode="dark" data-i18n="theme.dark">深色</button>
+        </div>
+        <div class="mini-seg" role="group" aria-label="Language">
+          <button type="button" class="mini-seg-btn" data-set-lang="zh">中</button>
+          <button type="button" class="mini-seg-btn" data-set-lang="en">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="legal-band">
+    <div class="legal-container">
+      <div class="legal-back-row">
+        <a href="index.html" class="legal-back-link">&lsaquo; <span data-i18n="legal.backHome">返回首页</span></a>
+        <div class="legal-badge-row">
+          <span class="legal-pill">Apache-2.0</span>
+          <span class="legal-pill">2026-12-13</span>
+        </div>
+      </div>
+
+      <div class="lang-zh">
+        <header class="legal-header">
+          <h1 class="legal-title">服务条款与硬件免责声明</h1>
+          <p class="legal-subtitle">下载、编译、安装、使用 Torus（环枢）或访问 torus.lunvexai.com，即表示你理解并同意以下除 Apache License 2.0 之外的使用与硬件安全条款。</p>
+        </header>
+
+        <section class="legal-card">
+          <h2>一、开源许可与「按现状」免责声明</h2>
+          <p>本软件依据 <a href="license.html">Apache License, Version 2.0</a> 发布。你可以自由使用、复制、修改和分发本软件，但必须保留原始版权与许可文本、保留 <code>NOTICE</code> 归属文件、在修改后的源文件中显著标注改动说明，并遵守专利反制与不授予商标使用权条款。</p>
+          <p>依据 Apache 2.0 第 7 条与第 8 条，本软件<strong>「按现状」（"AS IS"）提供，不附带任何明示或暗示的担保</strong>（包括适销性、特定用途适用性及不侵权担保）。作者与贡献者不对因使用或无法使用本软件而引发的任何直接或间接损害承担责任。</p>
+        </section>
+
+        <section class="legal-card">
+          <h2>二、底层硬件与系统控制安全提示</h2>
+          <ul>
+            <li><strong>AppleSMC 充电上限（<code>TorusPowerHelper</code>）</strong>：通过可选特权助手写入 SMC 键（<code>CH0B</code> / <code>CH0C</code> / <code>BCLM</code>）会调整电池充电控制状态。虽然应用内置迟滞保护、退出自动恢复充电与 read-back 回读校验，开启与使用相关风险仍由你自行评估承担。</li>
+            <li><strong>防休眠与合盖不休眠</strong>：开启屏幕常亮或外接电源合盖不休眠时，请勿将运行高负载任务的笔记本密闭放置于电脑包内，以免机身积热。</li>
+            <li><strong>外接显示器 DDC/CI 与软件 Gamma</strong>：并非所有扩展坞、线缆或显示器固件都完整支持 I2C DDC/CI；如遇显示固件异常，请切换软件 Gamma 降暗或重启显示器电源。</li>
+            <li><strong>本地 JSON 图标插件</strong>：Torus 只读取不超过 <code>64 KB</code> 的静态 JSON 文件且不执行任何命令；你自行运行用以生成该 JSON 的外部脚本由你自行负责。</li>
+          </ul>
+        </section>
+
+        <section class="legal-card">
+          <h2>三、社区签名版本与本机自签名说明</h2>
+          <ul>
+            <li>官方唯一源码仓库为 <code>https://github.com/LunvexAI/Torus</code>。</li>
+            <li>社区版 <code>Torus-1.0.0.dmg</code> 为纯 Ad-hoc 签名构建，不含付费 Apple 公证；首次打开需按 macOS Gatekeeper 指引在终端执行 <code>xattr -cr /Applications/Torus.app</code> 或在「系统设置 → 隐私与安全性」点击「仍要打开」。</li>
+            <li>运行 <code>Local-Sign-Torus.command</code> 创建的本机证书仅保存于你自己的登录钥匙串中，只用于跨版本保留系统权限，可随时通过「钥匙串访问」删除。</li>
+          </ul>
+        </section>
+
+        <section class="legal-card">
+          <h2>四、第三方商标声明与联系我们</h2>
+          <p>Torus 为独立开源软件项目，与 Apple Inc. 或任何硬件/音乐平台厂商不存在隶属、赞助或官方合作关系。<code>macOS</code>、<code>Apple Silicon</code>、<code>AirPods</code>、<code>Apple Intelligence</code>、<code>Spotify</code>、<code>YouTube</code>、<code>Bilibili</code> 等商标均归各自权利人所有。</p>
+          <p>联系邮箱：<code>torus@lunvexai.com</code>（GitHub 源文件：<a href="https://github.com/LunvexAI/Torus/blob/main/docs/zh-Hans/TERMS.md" target="_blank" rel="noopener">docs/zh-Hans/TERMS.md</a>）。</p>
+        </section>
+      </div>
+
+      <div class="lang-en" hidden>
+        <header class="legal-header">
+          <h1 class="legal-title">Terms of Use &amp; Hardware Disclaimer</h1>
+          <p class="legal-subtitle">By downloading, building, installing, or using Torus or visiting torus.lunvexai.com, you agree to the terms below in addition to Apache License 2.0.</p>
+        </header>
+
+        <section class="legal-card">
+          <h2>1. Open-Source License &amp; "AS IS" Warranty Disclaimer</h2>
+          <p>Torus is licensed under the <a href="license.html">Apache License, Version 2.0</a>. You may use, reproduce, modify, and distribute copies of the Software provided you preserve license/copyright notices, include the <code>NOTICE</code> file, mark modifications in changed source files, and comply with Apache 2.0 patent retaliation and trademark non-grant clauses.</p>
+          <p>Per Sections 7 and 8 of Apache License 2.0, the Software is provided <strong>"AS IS", WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND</strong>, and no contributor shall be liable for direct, indirect, incidental, or consequential damages arising from its use or inability to use.</p>
+        </section>
+
+        <section class="legal-card">
+          <h2>2. Low-Level Hardware Control Notice</h2>
+          <ul>
+            <li><strong>AppleSMC Charge Limits (<code>TorusPowerHelper</code>)</strong>: Writing SMC keys (<code>CH0B</code> / <code>CH0C</code> / <code>BCLM</code>) modifies battery charging behavior until restored. Despite built-in hysteresis, automatic quit restoration, and read-back verification, you assume responsibility for enabling privileged power control.</li>
+            <li><strong>Keep Awake &amp; Clamshell Mode</strong>: Keeping a Mac awake inside an enclosed sleeve while on power may cause heat buildup; monitor ventilation accordingly.</li>
+            <li><strong>External Monitor DDC/CI &amp; Software Gamma</strong>: Hardware compatibility varies across docks, cables, and display firmware; use Software Gamma Dimming or power-cycle the monitor if firmware locks up.</li>
+            <li><strong>Local JSON Icon Plugins</strong>: Torus parses plugins read-only (<code>64 KB</code> limit) without spawning processes; you are responsible for any external scripts you run to generate JSON data.</li>
+          </ul>
+        </section>
+
+        <section class="legal-card">
+          <h2>3. Community Ad-Hoc Builds &amp; Local Self-Signing</h2>
+          <ul>
+            <li>Official repository: <code>https://github.com/LunvexAI/Torus</code>.</li>
+            <li>Community DMG releases use pure ad-hoc signing (no paid Apple Developer ID notarization) and require explicit Gatekeeper approval on first launch (<code>xattr -cr /Applications/Torus.app</code> or System Settings -&gt; Privacy &amp; Security).</li>
+            <li>Running <code>Local-Sign-Torus.command</code> creates a code-signing certificate strictly inside your own login keychain to retain TCC permissions across upgrades and can be deleted anytime via Keychain Access.</li>
+          </ul>
+        </section>
+
+        <section class="legal-card">
+          <h2>4. Third-Party Trademarks &amp; Contact</h2>
+          <p>Torus is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Apple Inc. or any hardware/media vendor. <code>macOS</code>, <code>Apple Silicon</code>, <code>AirPods</code>, <code>Spotify</code>, and all referenced marks belong to their respective owners.</p>
+          <p>Contact: <code>torus@lunvexai.com</code> (<a href="https://github.com/LunvexAI/Torus/blob/main/TERMS.md" target="_blank" rel="noopener">TERMS.md on GitHub</a>).</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="apple-footer">
+    <div class="apple-container footer-wrap">
+      <div class="footer-top">
+        <span data-i18n="footer.note">Torus 完全在本地 Mac 运行，不收集任何使用统计、硬件序列号或剪贴板内容。</span>
+      </div>
+      <div class="footer-bottom">
+        <span>Copyright &copy; 2026 LunvexAI / Torus contributors.</span>
+        <div class="footer-links">
+          <a href="https://github.com/LunvexAI/Torus" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/LunvexAI/Torus/releases" target="_blank" rel="noopener">Releases</a>
+          <a id="footer-guide-link" href="https://github.com/LunvexAI/Torus/blob/main/docs/zh-Hans/INSTALL_GUIDE.md" target="_blank" rel="noopener" data-i18n="footer.guide">安装指南</a>
+          <a href="privacy.html" data-i18n="footer.privacy">隐私政策</a>
+          <a href="terms.html" data-i18n="footer.terms">服务条款</a>
+          <a href="license.html" data-i18n="footer.license">开源协议 (Apache 2.0)</a>
+        </div>
+        <span>torus.lunvexai.com</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="legal.js" defer></script>
+</body>
+</html>

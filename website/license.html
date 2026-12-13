@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apache License 2.0 开源协议 — Torus（环枢）</title>
+  <meta name="description" content="Apache License, Version 2.0 and NOTICE attribution for Torus." />
+  <link rel="canonical" href="https://torus.lunvexai.com/license.html" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <script>
+    (function () {
+      try {
+        var mode = localStorage.getItem("torusThemeMode") || "system";
+        var sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.themeMode = mode;
+        document.documentElement.dataset.theme = mode === "system" ? (sysDark ? "dark" : "light") : mode;
+        var lang = localStorage.getItem("torusLang") || ((navigator.language || "en").toLowerCase().startsWith("zh") ? "zh" : "en");
+        document.documentElement.dataset.lang = lang;
+        document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-title-zh="Apache License 2.0 开源协议 — Torus（环枢）" data-title-en="Apache License 2.0 — Torus">
+  <header class="apple-nav">
+    <div class="nav-wrap">
+      <a href="index.html" class="nav-brand">
+        <img src="assets/favicon.png" alt="" width="20" height="20" />
+        <span>Torus</span>
+      </a>
+
+      <nav class="nav-menu" aria-label="Legal Navigation">
+        <a href="index.html" data-i18n="nav.home">首页</a>
+        <a href="privacy.html" data-i18n="nav.privacy">隐私政策</a>
+        <a href="terms.html" data-i18n="nav.terms">服务条款</a>
+        <a href="license.html" class="is-current" data-i18n="nav.license">开源协议</a>
+        <a href="https://github.com/LunvexAI/Torus" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+
+      <div class="nav-controls">
+        <div class="mini-seg" role="group" aria-label="Appearance">
+          <button type="button" class="mini-seg-btn" data-theme-mode="system" data-i18n="theme.system">自动</button>
+          <button type="button" class="mini-seg-btn" data-theme-mode="light" data-i18n="theme.light">浅色</button>
+          <button type="button" class="mini-seg-btn" data-theme-mode="dark" data-i18n="theme.dark">深色</button>
+        </div>
+        <div class="mini-seg" role="group" aria-label="Language">
+          <button type="button" class="mini-seg-btn" data-set-lang="zh">中</button>
+          <button type="button" class="mini-seg-btn" data-set-lang="en">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="legal-band">
+    <div class="legal-container">
+      <div class="legal-back-row">
+        <a href="index.html" class="legal-back-link">&lsaquo; <span data-i18n="legal.backHome">返回首页</span></a>
+        <div class="legal-badge-row">
+          <span class="legal-pill">SPDX: Apache-2.0</span>
+          <span class="legal-pill">Version 2.0</span>
+        </div>
+      </div>
+
+      <div class="lang-zh">
+        <header class="legal-header">
+          <h1 class="legal-title">Apache License 2.0 开源协议</h1>
+          <p class="legal-subtitle">Torus（环枢）依据 Apache License, Version 2.0 开源发布。以下为中文要点摘要及官方英文协议原文（以英文原版为准）。</p>
+        </header>
+
+        <section class="legal-card">
+          <h2>核心权利与义务摘要</h2>
+          <ul>
+            <li><strong>允许</strong>：商业使用、自由修改、再分发、专利使用与私有化修改。</li>
+            <li><strong>必须遵守</strong>：保留协议全文与原始版权声明；在衍生作品中保留 <code>NOTICE</code> 归属通知；在修改过的文件中显著注明变更说明。</li>
+            <li><strong>明确限制</strong>：不授予任何商标使用权（不得冒用 Torus / LunvexAI 品牌标识）；不提供任何担保与责任赔偿；若发起专利侵权诉讼，相关专利授权自动终止。</li>
+          </ul>
+        </section>
+      </div>
+
+      <div class="lang-en" hidden>
+        <header class="legal-header">
+          <h1 class="legal-title">Apache License 2.0</h1>
+          <p class="legal-subtitle">Torus is open-source software licensed under the Apache License, Version 2.0. Below are the attribution notice and full license text.</p>
+        </header>
+
+        <section class="legal-card">
+          <h2>Key Rights &amp; Conditions Summary</h2>
+          <ul>
+            <li><strong>Permissions</strong>: Commercial use, modification, distribution, patent use, and private use.</li>
+            <li><strong>Conditions</strong>: Include the license and copyright notice, retain the <code>NOTICE</code> attribution file, and state significant changes made to modified files.</li>
+            <li><strong>Limitations</strong>: No trademark grant, no warranty ("AS IS"), no liability, and automatic patent license termination upon patent litigation against the Work.</li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="legal-card">
+        <h2>NOTICE</h2>
+        <pre class="legal-license-pre">Torus
+Copyright 2026 LunvexAI / Torus contributors
+
+This product includes software developed at
+Torus (https://torus.lunvexai.com) and
+https://github.com/LunvexAI/Torus.</pre>
+      </section>
+
+      <section class="legal-card">
+        <h2>Full Text — Apache License, Version 2.0</h2>
+        <pre class="legal-license-pre">                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE file, provided that such
+          additional attribution notices cannot be construed as modifying
+          the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate gross
+      negligence) or agreed to in writing, shall any Contributor be liable
+      to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your Work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright 2026 LunvexAI / Torus contributors
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.</pre>
+      </section>
+    </div>
+  </main>
+
+  <footer class="apple-footer">
+    <div class="apple-container footer-wrap">
+      <div class="footer-top">
+        <span data-i18n="footer.note">Torus 完全在本地 Mac 运行，不收集任何使用统计、硬件序列号或剪贴板内容。</span>
+      </div>
+      <div class="footer-bottom">
+        <span>Copyright &copy; 2026 LunvexAI / Torus contributors.</span>
+        <div class="footer-links">
+          <a href="https://github.com/LunvexAI/Torus" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/LunvexAI/Torus/releases" target="_blank" rel="noopener">Releases</a>
+          <a id="footer-guide-link" href="https://github.com/LunvexAI/Torus/blob/main/docs/zh-Hans/INSTALL_GUIDE.md" target="_blank" rel="noopener" data-i18n="footer.guide">安装指南</a>
+          <a href="privacy.html" data-i18n="footer.privacy">隐私政策</a>
+          <a href="terms.html" data-i18n="footer.terms">服务条款</a>
+          <a href="license.html" data-i18n="footer.license">开源协议 (Apache 2.0)</a>
+        </div>
+        <span>torus.lunvexai.com</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="legal.js" defer></script>
+</body>
+</html>

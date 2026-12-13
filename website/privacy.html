@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>隐私政策 — Torus（环枢）</title>
+  <meta name="description" content="Torus Privacy Policy: zero analytics, zero telemetry, 100% local processing on macOS." />
+  <link rel="canonical" href="https://torus.lunvexai.com/privacy.html" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <script>
+    (function () {
+      try {
+        var mode = localStorage.getItem("torusThemeMode") || "system";
+        var sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.themeMode = mode;
+        document.documentElement.dataset.theme = mode === "system" ? (sysDark ? "dark" : "light") : mode;
+        var lang = localStorage.getItem("torusLang") || ((navigator.language || "en").toLowerCase().startsWith("zh") ? "zh" : "en");
+        document.documentElement.dataset.lang = lang;
+        document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-title-zh="隐私政策 — Torus（环枢）" data-title-en="Privacy Policy — Torus">
+  <header class="apple-nav">
+    <div class="nav-wrap">
+      <a href="index.html" class="nav-brand">
+        <img src="assets/favicon.png" alt="" width="20" height="20" />
+        <span>Torus</span>
+      </a>
+
+      <nav class="nav-menu" aria-label="Legal Navigation">
+        <a href="index.html" data-i18n="nav.home">首页</a>
+        <a href="privacy.html" class="is-current" data-i18n="nav.privacy">隐私政策</a>
+        <a href="terms.html" data-i18n="nav.terms">服务条款</a>
+        <a href="license.html" data-i18n="nav.license">开源协议</a>
+        <a href="https://github.com/LunvexAI/Torus" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+
+      <div class="nav-controls">
+        <div class="mini-seg" role="group" aria-label="Appearance">
+          <button type="button" class="mini-seg-btn" data-theme-mode="system" data-i18n="theme.system">自动</button>
+          <button type="button" class="mini-seg-btn" data-theme-mode="light" data-i18n="theme.light">浅色</button>
+          <button type="button" class="mini-seg-btn" data-theme-mode="dark" data-i18n="theme.dark">深色</button>
+        </div>
+        <div class="mini-seg" role="group" aria-label="Language">
+          <button type="button" class="mini-seg-btn" data-set-lang="zh">中</button>
+          <button type="button" class="mini-seg-btn" data-set-lang="en">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="legal-band">
+    <div class="legal-container">
+      <div class="legal-back-row">
+        <a href="index.html" class="legal-back-link">&lsaquo; <span data-i18n="legal.backHome">返回首页</span></a>
+        <div class="legal-badge-row">
+          <span class="legal-pill">Apache-2.0</span>
+          <span class="legal-pill">2026-12-13</span>
+        </div>
+      </div>
+
+      <div class="lang-zh">
+        <header class="legal-header">
+          <h1 class="legal-title">隐私政策</h1>
+          <p class="legal-subtitle">Torus（环枢）由 LunvexAI / Torus contributors 开源维护。本应用的所有硬件遥测、剪贴板数据库与系统控制均设计为只在你的 Mac 本机运行，绝不离开设备。</p>
+        </header>
+
+        <section class="legal-card">
+          <h2>一、零遥测与零数据收集声明</h2>
+          <p>Torus 不包含任何第三方统计 SDK、崩溃上报组件、行为埋点、用户账号系统或云端遥测服务器。我们绝不收集、上传、出售或共享：</p>
+          <ul>
+            <li>硬件序列号、MAC 地址或任何设备唯一识别码；</li>
+            <li>电池健康度、充放电功率流向、温度传感器读数或应用能耗排行；</li>
+            <li>Wi-Fi 名称（SSID）、BSSID、局域网 IP 或地理定位坐标；</li>
+            <li>剪贴板历史记录、常用片段、屏幕贴图或离线 OCR 识别文本；</li>
+            <li>正在播放的曲目信息、浏览器媒体标签标题或已连接的蓝牙外设信息。</li>
+          </ul>
+        </section>
+
+        <section class="legal-card">
+          <h2>二、7 项 macOS 系统权限使用边界（全部按需可选）</h2>
+          <table class="legal-table">
+            <thead>
+              <tr>
+                <th>系统权限</th>
+                <th>用途说明</th>
+                <th>本机隐私边界</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>蓝牙</strong></td>
+                <td>读取已连接蓝牙外设及 AirPods 分体电量与降噪状态</td>
+                <td>仅本地 HID / IOBluetooth 查询；熄屏后自动暂停采集</td>
+              </tr>
+              <tr>
+                <td><strong>定位服务</strong></td>
+                <td>macOS 14 及以上系统读取当前与周边 Wi-Fi 名称（SSID）所需</td>
+                <td>不读取、不存储、不缓存也不上传任何经纬度坐标</td>
+              </tr>
+              <tr>
+                <td><strong>本地网络</strong></td>
+                <td>在网络卡片展示本机局域网 IPv4 地址与无线链路速率</td>
+                <td>仅在本机界面本地展示，绝不向外发包</td>
+              </tr>
+              <tr>
+                <td><strong>辅助功能</strong></td>
+                <td>开启剪贴板自动粘贴或顺序粘贴栈时向焦点窗口发送 <code>⌘V</code></td>
+                <td>零键盘记录，日常仅读取粘贴板变更计数 <code>changeCount</code></td>
+              </tr>
+              <tr>
+                <td><strong>自动化 (Apple Events)</strong></td>
+                <td>读取运行中的音乐播放器或浏览器活跃媒体标签页并控制切歌</td>
+                <td>按需启用，绝不冷启动未运行的软件，不记录浏览历史</td>
+              </tr>
+              <tr>
+                <td><strong>屏幕录制</strong></td>
+                <td>仅在手动触发「区域截图转贴图 / OCR」时按需截取选区</td>
+                <td>零后台录屏或定时静默截屏行为</td>
+              </tr>
+              <tr>
+                <td><strong>特权电源助手</strong></td>
+                <td>可选 <code>SMAppService</code> 守护进程，用于切换电源模式、合盖防休眠与 SMC 充电上限</td>
+                <td>需用户在设置主动安装并在「登录项」批准；严格校验 <code>SecCode</code>，空闲 120 秒自动退出</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="legal-card">
+          <h2>三、本地存储与离线智能边界</h2>
+          <ul>
+            <li><strong>本地配置与剪贴板数据库</strong>：保存在 <code>~/Library/Application Support/Torus/</code> 下的 SQLite3 WAL 数据库与 JSON 配置文件；默认自动过滤密码管理器及 <code>ConcealedType</code> / <code>TransientType</code> / <code>AutoGeneratedType</code> 机密内容。</li>
+            <li><strong>离线 OCR 与 Apple Intelligence</strong>：图片文字识别 100% 由本机 Vision 框架离线执行；在符合资格的 macOS 26+ 设备上，命令解析通过原生 <code>FoundationModels</code> 于设备端侧完成，不请求外部 AI 服务。</li>
+            <li><strong>本地 JSON 图标插件</strong>：仅以只读方式解析 <code>~/Library/Application Support/Torus/IconPlugins/</code> 下不超过 <code>64 KB</code> 的 JSON 文件，拦截符号链接与路径穿越且不派生外部命令。</li>
+          </ul>
+        </section>
+
+        <section class="legal-card">
+          <h2>四、网络请求、本网站说明与数据清除</h2>
+          <p><strong>主动网络请求清单</strong>：Torus 默认离线运行，仅在你主动点击「检查更新…」、手动触发网络详情页里的延迟/公网 IP 诊断，或点击外部链接跳转浏览器时才产生网络请求。</p>
+          <p><strong>官方网站</strong>：本静态展示站（<code>torus.lunvexai.com</code>）不含任何第三方追踪脚本或广告 Cookie，主题明暗与语言切换仅保存在浏览器的 <code>localStorage</code> 中。</p>
+          <p><strong>完整删除本机数据</strong>：退出 Torus 后，删除 <code>~/Library/Application Support/Torus/</code> 与 <code>~/Library/Preferences/com.torus.app.plist</code> 即可彻底清除所有本地数据；若安装过特权电源助手，可在「设置 → 电源与防休眠」卸载或在「系统设置 → 登录项」中移除。联系邮箱：<code>torus@lunvexai.com</code>（GitHub 源文件：<a href="https://github.com/LunvexAI/Torus/blob/main/docs/zh-Hans/PRIVACY.md" target="_blank" rel="noopener">docs/zh-Hans/PRIVACY.md</a>）。</p>
+        </section>
+      </div>
+
+      <div class="lang-en" hidden>
+        <header class="legal-header">
+          <h1 class="legal-title">Privacy Policy</h1>
+          <p class="legal-subtitle">Torus is open-source macOS software maintained by LunvexAI / Torus contributors. Every hardware probe, clipboard database, and control path stays strictly on your Mac.</p>
+        </header>
+
+        <section class="legal-card">
+          <h2>1. Zero Telemetry &amp; Zero Data Collection</h2>
+          <p>Torus ships with zero analytics SDKs, zero crash uploaders, zero user accounts, and zero telemetry servers. We never collect, upload, sell, or share:</p>
+          <ul>
+            <li>Hardware serial numbers, MAC addresses, or unique device identifiers;</li>
+            <li>Battery health, wattage flow, thermal sensors, or per-app energy usage;</li>
+            <li>Wi-Fi SSIDs, BSSIDs, LAN IPs, or Location coordinates;</li>
+            <li>Clipboard history, snippets, pinned screenshots, or offline Vision OCR text;</li>
+            <li>Now Playing track titles, browser tab titles, or connected Bluetooth devices.</li>
+          </ul>
+        </section>
+
+        <section class="legal-card">
+          <h2>2. Optional macOS Permission Boundaries</h2>
+          <table class="legal-table">
+            <thead>
+              <tr>
+                <th>Permission</th>
+                <th>Purpose</th>
+                <th>Local Privacy Guarantee</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Bluetooth</strong></td>
+                <td>Read peripheral battery (e.g., AirPods L/R/Case) and ANC state</td>
+                <td>Local HID / IOBluetooth queries only; paused during display sleep</td>
+              </tr>
+              <tr>
+                <td><strong>Location Services</strong></td>
+                <td>Required by macOS 14+ to display active and nearby Wi-Fi SSIDs</td>
+                <td>Coordinates are never read, cached, logged, or uploaded</td>
+              </tr>
+              <tr>
+                <td><strong>Local Network</strong></td>
+                <td>Show local LAN IPv4 address and wireless link rate inside Network Card</td>
+                <td>Displayed locally only; never transmitted externally</td>
+              </tr>
+              <tr>
+                <td><strong>Accessibility</strong></td>
+                <td>Dispatch <code>⌘V</code> when Auto-Paste or Paste Stack is enabled</td>
+                <td>Zero keylogging; reads only pasteboard <code>changeCount</code></td>
+              </tr>
+              <tr>
+                <td><strong>Automation (Apple Events)</strong></td>
+                <td>Sync track info and controls with running media players and active browser tabs</td>
+                <td>Configurable; never launches closed apps or records browsing history</td>
+              </tr>
+              <tr>
+                <td><strong>Screen Recording</strong></td>
+                <td>Triggered strictly on demand for Region Capture to Pin / OCR</td>
+                <td>Zero background or continuous screen capture</td>
+              </tr>
+              <tr>
+                <td><strong>Privileged Power Helper</strong></td>
+                <td>Optional <code>SMAppService</code> daemon for Low/High power modes, clamshell awake &amp; SMC charge limits</td>
+                <td>Explicit user install &amp; Login Items approval; <code>SecCode</code> verified; 120s idle exit</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="legal-card">
+          <h2>3. Local Storage &amp; On-Device Processing</h2>
+          <ul>
+            <li><strong>Preferences &amp; Clipboard SQLite</strong>: Saved locally in <code>~/Library/Application Support/Torus/</code>. Concealed/transient items (<code>org.nspasteboard.ConcealedType</code>, <code>TransientType</code>, <code>AutoGeneratedType</code>) and major password managers are filtered by default.</li>
+            <li><strong>Vision OCR &amp; Apple Intelligence</strong>: OCR runs 100% offline via Apple Vision. On eligible macOS 26+ hardware, <code>FoundationModels</code> inference executes strictly on-device with zero cloud requests.</li>
+            <li><strong>Local JSON Icon Plugins</strong>: Read-only parser capped at <code>64 KB</code> per file under <code>~/Library/Application Support/Torus/IconPlugins/</code>, blocking symlinks and subprocesses.</li>
+          </ul>
+        </section>
+
+        <section class="legal-card">
+          <h2>4. Network Connections, Website &amp; Data Deletion</h2>
+          <p><strong>Network Activity</strong>: Torus operates offline by default. Outbound requests occur only when you click Check for Updates, manually trigger diagnostics in Network Details, or open external links in your browser.</p>
+          <p><strong>Official Website</strong>: This static site (<code>torus.lunvexai.com</code>) sets no advertising trackers or tracking cookies; appearance and language preferences are stored strictly in browser <code>localStorage</code>.</p>
+          <p><strong>Removing Local Data</strong>: Quit Torus and remove <code>~/Library/Application Support/Torus/</code> and <code>~/Library/Preferences/com.torus.app.plist</code>. Contact: <code>torus@lunvexai.com</code> (<a href="https://github.com/LunvexAI/Torus/blob/main/PRIVACY.md" target="_blank" rel="noopener">PRIVACY.md on GitHub</a>).</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="apple-footer">
+    <div class="apple-container footer-wrap">
+      <div class="footer-top">
+        <span data-i18n="footer.note">Torus 完全在本地 Mac 运行，不收集任何使用统计、硬件序列号或剪贴板内容。</span>
+      </div>
+      <div class="footer-bottom">
+        <span>Copyright &copy; 2026 LunvexAI / Torus contributors.</span>
+        <div class="footer-links">
+          <a href="https://github.com/LunvexAI/Torus" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/LunvexAI/Torus/releases" target="_blank" rel="noopener">Releases</a>
+          <a id="footer-guide-link" href="https://github.com/LunvexAI/Torus/blob/main/docs/zh-Hans/INSTALL_GUIDE.md" target="_blank" rel="noopener" data-i18n="footer.guide">安装指南</a>
+          <a href="privacy.html" data-i18n="footer.privacy">隐私政策</a>
+          <a href="terms.html" data-i18n="footer.terms">服务条款</a>
+          <a href="license.html" data-i18n="footer.license">开源协议 (Apache 2.0)</a>
+        </div>
+        <span>torus.lunvexai.com</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="legal.js" defer></script>
+</body>
+</html>

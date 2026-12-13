@@ -1,0 +1,74 @@
+name: Bug Report / 缺陷报告
+description: 反馈 Torus 使用中的崩溃、硬件读数异常或界面问题
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢帮助改进 **Torus（环枢）**！请尽可能完整填写以下运行环境与复现步骤。
+
+  - type: input
+    id: version
+    attributes:
+      label: Torus 版本 (Version / Commit)
+      description: 可在「设置 → 关于与更新」中查看，例如 v1.0.0 (Build 100)
+      placeholder: "v1.0.0 (100)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: macos
+    attributes:
+      label: macOS 系统版本
+      options:
+        - macOS 26 (Tahoe)
+        - macOS 15 (Sequoia)
+        - macOS 14 (Sonoma)
+        - 其他版本（请在下方补充）
+    validations:
+      required: true
+
+  - type: dropdown
+    id: arch
+    attributes:
+      label: 硬件芯片与机型 (Architecture & Mac Model)
+      options:
+        - Apple Silicon (M1 / M2 / M3 / M4 / M5)
+        - Intel Mac
+    validations:
+      required: true
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: 涉及的功能模块
+      options:
+        - 菜单栏主图标与多胶囊条
+        - 防休眠保活 (Awake)
+        - 电池与 AppleSMC 功耗 / 特权助手
+        - 网络与 Wi-Fi / VPN
+        - 音频与蓝牙外设
+        - 外接显示器 DDC/CI 与软件 Gamma 调光
+        - 独立剪贴板工作台
+        - 设备性能与传感器遥测 (System Vitals)
+        - 本地 JSON 图标插件 / 设置与本地化
+        - 构建与打包脚本
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述与复现步骤
+      description: 请清晰描述实际现象、预期行为以及稳定复现的步骤
+      placeholder: |
+        1. 打开设置 → ...
+        2. 触发 ...
+        3. 观察到 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 控制台日志或截图（可选）
+      description: 如有 Console.app 相关日志或外接显示器/硬件信息，请粘贴于此（注意移除敏感个人隐私信息）。

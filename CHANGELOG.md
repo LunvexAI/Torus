@@ -1,0 +1,77 @@
+# Changelog
+
+All notable releases and engineering updates of **Torus** are documented in this file (English first, Simplified Chinese below). Official website: [torus.lunvexai.com](https://torus.lunvexai.com).
+
+本文档记录 **Torus（环枢）** 的版本发布与能力演进（英文在上，中文在下）。官方网站：[torus.lunvexai.com](https://torus.lunvexai.com)。
+
+## [1.0.0] - 2026-12-13
+
+### English
+
+Initial open-source release of **Torus v1.0.0** (Version `1.0.0`, Build `100`) — a native macOS menu bar status and hardware control hub built with SwiftUI, AppKit, IOKit, and Mach C bridges.
+
+#### Highlights & Visual Identity
+- **Polar-Grid Blue Sculpted App Icon & 3 Symmetric Primary Icon Styles**:
+  - Vector-generated high-contrast polar-grid Apple Blue glass desktop icon (`Config/AppIcon.icns`, `docs/assets/torus-icon.png`) aligned with the runtime Dock `.brand` backdrop and default **Avionics Cobalt** (`.cobalt`) accent theme, supporting **Brand Blue / System / Dark / Light** Dock backdrops.
+  - Added `OmniWidgetRenderer+PrimaryStyles.swift`: four-way symmetric **Open Squircle (1:1)** (`prismCapsule`) as default, alongside **Split Torus** (`splitTorus`) and **Classic 3-in-1 Ring** (`classicRing`), with refined center glyph proportions across the menu bar, Dock, and Icon Guide.
+- **Redesigned 4-Group / 8-Channel Settings Center & Liquid Glass Interactions**:
+  - Dedicated settings window with `⌘F` global search across 8 channels: **Menu Bar & Icons**, **Theme & Console**, **Power & Awake**, **Devices, Display & Network**, **Vitals & Sensors**, **Clipboard**, **Scenes, Rules & Intelligence**, and **General, Keys & About**.
+  - 8 full-app visual themes, 5 accent palettes, a continuous `0%–100%` Liquid Glass transparency slider, and transient sliding-lens interactive controls without idle GPU overhead.
+  - Drag-and-drop ordering across 14 menu bar slots (primary hub + 13 optional capsules), automatic notch overflow collapse, and a 500ms anti-accidental hover trigger delay.
+
+#### 11 System Modules & 13 Optional Capsules
+- **Keep Awake (`awake`)**: `IOPMAssertion` Lock Active / Display On toggle, countdown presets, and automatic low-battery cutoff protection.
+- **Battery & Power Flow (`battery`)**: `IOKit` and `AppleSMC` (including M3–M5 keys and noise filtering) real-time wattage flow and 1-minute CPU+GPU per-app energy leaderboard; optional privileged daemon `TorusPowerHelper` (XPC v4) adds Low/High Power Mode switching, AC clamshell keep-awake, and SMC charge limit write-back (50%–95% with read-back verification).
+- **Network & Live Throughput (`network`)**: `sysctl` 64-bit wrap-free throughput engine, live sparkline, 3-section CoreWLAN switcher, and transparent macOS Location authorization guidance.
+- **VPN & System Proxy (`vpn`)**: Detects system VPN tunnels, active `utun` interfaces, HTTP/HTTPS/SOCKS proxies, and common TUN clients.
+- **Audio Output, Volume & Now Playing (`volume`)**: CoreAudio output selection, scroll-to-adjust volume (off by default), Bluetooth active volume tinting, and optional `nowPlaying` marquee capsule supporting Apple Music, Spotify, NetEase Cloud Music, QQ Music, Soda Music, Kugou Music, and active Chrome / Arc / Safari / Edge / Brave media tabs.
+- **Audio Input (`audioInput`), Bluetooth (`bluetooth`) & Input Source (`inputSource`)**: Microphone gain and active-use indicator, multi-brand Bluetooth and AirPods L/R/Case split battery badges with ANC controls, plus Caps Lock and keyboard layout monitoring.
+- **External Display DDC/CI & System Controls (`systemControls`)**: Native MacBook display adjustment plus Vendor / Model / Serial targeted external monitor DDC/CI (`VCP 0x10`/`0x62`) with automatic software Gamma dimming fallback and BetterDisplay coordination.
+- **SQLite Clipboard Workbench (`clipboard`)**: SQLite3 WAL persistence for 1–999 multi-UTI history items and separate Snippets, background/manual Vision OCR, sequential Paste Stack (`⌘V` pop), Screen Pin overlays, region capture to pin/OCR, and zero-polling Desktop screenshot collection.
+- **System Vitals & Startup Audit (`systemVitals`)**: Tiered CPU / `kern.memorystatus_level` memory pressure / GPU / SMC+IOHID thermal & fan / disk / DCP FPS telemetry, plus `LaunchAgents` / `LaunchDaemons` code-signature trust auditing.
+
+#### On-Device Intelligence, Automation & Plugins
+- **`⌘K` Command Palette, Apple Intelligence & `AppIntents`**: Strict macOS 26+ `FoundationModels` local availability checks and intent parsing, plus macOS 14+ Siri / Spotlight / Shortcuts integration.
+- **Edge-Triggered Automation & Multi-Display Desk Profiles**: `Triggers -> Actions` rules engine and monitor topology hot-plug restoration honoring zero-polling screen-off policy.
+- **5 Built-In Read-Only JSON Icon Plugin Templates**: `git-branch`, `docker-containers`, `pomodoro-focus`, `ci-build-status`, and `ai-token-quota` (64 KB size cap, path-traversal guard, zero child processes).
+- **Updates & 5-Language Localization**: Full `en`, `zh-Hans`, `zh-Hant`, `ja`, and `ko` support, three-stage update sheet (with `Local-Sign-Torus.command` helper for preserving local TCC permissions across ad-hoc upgrades), and Sparkle 2.x key-injection readiness.
+
+#### Installation & Verification Notes
+- Attached asset `Torus-1.0.0.dmg` is a **Universal 2 (`arm64` + `x86_64`) ad-hoc signed build** (no paid Developer ID certificate or Apple notarization in this open-source build). Right-click -> Open or clear quarantine (`xattr -cr /Applications/Torus.app`) on first launch if Gatekeeper prompts.
+- Source website included in `website/`, live at [https://torus.lunvexai.com](https://torus.lunvexai.com).
+
+---
+
+### 简体中文
+
+正式发布 **Torus（环枢）v1.0.0** 开源版本（版本号 `1.0.0`，构建号 `100`）—— 基于 SwiftUI、AppKit、IOKit 与 Mach C 硬件桥构建的原生 macOS 菜单栏状态与控制中枢。
+
+#### 核心亮点与品牌视觉
+- **极坐标斜轴雷达蓝底 AppIcon 与 3 套四向对称主图标**
+  - 纯矢量生成全新高对比 **极坐标斜轴雷达弧 + 苹果蓝雕塑玻璃** 桌面图标（`Config/AppIcon.icns`、`docs/assets/torus-icon.png`），并与运行期 Dock `.brand` 品牌蓝底及首次启动默认 **航电冷蓝（`.cobalt`）** 主题对齐，支持 **品牌蓝底 / 跟随系统 / 深色背景 / 浅色背景** 4 档切换。
+  - 新增 `OmniWidgetRenderer+PrimaryStyles.swift`：默认启用四向对称 **双豁口方环 (1:1)**（`prismCapsule`），同时保留 **双弧环枢**（`splitTorus`）与 **经典三合一微环**（`classicRing`），并在设置中心与图鉴内优化了中心焦点符号比例。
+- **全新 4 分组 8 频道设置中心与 Liquid Glass 交互**
+  - 独立设置窗口提供侧边栏 `⌘F` 全局检索与 8 频道架构：**菜单栏与图标**、**主题与控制台**、**电源与防休眠**、**外设、显示与网络**、**性能与传感器**、**剪贴板**、**场景、自动化与智能**、**通用、快捷键与关于**。
+  - 提供 8 套全应用氛围主题、5 套强调色、`0%–100%` Liquid Glass 连续通透度滑块，以及零常驻 GPU 开销的瞬态滑动玻璃透镜控件。
+  - 全部 14 枚菜单栏槽位（主图标 + 13 枚可选胶囊）支持纯手势拖拽排序、刘海屏自动防溢出收起，以及 500ms 防误触悬停延迟。
+
+#### 11 大系统感知与硬件控制模块 + 13 类可选胶囊
+- **防休眠保活 (`awake`)**：`IOPMAssertion` 锁屏保活/屏幕常亮切换、倒计时预设与低电量阈值自动熔断。
+- **电池与功耗流向 (`battery`)**：`IOKit` 与 `AppleSMC`（含 M3–M5 键与降噪优化）实时功率流向、1 分钟 CPU+GPU 应用能耗排行；可选特权守护进程 `TorusPowerHelper`（XPC v4）支持高/低功率模式、合盖防休眠与 AppleSMC 硬件停充上限写控（50%–95% + read-back 回读校验）。
+- **网络与实时测速 (`network`)**：`sysctl` 64 位无溢出测速、实时波形、CoreWLAN 三段分区列表与透明定位授权引导。
+- **VPN 与系统代理 (`vpn`)**：识别系统 VPN 隧道、活跃 `utun` 接口、系统代理与常见 TUN 客户端。
+- **音量、音频与「正在播放」(`volume`)**：CoreAudio 输出控制、默认关闭的悬停滚轮调音、蓝牙三态音量着色；内置并可选开启菜单栏 `nowPlaying` 跑马灯与详情页，支持 Apple Music / Spotify / 网易云 / QQ 音乐 / 汽水 / 酷狗及 Chrome / Arc / Safari / Edge / Brave 前台音视频标签页。
+- **音频输入 (`audioInput`)、蓝牙外设 (`bluetooth`) 与输入法 (`inputSource`)**：麦克风增益与真实占用检测、多品牌蓝牙与 AirPods L/R/Case 分部件电量徽标与主动降噪切换、Caps Lock 与输入法监听。
+- **外接显示器 DDC/CI 与系统控制 (`systemControls`)**：MacBook 内建屏调节与多台外接屏按 Vendor / Model / Serial 定向读写 DDC/CI（`VCP 0x10`/`0x62`），硬件不可用时自动启用软件 Gamma 降暗回退，支持 BetterDisplay 防冲突协同。
+- **SQLite 剪贴板工作台 (`clipboard`)**：基于 SQLite3 WAL 持久化 1–999 条多 UTI 历史与独立常用片段（Snippets），支持后台/手动 Vision OCR、顺序粘贴栈（`⌘V` 出栈）、屏幕置顶贴图、区域截图直达贴图/OCR 与零轮询桌面截图收集。
+- **设备性能与启动项审计 (`systemVitals`)**：CPU / `kern.memorystatus_level` 内存压力 / GPU / SMC+IOHID 温控风扇 / 磁盘 / DCP FPS 快慢分频采样，并内置 `LaunchAgents` / `LaunchDaemons` 代码签名信任审计。
+
+#### 端侧智能、自动化工作流与可扩展插件
+- **控制台 `⌘K` 命令栏、Apple Intelligence 与 `AppIntents`**：支持 macOS 26+ `FoundationModels` 本地资格校验与意图解析，以及 macOS 14+ Siri/Spotlight/快捷指令集成。
+- **边沿触发自动化与多屏工作台快照（Desk Profiles）**：`Triggers -> Actions` 规则引擎与显示器拓扑签名热插拔恢复，遵循熄屏零轮询原则。
+- **5 套内置只读 JSON 图标插件模板**：内置 `git-branch`、`docker-containers`、`pomodoro-focus`、`ci-build-status`、`ai-token-quota` 模板库（64 KB 上限、路径穿越拦截、零子进程派生）。
+- **原生更新管线与 5 语言本地化**：完整支持 `zh-Hans`、`zh-Hant`、`en`、`ja`、`ko`，内置三阶段更新弹窗（配合 `Local-Sign-Torus.command` 本机固定重签保权）并支持 Sparkle 2.x 密钥注入。
+
+#### 安装与校验说明
+- 本版本附带的 `Torus-1.0.0.dmg` 为 **Universal 2（`arm64` + `x86_64`）纯 Ad-hoc 签名构建**（不含付费 Developer ID 签名与 Apple 公证）。首次打开如遇系统安全提示，请右键「打开」或在拖入 `/Applications` 后执行 `xattr -cr /Applications/Torus.app`。
+- 官方源码与交互展示站位于 `website/`，访问地址：[https://torus.lunvexai.com](https://torus.lunvexai.com)。

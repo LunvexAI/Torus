@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Torus（环枢）— 专为 Mac 打造的原生菜单栏状态与控制中枢</title>
+  <meta name="description" content="Torus（环枢）基于 Swift 6 与 C/IOKit 原生打造：将防休眠保活、AppleSMC 功耗与限充、64 位网速、音频蓝牙、桌面与网页正在播放、外接屏 DDC/CI、SQLite 剪贴板与 OCR 融合于一枚静谧图标。" />
+  <link rel="canonical" href="https://torus.lunvexai.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://torus.lunvexai.com/" />
+  <meta property="og:title" content="Torus — Everything your Mac does. In one quiet icon." />
+  <meta property="og:description" content="Native Swift 6 + C/IOKit menu bar status center with Liquid Glass Bento cockpit, AppleSMC power flow, DDC/CI display control, and SQLite clipboard OCR." />
+  <meta property="og:image" content="https://torus.lunvexai.com/assets/torus-icon.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Torus — Native macOS Menu Bar Status &amp; Control Center" />
+  <meta name="twitter:description" content="Zero Electron, zero idle polling, read-back verified hardware control." />
+  <meta name="twitter:image" content="https://torus.lunvexai.com/assets/torus-icon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <script>
+    (function () {
+      try {
+        var mode = localStorage.getItem("torusThemeMode") || "system";
+        var sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var resolved = mode === "system" ? (sysDark ? "dark" : "light") : mode;
+        document.documentElement.dataset.themeMode = mode;
+        document.documentElement.dataset.theme = resolved;
+        var lang = localStorage.getItem("torusLang");
+        if (!lang) {
+          lang = (navigator.language || "en").toLowerCase().startsWith("zh") ? "zh" : "en";
+        }
+        document.documentElement.dataset.lang = lang;
+        document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 48px 极简 Apple 顶栏 -->
+  <header class="apple-nav">
+    <div class="nav-wrap">
+      <a href="#top" class="nav-brand">
+        <img src="assets/favicon.png" alt="" width="20" height="20" />
+        <span data-i18n="brand.name">Torus</span>
+      </a>
+
+      <nav class="nav-menu" aria-label="Global Navigation">
+        <a href="#experience" data-i18n="nav.experience">实时体验</a>
+        <a href="#features" data-i18n="nav.features">核心特性</a>
+        <a href="#download" data-i18n="nav.download">下载</a>
+        <a href="https://github.com/LunvexAI/Torus" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+
+      <div class="nav-controls">
+        <div class="mini-seg" role="group" aria-label="Appearance">
+          <button type="button" class="mini-seg-btn" data-theme-mode="system" data-i18n="theme.system" data-i18n-title="theme.systemTitle" title="跟随系统">自动</button>
+          <button type="button" class="mini-seg-btn" data-theme-mode="light" data-i18n="theme.light" data-i18n-title="theme.lightTitle" title="浅色">浅色</button>
+          <button type="button" class="mini-seg-btn" data-theme-mode="dark" data-i18n="theme.dark" data-i18n-title="theme.darkTitle" title="深色">深色</button>
+        </div>
+
+        <div class="mini-seg" role="group" aria-label="Language">
+          <button type="button" class="mini-seg-btn" data-set-lang="zh">中</button>
+          <button type="button" class="mini-seg-btn" data-set-lang="en">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- 1. Apple 式居中大留白 Hero -->
+    <section class="hero-band">
+      <div class="apple-container hero-inner">
+        <img src="assets/torus-icon.png" alt="Torus App Icon" width="96" height="96" class="hero-app-icon" />
+        <p class="hero-eyebrow" data-i18n="hero.eyebrow">Torus 环枢</p>
+        <h1 class="hero-headline" data-i18n="hero.headline">一眼尽览。一触即控。</h1>
+        <p class="hero-copy" data-i18n="hero.copy">
+          将防休眠保活、AppleSMC 功耗与充电上限、实时网速、音频与正在播放、外接屏 DDC/CI、SQLite 剪贴板及离线智能，优雅收敛为一枚原生菜单栏图标。
+        </p>
+
+        <div class="hero-links">
+          <a href="#download" class="apple-pill-btn" id="hero-dl-btn" data-i18n="hero.ctaBuy">下载 v1.0.0</a>
+          <a href="https://github.com/LunvexAI/Torus" target="_blank" rel="noopener" class="apple-chevron-link">
+            <span data-i18n="hero.ctaLearn">浏览 GitHub 源码</span>
+            <span aria-hidden="true">&rsaquo;</span>
+          </a>
+        </div>
+
+        <p class="hero-footnote" id="hero-spec-line" data-i18n="hero.footnote">
+          适用 macOS 14.0 Sonoma 及更高版本 · 支持 Apple Silicon 与 Intel · Apache 2.0 开源免费
+        </p>
+      </div>
+    </section>
+
+    <!-- 2. 核心产品舞台：源码级 1:1 全功能 Torus 实时驾驶舱 -->
+    <section id="experience" class="stage-band">
+      <div class="apple-container">
+        <div class="stage-intro">
+          <h2 class="section-headline" data-i18n="stage.title">就像在你的 Mac 上直接运行一样。</h2>
+          <p class="section-subcopy" data-i18n="stage.subtitle">
+            菜单栏 13 类胶囊、11 大驾驶舱模块、4 个钻取详情页、独立剪贴板贴图浮窗、8 套视觉皮肤与 Dock 底色全部可真实点按操作。
+          </p>
+        </div>
+
+        <!-- 模拟 macOS 桌面与真实弹窗载体 -->
+        <div class="desktop-stage" id="desktop-stage">
+          <!-- 真实 macOS 菜单栏（13 类胶囊可点交互 + 主图标） -->
+          <div class="stage-menubar">
+            <div class="stage-menubar-left">
+              <svg class="apple-glyph" viewBox="0 0 18 22" fill="currentColor" aria-hidden="true">
+                <path d="M14.9 11.7c0-2.4 2-3.6 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.6.9-.8 0-1.9-.9-3.2-.9-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3.1 2.4 1.2-.1 1.7-.8 3.2-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.8-1.1-2.8-4.1ZM12.4 4.6c.7-.8 1.1-1.9 1-3-.9 0-2.1.6-2.8 1.4-.6.7-1.1 1.8-1 2.9 1.1.1 2.1-.5 2.8-1.3Z" />
+              </svg>
+              <strong>Torus</strong>
+              <span class="mb-ghost" data-i18n="stage.menuCockpit">驾驶舱</span>
+              <span class="mb-ghost" data-i18n="stage.menuSettings">设置</span>
+            </div>
+
+            <div class="stage-menubar-right">
+              <div class="mb-capsules" id="mb-capsules"></div>
+              <button type="button" class="mb-primary-trigger" id="mb-primary-trigger" data-i18n-title="stage.toggleTip" title="点击展开或收起驾驶舱"></button>
+              <span class="mb-clock">18:42</span>
+            </div>
+          </div>
+
+          <!-- 桌面工作区：承载主驾驶舱弹窗 + 独立剪贴板工作台浮窗 + 屏幕贴图窗 -->
+          <div class="stage-workspace">
+            <!-- 主驾驶舱锚定弹窗 -->
+            <div class="omni-console" id="omni-console" data-visual="classic" data-accent="cobalt" data-layout="panoramic">
+              <!-- HeaderBar -->
+              <div class="oc-header">
+                <div class="oc-brand">
+                  <span class="oc-brand-dot" id="oc-brand-icon"></span>
+                  <span class="oc-title" data-i18n="app.title">Torus 环枢</span>
+                  <span class="oc-badge" data-i18n="app.cockpitBadge">驾驶舱</span>
+                </div>
+
+                <div class="oc-tabs" role="tablist">
+                  <button type="button" class="oc-tab active" data-console-tab="dashboard" data-i18n="app.tabDashboard">实时控制台</button>
+                  <button type="button" class="oc-tab" data-console-tab="settings" data-i18n="app.tabCustomize">槽位与设置</button>
+                </div>
+
+                <div class="oc-quick-btns">
+                  <button type="button" class="oc-circle-btn" id="oc-cmd-btn" data-i18n-title="app.cmdTip" title="⌘K 快捷命令">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.3"/><path d="m10.4 10.4 3 3" stroke-linecap="round"/></svg>
+                  </button>
+                  <button type="button" class="oc-circle-btn" id="oc-clip-btn" data-i18n-title="app.clipTip" title="打开独立剪贴板工作台">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3.2" y="2.6" width="9.6" height="11.2" rx="1.6"/><path d="M6 2.6h4M5.4 6.8h5.2M5.4 9.8h3.6" stroke-linecap="round"/></svg>
+                  </button>
+                  <button type="button" class="oc-circle-btn" id="oc-mic-btn" data-i18n-title="app.micTip" title="切换麦克风静音">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="2.2" width="4" height="6.8" rx="2"/><path d="M3.8 7.6a4.2 4.2 0 0 0 8.4 0M8 11.8V14" stroke-linecap="round"/></svg>
+                  </button>
+                  <button type="button" class="oc-circle-btn" id="oc-gear-btn" data-i18n-title="app.gearTip" title="槽位与设置">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2.2"/><path d="M8 2.2v1.4M8 12.4v1.4M2.2 8h1.4M12.4 8h1.4M3.9 3.9l1 1M11.1 11.1l1 1M12.1 3.9l-1 1M4.9 11.1l-1 1" stroke-linecap="round"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- ⌘K 命令面板抽屉 -->
+              <div class="oc-cmd-drawer" id="oc-cmd-drawer" hidden>
+                <div class="oc-cmd-input-row">
+                  <input type="text" id="oc-cmd-input" data-i18n-placeholder="app.cmdPlaceholder" placeholder="键入动作 (如：防休眠、静音、AirPods、宽屏、极光)..." />
+                  <kbd>ESC</kbd>
+                </div>
+                <div class="oc-cmd-results" id="oc-cmd-results"></div>
+              </div>
+
+              <!-- Toast 反馈条 -->
+              <div class="oc-toast" id="oc-toast" hidden>
+                <svg viewBox="0 0 16 16" fill="currentColor" width="13" height="13"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm2.8 5.1-3.3 3.4a.6.6 0 0 1-.9 0L5.2 8.6a.6.6 0 1 1 .9-.9l1 1 2.9-3a.6.6 0 1 1 .8.9Z"/></svg>
+                <span id="oc-toast-text"></span>
+              </div>
+
+              <!-- 钻取子页顶部返回栏（进入详情页时显示） -->
+              <div class="oc-drill-nav" id="oc-drill-nav" hidden>
+                <button type="button" class="oc-back-btn" id="oc-drill-back">
+                  <span aria-hidden="true">&lsaquo;</span>
+                  <span data-i18n="drill.back">返回控制台</span>
+                </button>
+                <strong id="oc-drill-title">详情</strong>
+                <span class="oc-drill-spacer"></span>
+              </div>
+
+              <!-- 页签 1：实时控制台（完整 11 大模块） -->
+              <div class="oc-scroll-body" id="oc-view-dashboard">
+                <!-- 智能情境芯片行 -->
+                <div class="oc-scene-row">
+                  <button type="button" class="oc-scene-chip active" data-app-scene="desk" data-i18n="app.sceneDesk">办公</button>
+                  <button type="button" class="oc-scene-chip" data-app-scene="eco" data-i18n="app.sceneEco">续航</button>
+                  <button type="button" class="oc-scene-chip" data-app-scene="present" data-i18n="app.scenePresent">演示</button>
+                  <span class="oc-scene-spacer"></span>
+                  <button type="button" class="oc-rule-pill" id="oc-rule-btn" data-i18n="app.ruleAuto">自动规则 · 3</button>
+                </div>
+
+                <!-- 4 格摘要瓷砖（点击直接钻取详情） -->
+                <div class="oc-summary-grid">
+                  <button type="button" class="oc-tile" data-drill="batteryDetails">
+                    <span class="oc-tile-k"><span data-i18n="app.tilePower">电源</span> &rsaquo;</span>
+                    <strong class="oc-tile-v" id="tile-power-v">85%</strong>
+                    <span class="oc-tile-sub" id="tile-power-sub">9.9 W</span>
+                  </button>
+                  <button type="button" class="oc-tile" data-drill="vitalsDetails">
+                    <span class="oc-tile-k"><span data-i18n="app.tileVitals">性能</span> &rsaquo;</span>
+                    <strong class="oc-tile-v" id="tile-vitals-v">11%</strong>
+                    <span class="oc-tile-sub" id="tile-vitals-sub">46°C · 18.0 GB</span>
+                  </button>
+                  <button type="button" class="oc-tile" data-drill="networkDetails">
+                    <span class="oc-tile-k"><span data-i18n="app.tileNet">网络</span> &rsaquo;</span>
+                    <strong class="oc-tile-v" id="tile-net-v">10.1M/s</strong>
+                    <span class="oc-tile-sub" id="tile-net-sub">JDC-5G · VPN</span>
+                  </button>
+                  <button type="button" class="oc-tile" data-drill="nowPlayingDetails">
+                    <span class="oc-tile-k"><span data-i18n="app.tileAudio">音频</span> &rsaquo;</span>
+                    <strong class="oc-tile-v" id="tile-audio-v">45%</strong>
+                    <span class="oc-tile-sub" id="tile-audio-sub">EDIFIER M230</span>
+                  </button>
+                </div>
+
+                <!-- 分类筛选器 -->
+                <div class="oc-filter-bar">
+                  <button type="button" class="oc-filter-btn active" data-sec-filter="all" data-i18n="app.filterAll">全部</button>
+                  <button type="button" class="oc-filter-btn" data-sec-filter="controls" data-i18n="app.filterControls">常用控制</button>
+                  <button type="button" class="oc-filter-btn" data-sec-filter="monitoring" data-i18n="app.filterMonitoring">状态监控</button>
+                  <button type="button" class="oc-filter-btn" data-sec-filter="tools" data-i18n="app.filterTools">效率工具</button>
+                </div>
+
+                <div class="oc-cards-flow" id="oc-cards-flow">
+                  <!-- 模块 1：设备性能与健康监测 -->
+                  <div class="oc-card" data-card-cat="monitoring">
+                    <div class="oc-card-head">
+                      <button type="button" class="oc-card-link" data-drill="vitalsDetails"><span data-i18n="app.cardVitals">设备性能与健康监测</span> &rsaquo;</button>
+                      <span class="oc-head-right">
+                        <span class="oc-load-txt">Load 2.79</span>
+                        <span class="oc-pill-green" data-i18n="app.pressureNormal">压力正常</span>
+                      </span>
+                    </div>
+                    <div class="oc-vitals-body">
+                      <div class="oc-rings">
+                        <div class="oc-ring-item">
+                          <svg viewBox="0 0 44 44" width="44" height="44"><circle cx="22" cy="22" r="18" class="ring-track"/><circle cx="22" cy="22" r="18" class="ring-fill" id="cpu-ring-fill" stroke-dasharray="113" stroke-dashoffset="100"/></svg>
+                          <div class="oc-ring-txt"><strong id="vitals-cpu-txt">11%</strong><span>CPU</span></div>
+                        </div>
+                        <div class="oc-ring-item">
+                          <svg viewBox="0 0 44 44" width="44" height="44"><circle cx="22" cy="22" r="18" class="ring-track"/><circle cx="22" cy="22" r="18" class="ring-fill ring-ram" stroke-dasharray="113" stroke-dashoffset="30"/></svg>
+                          <div class="oc-ring-txt"><strong>75%</strong><span data-i18n="app.ramLabel">内存</span></div>
+                        </div>
+                      </div>
+                      <div class="oc-vitals-mid">
+                        <svg viewBox="0 0 110 26" class="oc-spark-svg" aria-hidden="true">
+                          <polyline points="2,20 18,18 34,19 50,15 66,17 82,14 96,15 108,14" fill="none" stroke="var(--console-accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <div class="mem-stack">
+                          <span style="width:45%;background:#0A84FF;"></span>
+                          <span style="width:22%;background:#38BDF8;"></span>
+                          <span style="width:18%;background:#F59E0B;"></span>
+                        </div>
+                        <div class="mem-mini-legend" data-i18n="app.memMini">应用 · 联动 · 压缩</div>
+                      </div>
+                      <div class="oc-metrics-mini">
+                        <div class="mini-stat"><span data-i18n="app.tempLabel">核心温度</span><strong class="warm">46°C</strong></div>
+                        <div class="mini-stat"><span>GPU / FPS</span><strong id="vitals-gpu-txt">34% · 120</strong></div>
+                        <div class="mini-stat"><span data-i18n="app.diskLabel">可用空间</span><strong>345.0 GB</strong></div>
+                        <div class="mini-stat"><span data-i18n="app.uptimeLabel">运行时间</span><strong>1d 2h 9m</strong></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 模块 2：电池与 AppleSMC 功耗流向 -->
+                  <div class="oc-card" data-card-cat="monitoring">
+                    <div class="oc-card-head">
+                      <button type="button" class="oc-card-link" data-drill="batteryDetails"><span data-i18n="app.cardBattery">电池与 AppleSMC 功耗</span> &rsaquo;</button>
+                      <span class="oc-head-right">
+                        <button type="button" class="oc-chip-toggle active" id="oc-charge-btn" data-i18n="app.pwrCharging">充电 · 闪电</button>
+                        <span class="oc-accent-num" id="batt-card-pct">85%</span>
+                      </span>
+                    </div>
+                    <div class="oc-power-flow">
+                      <span class="pf-node" id="pf-adapter">AC 0 W</span>
+                      <span class="pf-arrow">&rarr;</span>
+                      <span class="pf-node accent" id="pf-system">SYS 9.9 W</span>
+                      <span class="pf-arrow">&rarr;</span>
+                      <span class="pf-node" id="pf-battery">BAT -9.9 W</span>
+                    </div>
+                    <div class="oc-slider-row">
+                      <span class="oc-tiny-label" data-i18n="app.simBatt">模拟电量</span>
+                      <input type="range" id="app-batt-slider" min="5" max="100" value="85" />
+                      <button type="button" class="oc-chip-toggle" id="app-lowpower-btn" data-i18n="app.lowPower">低电量模式</button>
+                    </div>
+                  </div>
+
+                  <!-- 模块 3：防休眠保活 -->
+                  <div class="oc-card" data-card-cat="controls">
+                    <div class="oc-card-head">
+                      <span class="oc-card-title" data-i18n="app.cardAwake">防休眠保活</span>
+                      <span class="oc-status-tag" id="awake-status-tag" data-i18n="app.standby">待机</span>
+                    </div>
+                    <div class="oc-seg-2">
+                      <button type="button" class="oc-seg-btn active" data-awake-mode="lock" data-i18n="app.awakeLock">锁屏保活</button>
+                      <button type="button" class="oc-seg-btn" data-awake-mode="display" data-i18n="app.awakeDisplay">屏幕常亮</button>
+                    </div>
+                    <div class="oc-duration-row">
+                      <button type="button" class="oc-dur-btn" data-awake-dur="0" data-i18n="app.off">关闭</button>
+                      <button type="button" class="oc-dur-btn" data-awake-dur="30">30m</button>
+                      <button type="button" class="oc-dur-btn" data-awake-dur="60">1h</button>
+                      <button type="button" class="oc-dur-btn" data-awake-dur="120">2h</button>
+                      <button type="button" class="oc-dur-btn" data-awake-dur="-1">&infin;</button>
+                    </div>
+                    <span class="oc-tile-sub" data-i18n="app.awakeFailsafe">&lt;20% 自动熔断</span>
+                  </div>
+
+                  <!-- 模块 4 & 5：声音输出、正在播放 & 麦克风输入 -->
+                  <div class="oc-card" data-card-cat="controls">
+                    <div class="oc-card-head">
+                      <span class="oc-card-title"><span data-i18n="app.cardAudio">声音输出</span> · <span id="audio-dev-name">EDIFIER M230</span></span>
+                      <span class="oc-accent-num" id="audio-pct-txt">45%</span>
+                    </div>
+                    <div class="oc-slider-row">
+                      <button type="button" class="oc-mute-mini" id="audio-mute-btn" data-i18n-title="app.muteTip" title="静音切换">
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="13" height="13"><path d="M2.5 6.2h2.6l3.4-2.8v9.2L5.1 9.8H2.5Z" stroke-linejoin="round"/><path d="M11.3 5.5a3.5 3.5 0 0 1 0 5" stroke-linecap="round"/></svg>
+                      </button>
+                      <button type="button" class="oc-step-btn" id="vol-minus-btn" aria-label="Volume Down">&minus;</button>
+                      <input type="range" id="app-vol-slider" min="0" max="100" value="45" />
+                      <button type="button" class="oc-step-btn" id="vol-plus-btn" aria-label="Volume Up">+</button>
+                    </div>
+                    <div class="oc-now-playing">
+                      <button type="button" class="np-info" data-drill="nowPlayingDetails">
+                        <strong id="np-track">OAOA（现在就是永远）· 五月天</strong>
+                        <span class="np-source" id="np-source">Music</span>
+                      </button>
+                      <div class="np-controls">
+                        <button type="button" id="np-prev" aria-label="Previous">&laquo;</button>
+                        <button type="button" id="np-play" class="np-play-btn" aria-label="Play/Pause">&#9654;</button>
+                        <button type="button" id="np-next" aria-label="Next">&raquo;</button>
+                      </div>
+                    </div>
+                    <div class="oc-device-list" id="audio-device-list">
+                      <button type="button" class="oc-dev-row active" data-audio-dev="edifier"><span>EDIFIER M230</span><span class="oc-dev-badge" data-i18n="app.inUse">当前使用</span></button>
+                      <button type="button" class="oc-dev-row" data-audio-dev="airpods"><span>AirPods Pro</span><span class="oc-dev-badge" data-i18n="app.btTakeover">蓝牙接管</span></button>
+                      <button type="button" class="oc-dev-row" data-audio-dev="speakers"><span data-i18n="app.builtinSpeaker">MacBook 扬声器</span><span class="oc-dev-badge">Built-in</span></button>
+                    </div>
+                    <div class="oc-sub-divider"></div>
+                    <div class="oc-slider-row">
+                      <span class="oc-tiny-label" data-i18n="app.micGain">麦克风增益</span>
+                      <input type="range" id="app-mic-slider" min="0" max="100" value="72" />
+                      <button type="button" class="oc-chip-toggle" id="app-mic-mute-btn" data-i18n="app.micBtn">静音</button>
+                    </div>
+                  </div>
+
+                  <!-- 模块 6：蓝牙外设 & AirPods 降噪 -->
+                  <div class="oc-card" data-card-cat="monitoring">
+                    <div class="oc-card-head">
+                      <span class="oc-card-title" data-i18n="app.cardBt">蓝牙外设 · AirPods Pro</span>
+                      <span class="oc-pill-accent" id="bt-anc-label" data-i18n="app.ancActive">降噪开启</span>
+                    </div>
+                    <div class="oc-airpods-row">
+                      <div class="ap-cell"><span>L</span><strong>92%</strong></div>
+                      <div class="ap-cell"><span>R</span><strong>88%</strong></div>
+                      <div class="ap-cell"><span>Case</span><strong>75%</strong></div>
+                      <div class="oc-seg-3 compact" id="bt-anc-bar">
+                        <button type="button" class="oc-seg-btn active" data-anc="anc" data-i18n="app.anc">降噪</button>
+                        <button type="button" class="oc-seg-btn" data-anc="transparency" data-i18n="app.transp">通透</button>
+                        <button type="button" class="oc-seg-btn" data-anc="off" data-i18n="app.off">关闭</button>
+                      </div>
+                    </div>
+                    <div class="oc-bt-peripherals" id="bt-peripherals-list">
+                      <button type="button" class="oc-dev-row active" data-bt-id="kb"><span>Magic Keyboard</span><span class="oc-dev-badge">64%</span></button>
+                      <button type="button" class="oc-dev-row active" data-bt-id="mouse"><span>MX Master 3S</span><span class="oc-dev-badge warn">14%</span></button>
+                    </div>
+                  </div>
+
+                  <!-- 模块 7 & 8：网络测速与 VPN / TUN 双列 -->
+                  <div class="oc-split-row" data-card-cat="monitoring">
+                    <div class="oc-card compact">
+                      <div class="oc-card-head">
+                        <button type="button" class="oc-card-link" data-drill="networkDetails"><span id="net-card-ssid">JDC-5G</span> &rsaquo;</button>
+                        <span class="oc-pill-accent">5 GHz</span>
+                      </div>
+                      <div class="oc-net-ip">
+                        <code>192.168.1.4</code>
+                        <button type="button" class="oc-mini-link" id="oc-copy-ip" data-i18n="app.copy">复制</button>
+                      </div>
+                      <span class="oc-tile-sub">&darr; 10.1M/s &nbsp; &uarr; 42K/s</span>
+                    </div>
+                    <div class="oc-card compact">
+                      <div class="oc-card-head">
+                        <span class="oc-card-title">VPN / TUN</span>
+                        <button type="button" class="oc-pill-accent" id="vpn-toggle-btn" data-i18n="app.connected">已连接</button>
+                      </div>
+                      <div class="oc-net-ip"><code>utun9</code></div>
+                      <span class="oc-tile-sub" id="vpn-proxy-txt">HTTPS 127.0.0.1:1082</span>
+                    </div>
+                  </div>
+
+                  <!-- 模块 9 & 10：键盘输入法 + 系统与外接显示器 DDC/CI -->
+                  <div class="oc-card" data-card-cat="tools">
+                    <div class="oc-card-head">
+                      <span class="oc-card-title" data-i18n="app.cardInputSys">输入法与显示器亮度</span>
+                      <button type="button" class="oc-chip-toggle" id="app-caps-btn">Caps Lock</button>
+                    </div>
+                    <div class="oc-seg-3" id="input-source-bar">
+                      <button type="button" class="oc-seg-btn active" data-input-src="pinyin" data-i18n="app.inPinyin">简体拼音</button>
+                      <button type="button" class="oc-seg-btn" data-input-src="abc">ABC</button>
+                      <button type="button" class="oc-seg-btn" data-input-src="ja">日本語</button>
+                    </div>
+                    <div class="oc-slider-row">
+                      <span class="oc-tiny-label" data-i18n="app.builtinScreen">内建屏</span>
+                      <input type="range" id="app-builtin-slider" min="10" max="100" value="80" />
+                      <span class="oc-accent-num" id="builtin-pct-txt">80%</span>
+                    </div>
+                    <div class="oc-slider-row">
+                      <span class="oc-tiny-label" id="ddc-label">Studio 27 DDC</span>
+                      <input type="range" id="app-ddc-slider" min="10" max="100" value="75" />
+                      <button type="button" class="oc-chip-toggle" id="app-gamma-btn" data-i18n="app.gammaMode">软件 Gamma</button>
+                    </div>
+                  </div>
+
+                  <!-- 模块 11：剪贴板与屏幕贴图摘要卡 -->
+                  <div class="oc-card" data-card-cat="tools">
+                    <div class="oc-card-head">
+                      <span class="oc-card-title" data-i18n="app.cardClipboard">SQLite 剪贴板与屏幕贴图</span>
+                      <button type="button" class="oc-pill-accent" id="open-clip-panel-btn" data-i18n="app.openClip">打开工作台 &rsaquo;</button>
+                    </div>
+                    <div class="oc-clip-preview-row" id="clip-latest-preview">
+                      <code>#0A84FF</code>
+                      <span data-i18n="app.clipSample">Torus 航电冷蓝主色 Hex · 刚复制</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 钻取页签容器（4 个完整钻取页面） -->
+              <div class="oc-scroll-body" id="oc-view-drilldown" hidden>
+                <!-- 1. 电池与功耗详情 -->
+                <div class="drill-pane" id="drill-batteryDetails" hidden>
+                  <div class="oc-card">
+                    <div class="oc-card-head">
+                      <span class="oc-card-title" data-i18n="drill.energyApps">近 1 分钟高耗能应用</span>
+                      <span class="oc-pill-accent">AppleSMC</span>
+                    </div>
+                    <div class="energy-row"><span>Xcode</span><div class="energy-bar"><i style="width:68%"></i></div><strong>11.4</strong></div>
+                    <div class="energy-row"><span>Safari</span><div class="energy-bar"><i style="width:42%"></i></div><strong>6.8</strong></div>
+                    <div class="energy-row"><span>WindowServer</span><div class="energy-bar"><i style="width:28%"></i></div><strong>4.1</strong></div>
+                  </div>
+                  <div class="oc-card">
+                    <div class="oc-card-head">
+                      <span class="oc-card-title" data-i18n="drill.smcLimit">TorusPowerHelper XPC v4 · 充电上限</span>
+                      <span class="oc-accent-num" id="smc-limit-val">80%</span>
+                    </div>
+                    <input type="range" id="smc-limit-slider" min="50" max="95" step="5" value="80" />
+                    <span class="oc-tile-sub" data-i18n="drill.smcDesc">SMAppService 双向 SecCode 验签，空闲 120s 自动退出。</span>
+                  </div>
+                </div>
+
+                <!-- 2. 性能与启动项审计详情 -->
+                <div class="drill-pane" id="drill-vitalsDetails" hidden>
+                  <div class="oc-seg-2" id="vitals-subtab-bar">
+                    <button type="button" class="oc-seg-btn active" data-vsub="hw" data-i18n="drill.vHw">硬件与风扇遥测</button>
+                    <button type="button" class="oc-seg-btn" data-vsub="startup" data-i18n="drill.vStartup">启动项签名审计</button>
+                  </div>
+                  <div id="vitals-hw-pane" class="oc-card">
+                    <div class="oc-card-head"><span class="oc-card-title" data-i18n="drill.memBreakdown">物理内存细分 (32 GB Unified)</span><span class="oc-pill-green">75%</span></div>
+                    <div class="mem-stack">
+                      <span style="width:38%;background:#0A84FF;"></span>
+                      <span style="width:22%;background:#38BDF8;"></span>
+                      <span style="width:15%;background:#F59E0B;"></span>
+                    </div>
+                    <span class="oc-tile-sub" data-i18n="drill.memLegend">应用 12.1 GB · 联动 7.0 GB · 压缩 4.8 GB · 风扇 1,420 RPM · 120 FPS</span>
+                  </div>
+                  <div id="vitals-startup-pane" class="oc-card" hidden>
+                    <div class="oc-card-head"><span class="oc-card-title">LaunchAgents / LaunchDaemons</span><span class="oc-pill-accent">Verified</span></div>
+                    <div id="startup-items-list" class="oc-device-list"></div>
+                  </div>
+                </div>
+
+                <!-- 3. 网络 Wi-Fi 三区与诊断详情 -->
+                <div class="drill-pane" id="drill-networkDetails" hidden>
+                  <div class="oc-card">
+                    <div class="oc-card-head">
+                      <span class="oc-card-title" data-i18n="drill.wifiZones">Wi-Fi 三区网络切换</span>
+                      <button type="button" class="oc-pill-accent" id="run-net-diag-btn" data-i18n="drill.runDiag">运行网络诊断</button>
+                    </div>
+                    <div id="wifi-list-host" class="oc-device-list"></div>
+                    <div class="oc-diag-box" id="net-diag-result" hidden>
+                      <span id="net-diag-text">Ping 1.1.1.1: 11.4 ms · IPv4 203.0.113.42 · DNS OK</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 4. 正在播放紧凑曲目详情页 -->
+                <div class="drill-pane" id="drill-nowPlayingDetails" hidden>
+                  <div class="oc-card np-detail-card">
+                    <div class="np-artwork-row">
+                      <div class="np-cover"><span>&#9835;</span></div>
+                      <div class="np-meta">
+                        <strong id="npd-title">OAOA（现在就是永远）· 五月天</strong>
+                        <span id="npd-source">Apple Music</span>
+                      </div>
+                    </div>
+                    <input type="range" id="npd-progress" min="0" max="240" value="94" />
+                    <div class="np-time-row"><span id="npd-cur">01:34</span><span>04:00</span></div>
+                    <div class="np-source-chips" id="npd-source-chips">
+                      <button type="button" class="oc-scene-chip active" data-np-src="0">Music</button>
+                      <button type="button" class="oc-scene-chip" data-np-src="1">YouTube</button>
+                      <button type="button" class="oc-scene-chip" data-np-src="2">Spotify</button>
+                    </div>
+                  </div>
+                </div>
+                <!-- 5. 三套主图标状态图鉴（点击底部「图标指南」进入） -->
+                <div class="drill-pane" id="drill-iconGuide" hidden>
+                  <div class="oc-card">
+                    <div class="oc-card-head">
+                      <span class="oc-card-title" data-i18n="guide.head">三套主图标状态图鉴 (1:1 对称几何)</span>
+                      <span class="oc-pill-accent">120&times;120</span>
+                    </div>
+                    <div class="guide-grid" id="icon-guide-grid"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 页签 2：槽位与设置（完整移植 OmniDesignSystem 与 OmniConsoleView 快速定制页） -->
+              <div class="oc-scroll-body" id="oc-view-settings" hidden>
+                <div class="oc-custom-banner">
+                  <strong data-i18n="set.bannerTitle">三合一图标与槽位快速定制</strong>
+                  <span class="oc-pill-accent" data-i18n="set.syncBadge">实时同步菜单栏</span>
+                </div>
+
+                <div class="oc-setting-block">
+                  <label class="oc-setting-label" data-i18n="set.primaryStyle">菜单栏与程序坞主图标样式</label>
+                  <div class="oc-seg-3">
+                    <button type="button" class="oc-seg-btn active" data-app-style="prismCapsule" data-i18n="set.styleSquircle">双豁口方环 (1:1)</button>
+                    <button type="button" class="oc-seg-btn" data-app-style="splitTorus" data-i18n="set.styleSplit">双弧环枢</button>
+                    <button type="button" class="oc-seg-btn" data-app-style="classicRing" data-i18n="set.styleClassic">经典三合一</button>
+                  </div>
+                </div>
+
+                <div class="oc-setting-block">
+                  <label class="oc-setting-label" data-i18n="set.centerSlot">中心槽位焦点 (Center Slot)</label>
+                  <div class="oc-seg-3" id="set-center-bar">
+                    <button type="button" class="oc-seg-btn active" data-app-center="auto" data-i18n="set.centerAuto">自动 (蓝牙接管)</button>
+                    <button type="button" class="oc-seg-btn" data-app-center="wifi">Wi-Fi</button>
+                    <button type="button" class="oc-seg-btn" data-app-center="input" data-i18n="set.centerInput">输入法</button>
+                  </div>
+                </div>
+
+                <div class="oc-setting-block">
+                  <label class="oc-setting-label" data-i18n="set.layoutAndDock">驾驶舱布局尺寸 &amp; 程序坞底色</label>
+                  <div class="oc-seg-3" style="margin-bottom:8px;">
+                    <button type="button" class="oc-seg-btn" data-app-layout="compact" data-i18n="set.layCompact">紧凑</button>
+                    <button type="button" class="oc-seg-btn active" data-app-layout="panoramic" data-i18n="set.layPanoramic">全景</button>
+                    <button type="button" class="oc-seg-btn" data-app-layout="wideDual" data-i18n="set.layWide">宽屏双栏</button>
+                  </div>
+                  <div class="oc-accent-chips" id="set-dock-bar">
+                    <button type="button" class="oc-cap-btn active" data-app-dock="brandBlue" data-i18n="set.dockBrand">品牌蓝底</button>
+                    <button type="button" class="oc-cap-btn" data-app-dock="system" data-i18n="set.dockSystem">跟随系统</button>
+                    <button type="button" class="oc-cap-btn" data-app-dock="dark" data-i18n="set.dockDark">深色背景</button>
+                    <button type="button" class="oc-cap-btn" data-app-dock="light" data-i18n="set.dockLight">浅色背景</button>
+                  </div>
+                </div>
+
+                <div class="oc-setting-block">
+                  <label class="oc-setting-label" data-i18n="set.visualThemes">全应用视觉主题 (8 套流光折射)</label>
+                  <div class="oc-theme-grid" id="set-visual-grid"></div>
+                </div>
+
+                <div class="oc-setting-block">
+                  <label class="oc-setting-label" data-i18n="set.accentThemes">驾驶舱强调色方案</label>
+                  <div class="oc-accent-chips" id="set-accent-bar"></div>
+                </div>
+
+                <div class="oc-setting-block">
+                  <div class="oc-setting-head">
+                    <label class="oc-setting-label" for="set-glass-slider" data-i18n="set.glass">Liquid Glass 液态玻璃通透度</label>
+                    <span class="oc-pill-accent" id="set-glass-badge">均衡玻璃 · 65%</span>
+                  </div>
+                  <input type="range" id="set-glass-slider" min="0" max="100" value="65" />
+                </div>
+
+                <div class="oc-setting-block">
+                  <div class="oc-setting-head">
+                    <label class="oc-setting-label" data-i18n="set.capsulesAll">13 类按需菜单栏胶囊 (实时渲染)</label>
+                    <div class="oc-mini-presets">
+                      <button type="button" class="oc-mini-link" data-cap-preset="minimal" data-i18n="set.preMin">极简</button>
+                      <button type="button" class="oc-mini-link" data-cap-preset="dev" data-i18n="set.preDev">开发者</button>
+                      <button type="button" class="oc-mini-link" data-cap-preset="all" data-i18n="set.preAll">全开</button>
+                    </div>
+                  </div>
+                  <div class="oc-seg-2" style="margin-bottom:8px;">
+                    <button type="button" class="oc-seg-btn active" data-app-bottom="dots" data-i18n="set.dots">四段圆点</button>
+                    <button type="button" class="oc-seg-btn" data-app-bottom="arc" data-i18n="set.arc">连续弧线</button>
+                  </div>
+                  <div class="oc-capsule-checks" id="set-capsule-checks"></div>
+                </div>
+
+                <div class="oc-setting-block">
+                  <label class="oc-setting-label" data-i18n="set.jsonPlugins">5 套内置只读 JSON 图标插件 (同步菜单栏)</label>
+                  <div class="oc-accent-chips" id="set-json-bar"></div>
+                </div>
+              </div>
+
+              <!-- 驾驶舱底部操作栏（1:1 对应真机：设置... / 图标指南 / 退出） -->
+              <div class="oc-footer-bar">
+                <button type="button" class="oc-footer-primary" id="footer-settings-btn" data-i18n="footerBar.settings">设置... (&#8984;,)</button>
+                <button type="button" class="oc-footer-btn" id="footer-guide-btn" data-i18n="footerBar.guide">图标指南</button>
+                <button type="button" class="oc-footer-btn" id="footer-quit-btn" data-i18n="footerBar.quit">退出</button>
+              </div>
+            </div>
+
+            <!-- 独立弹出：「SQLite 剪贴板与贴图工作台」浮窗 -->
+            <div class="omni-clip-panel" id="omni-clip-panel" hidden>
+              <div class="oc-header">
+                <strong class="oc-title" data-i18n="clip.title">剪贴板与贴图工作台</strong>
+                <button type="button" class="oc-circle-btn" id="close-clip-panel-btn" aria-label="Close">&times;</button>
+              </div>
+              <div class="clip-toolbar">
+                <input type="text" id="clip-search-input" data-i18n-placeholder="clip.search" placeholder="搜索历史文本、HEX 色值或片段..." />
+                <div class="clip-cats" id="clip-cat-bar">
+                  <button type="button" class="oc-dur-btn active" data-clip-cat="all" data-i18n="clip.all">全部</button>
+                  <button type="button" class="oc-dur-btn" data-clip-cat="text" data-i18n="clip.text">文本</button>
+                  <button type="button" class="oc-dur-btn" data-clip-cat="color" data-i18n="clip.color">色值</button>
+                  <button type="button" class="oc-dur-btn" data-clip-cat="snippet" data-i18n="clip.snippet">片段</button>
+                </div>
+              </div>
+              <div class="clip-list" id="clip-items-list"></div>
+              <div class="clip-ocr-preview" id="clip-ocr-box" hidden>
+                <strong data-i18n="clip.ocrHead">Apple Vision 本地 OCR 提取结果</strong>
+                <p id="clip-ocr-text"></p>
+              </div>
+            </div>
+
+            <!-- 模拟桌面悬浮贴图窗 -->
+            <div class="omni-pin-window" id="omni-pin-window" hidden>
+              <div class="pin-head">
+                <span data-i18n="clip.pinTitle">屏幕悬浮贴图 · 置顶</span>
+                <button type="button" id="close-pin-btn" aria-label="Close Pin">&times;</button>
+              </div>
+              <div class="pin-body" id="pin-body-content"></div>
+            </div>
+          </div>
+
+          <!-- 底部真实 macOS Dock 底座（同步 4 种底色 + 主图标） -->
+          <div class="stage-dock-wrap">
+            <div class="stage-dock">
+              <div class="dock-app-tile dock-finder" title="Finder">
+                <svg viewBox="0 0 40 40" width="38" height="38"><rect width="40" height="40" rx="9" fill="#3B82F6"/><circle cx="14" cy="15" r="1.7" fill="#0F172A"/><circle cx="26" cy="15" r="1.7" fill="#0F172A"/><path d="M12.5 25c4.5 3.4 10.5 3.4 15 0" stroke="#0F172A" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+              </div>
+              <div class="dock-sep"></div>
+              <button type="button" class="dock-app-tile dock-torus-btn" id="dock-torus-tile" title="Torus Live Dock Tile"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 舞台下方 1 行轻盈体验快捷跳转 -->
+        <div class="stage-shortcuts" id="stage-shortcuts">
+          <button type="button" class="shortcut-pill" data-quick-demo="wide" data-i18n="quick.wide">体验宽屏双栏</button>
+          <button type="button" class="shortcut-pill" data-quick-demo="clip" data-i18n="quick.clip">打开剪贴板与贴图</button>
+          <button type="button" class="shortcut-pill" data-quick-demo="playing" data-i18n="quick.playing">正在播放详情页</button>
+          <button type="button" class="shortcut-pill" data-quick-demo="airpods" data-i18n="quick.airpods">AirPods 蓝牙接管</button>
+          <button type="button" class="shortcut-pill" data-quick-demo="allCaps" data-i18n="quick.allCaps">开启全部 13 胶囊</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 4 张 Apple 式大留白 Bento 特性卡 -->
+    <section id="features" class="features-band">
+      <div class="apple-container">
+        <div class="section-intro-left">
+          <h2 class="section-headline" data-i18n="feat.title">原生为核，每一处都经得起核验。</h2>
+        </div>
+
+        <div class="apple-bento-grid">
+          <article class="apple-bento-card">
+            <span class="card-kicker" data-i18n="feat.c1Kicker">硬件回读</span>
+            <h3 data-i18n="feat.c1Title">先写后验，绝不假成功。</h3>
+            <p data-i18n="feat.c1Desc">
+              直读 AppleSMC 适配器与系统总线功率流向，可选 SMAppService 特权助手支持 50%–95% 限充；外接显示器 DDC/CI 严格回读确认生效，受阻时自动平滑切换至 ColorSync 软件 Gamma 降暗。
+            </p>
+          </article>
+
+          <article class="apple-bento-card">
+            <span class="card-kicker" data-i18n="feat.c2Kicker">极简能耗</span>
+            <h3 data-i18n="feat.c2Title">熄屏零轮询，端侧全离线。</h3>
+            <p data-i18n="feat.c2Desc">
+              纯 Swift 6 + C/IOKit 驱动，零 Electron 与常驻浏览器开销。显示器休眠自动停止所有遥测定时器；内置 FoundationModels 智能诊断与 ⌘K 意图解析全部在本地芯片完成。
+            </p>
+          </article>
+
+          <article class="apple-bento-card">
+            <span class="card-kicker" data-i18n="feat.c3Kicker">效率工作台</span>
+            <h3 data-i18n="feat.c3Title">剪贴板、贴图与离线 OCR。</h3>
+            <p data-i18n="feat.c3Desc">
+              基于 SQLite WAL 持久化 1–999 条多格式历史，支持顺序 Paste Stack、区域截图转桌面贴图钉选（缩放/透明/穿透）、Apple Vision 本地识字与密码管理器隐私过滤。
+            </p>
+          </article>
+
+          <article class="apple-bento-card">
+            <span class="card-kicker" data-i18n="feat.c4Kicker">开放扩展</span>
+            <h3 data-i18n="feat.c4Title">本地 JSON，三行扩展胶囊。</h3>
+            <p data-i18n="feat.c4Desc">
+              无需编译代码或常驻后台服务。放置只读 JSON 即可展示 Git 分支、Docker 容器、番茄钟或 AI 额度，单文件限制 64 KB 且严格封锁符号链接与外部脚本执行。
+            </p>
+            <details class="mini-drawer">
+              <summary data-i18n="feat.c4Drawer">查看内置 JSON 插件写法与复制示例</summary>
+              <div class="drawer-code">
+                <pre><code id="mini-json-code">{
+  "title": "GIT",
+  "value": "main",
+  "accentHex": "#0A84FF"
+}</code></pre>
+                <button type="button" class="drawer-copy-btn" data-copy-target="mini-json-code" data-i18n="common.copy">复制</button>
+              </div>
+            </details>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 极简下载收口与默认折叠抽屉 -->
+    <section id="download" class="download-band">
+      <div class="apple-container download-inner">
+        <img src="assets/torus-icon.png" alt="Torus" width="72" height="72" class="dl-icon" />
+        <h2 class="section-headline" data-i18n="dl.title">免费获取 Torus。</h2>
+        <p class="dl-sub" id="dl-sub-line" data-i18n="dl.sub">
+          v1.0.0 · Universal 2 (Apple Silicon + Intel) · macOS 14.0+ · Apache 2.0 开源协议
+        </p>
+
+        <div class="dl-actions">
+          <a href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn large" id="dl-dmg-btn" data-i18n="dl.ctaDmg">下载 Torus-1.0.0.dmg</a>
+          <a href="https://github.com/LunvexAI/Torus/releases" target="_blank" rel="noopener" class="apple-chevron-link">
+            <span data-i18n="dl.ctaAll">全部发布版本与日志</span>
+            <span aria-hidden="true">&rsaquo;</span>
+          </a>
+        </div>
+
+        <div class="sha-pill">
+          <span>SHA-256:</span>
+          <code id="dl-sha-code">23a20b0d6571a872c30b59bca4f060fceb92f8dabc972d456c6938114b8cdd33</code>
+          <button type="button" class="sha-copy" data-copy-target="dl-sha-code" data-i18n="common.copy">复制</button>
+        </div>
+
+        <div class="disclosures-wrap">
+          <details class="apple-disclosure">
+            <summary data-i18n="dl.guideSummary">安装说明与首次打开放行命令（Gatekeeper 与可选本机固定签名）</summary>
+            <div class="disclosure-body">
+              <p data-i18n="dl.guideStep1">1. 将 Torus.app 拖入 Applications 后，若系统提示无法验证开发者（社区 Ad-hoc 签名版），在终端运行一次即可打开：</p>
+              <div class="drawer-code">
+                <pre><code id="cmd-gatekeeper">xattr -cr /Applications/Torus.app &amp;&amp; open /Applications/Torus.app</code></pre>
+                <button type="button" class="drawer-copy-btn" data-copy-target="cmd-gatekeeper" data-i18n="common.copy">复制</button>
+              </div>
+              <p data-i18n="dl.guideStep2">2. 可选：保持 DMG 挂载时运行下方脚本绑定本机可复用证书，今后覆盖升级可自动保留定位、蓝牙与辅助功能授权：</p>
+              <div class="drawer-code">
+                <pre><code id="cmd-resign">bash /Volumes/Torus*/Local-Sign-Torus.command</code></pre>
+                <button type="button" class="drawer-copy-btn" data-copy-target="cmd-resign" data-i18n="common.copy">复制</button>
+              </div>
+            </div>
+          </details>
+
+          <details class="apple-disclosure">
+            <summary data-i18n="dl.privacySummary">7 项系统权限全部按需可选 · 零遥测隐私透明承诺</summary>
+            <div class="disclosure-body">
+              <table class="clean-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="priv.colPerm">权限</th>
+                    <th data-i18n="priv.colUse">用途</th>
+                    <th data-i18n="priv.colGuard">隐私边界</th>
+                  </tr>
+                </thead>
+                <tbody id="privacy-table-body"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="apple-footer">
+    <div class="apple-container footer-wrap">
+      <div class="footer-top">
+        <span data-i18n="footer.note">Torus 完全在本地 Mac 运行，不收集任何使用统计、硬件序列号或剪贴板内容。</span>
+      </div>
+      <div class="footer-bottom">
+        <span>Copyright &copy; 2026 LunvexAI / Torus contributors.</span>
+        <div class="footer-links">
+          <a href="https://github.com/LunvexAI/Torus" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/LunvexAI/Torus/releases" target="_blank" rel="noopener">Releases</a>
+          <a id="footer-guide-link" href="https://github.com/LunvexAI/Torus/blob/main/docs/zh-Hans/INSTALL_GUIDE.md" target="_blank" rel="noopener" data-i18n="footer.guide">安装指南</a>
+          <a id="footer-privacy-link" href="privacy.html" data-i18n="footer.privacy">隐私政策</a>
+          <a id="footer-terms-link" href="terms.html" data-i18n="footer.terms">服务条款</a>
+          <a id="footer-license-link" href="license.html" data-i18n="footer.license">开源协议 (Apache 2.0)</a>
+        </div>
+        <span>torus.lunvexai.com</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
