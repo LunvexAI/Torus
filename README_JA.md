@@ -208,6 +208,12 @@
 
 ---
 
+## 謝辞
+
+[LINUX DO](https://linux.do/) コミュニティのサポートとオープンソースの精神に感謝いたします。
+
+---
+
 <div align="center">
   <a href="LICENSE">Apache License 2.0</a> &nbsp;·&nbsp; Copyright &copy; 2026 LunvexAI / Torus contributors
 </div>

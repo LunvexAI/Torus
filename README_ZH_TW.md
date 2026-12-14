@@ -249,6 +249,12 @@ flowchart TB
 
 ---
 
+## 致謝
+
+感謝 [LINUX DO](https://linux.do/) 社群的支持與開源分享精神。
+
+---
+
 <div align="center">
   依 <a href="LICENSE">Apache License 2.0</a> 授權釋出 &nbsp;·&nbsp; Copyright &copy; 2026 LunvexAI / Torus contributors
 </div>

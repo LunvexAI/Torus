@@ -380,6 +380,12 @@ flowchart TB
 
 ---
 
+## 致谢
+
+感谢 [LINUX DO](https://linux.do/) 社区的支持与开源分享精神。
+
+---
+
 <div align="center">
   基于 <a href="LICENSE">Apache License 2.0</a> 开源发布 &nbsp;·&nbsp; Copyright &copy; 2026 LunvexAI / Torus contributors
 </div>

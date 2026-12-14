@@ -208,6 +208,12 @@
 
 ---
 
+## 감사 인사
+
+[LINUX DO](https://linux.do/) 커뮤니티의 지원과 오픈소스 정신에 감사드립니다.
+
+---
+
 <div align="center">
   <a href="LICENSE">Apache License 2.0</a> &nbsp;·&nbsp; Copyright &copy; 2026 LunvexAI / Torus contributors
 </div>
