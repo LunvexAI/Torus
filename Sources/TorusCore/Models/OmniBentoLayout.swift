@@ -309,17 +309,17 @@ public enum OmniCapsuleSpacingPreset: String, CaseIterable, Identifiable, Sendab
 
     public var gapPt: Double {
         switch self {
-        case .ultraCompact: return 2.0
-        case .compact: return 4.0
-        case .comfortable: return 8.0
+        case .ultraCompact: return 1.0
+        case .compact: return 2.0
+        case .comfortable: return 5.0
         }
     }
 
     public var horizontalInsetPt: Double {
         switch self {
-        case .ultraCompact: return 1.5
-        case .compact: return 2.0
-        case .comfortable: return 3.0
+        case .ultraCompact: return 0.5
+        case .compact: return 1.0
+        case .comfortable: return 2.0
         }
     }
 }
@@ -358,17 +358,18 @@ public struct OmniStatusBarStripLayout: Sendable, Equatable {
         let extraClipWidth = max(0.0, min(110.0, clipboardTrailingTextWidthPt))
         switch kind {
         case .clipboard:
-            return clampedIcon + extraClipWidth
+            let baseClipW = max(16.0, (clampedIcon * 0.86).rounded())
+            return baseClipW + extraClipWidth
         case .network:
-            return max(46.0, (clampedIcon * 2.15).rounded())
+            return max(34.0, (clampedIcon * 1.58).rounded())
         case .plugin:
-            return max(38.0, (clampedIcon * 1.75).rounded())
+            return max(30.0, (clampedIcon * 1.40).rounded())
         case .nowPlaying:
             return nowPlayingHasMetadata
-                ? max(64.0, (clampedIcon * 3.1).rounded())
+                ? max(56.0, (clampedIcon * 2.55).rounded())
                 : clampedIcon
         case .cpu, .gpu, .memory, .temperature, .fps, .disk, .power:
-            return max(34.0, (clampedIcon * 1.55).rounded())
+            return max(26.0, (clampedIcon * 1.22).rounded())
         case .primary:
             return clampedIcon
         case .focusMic, .vitals:

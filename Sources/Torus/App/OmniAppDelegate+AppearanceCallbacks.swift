@@ -985,7 +985,7 @@ extension OmniAppDelegate {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         Task {
             let prefs = await preferencesStore.currentPreferences()
-            let bundleVer = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.0"
+            let bundleVer = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.1"
             let document = OmniSettingsTransferDocument(preferences: prefs, appVersion: bundleVer)
             do {
                 let data = try OmniSettingsTransferDocument.encode(document)

@@ -850,9 +850,9 @@ final class PreferencesAndLocalizationTests: XCTestCase {
     }
 
     func testTierTwoAndVersion100PreferencesSurviveLegacyJSONAndRoundTrip() throws {
-        // 1. 导出文档默认版本号应随 v1.0.0 重置更新
+        // 1. 导出文档默认版本号应与当前版本 1.0.1 对齐
         let doc = OmniSettingsTransferDocument(preferences: OmniPreferencesStore.Preferences())
-        XCTAssertEqual(doc.appVersion, "1.0.0")
+        XCTAssertEqual(doc.appVersion, "1.0.1")
 
         // 2. 旧版仅带 usesBluetoothVolumeBlueTint = false 的 JSON 应自动迁移到 .monochrome
         let legacyMonoJSON = """

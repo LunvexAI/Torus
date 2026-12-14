@@ -137,8 +137,8 @@ final class TierOneTwoRoadmapTests: XCTestCase {
             iconSizePt: 18,
             nowPlayingHasMetadata: true
         )
-        XCTAssertGreaterThanOrEqual(activeNowPlayingW, 64.0)
-        XCTAssertLessThanOrEqual(activeNowPlayingW, 72.0)
+        XCTAssertGreaterThanOrEqual(activeNowPlayingW, 54.0)
+        XCTAssertLessThanOrEqual(activeNowPlayingW, 62.0)
         XCTAssertEqual(
             OmniStatusBarStripLayout.slotWidth(
                 for: .nowPlaying,
@@ -547,25 +547,44 @@ final class TierOneTwoRoadmapTests: XCTestCase {
         XCTAssertEqual(firefoxGeneric?.title, "MIT 6.824 Lecture 10: Raft")
         XCTAssertEqual(firefoxGeneric?.playerName, "Firefox")
 
+        // 混合内容/网盘站点在未确认发声时不误判，仅在证实浏览器发声（isBrowserAudible: true）时匹配
+        XCTAssertNil(OmniWebMediaTabParser.parse(
+            urlString: "https://www.xiaohongshu.com/explore/abc123",
+            tabTitle: "极简桌面搭建灵感 - 小红书",
+            isBrowserAudible: false
+        ))
         let xhs = OmniWebMediaTabParser.parse(
             urlString: "https://www.xiaohongshu.com/explore/abc123",
-            tabTitle: "极简桌面搭建灵感 - 小红书"
+            tabTitle: "极简桌面搭建灵感 - 小红书",
+            isBrowserAudible: true
         )
         XCTAssertEqual(xhs?.title, "极简桌面搭建灵感")
         XCTAssertEqual(xhs?.playerName, "Xiaohongshu")
         XCTAssertEqual(xhs?.isVideoPlatform, true)
 
+        XCTAssertNil(OmniWebMediaTabParser.parse(
+            urlString: "https://x.com/elonmusk/status/12345",
+            tabTitle: "Starship Flight 7 Launch on X",
+            isBrowserAudible: false
+        ))
         let xPost = OmniWebMediaTabParser.parse(
             urlString: "https://x.com/elonmusk/status/12345",
-            tabTitle: "Starship Flight 7 Launch on X"
+            tabTitle: "Starship Flight 7 Launch on X",
+            isBrowserAudible: true
         )
         XCTAssertEqual(xPost?.title, "Starship Flight 7 Launch")
         XCTAssertEqual(xPost?.playerName, "X")
         XCTAssertEqual(xPost?.isVideoPlatform, true)
 
+        XCTAssertNil(OmniWebMediaTabParser.parse(
+            urlString: "https://pan.quark.cn/s/987654",
+            tabTitle: "沙丘2.mkv - 夸克网盘",
+            isBrowserAudible: false
+        ))
         let quark = OmniWebMediaTabParser.parse(
             urlString: "https://pan.quark.cn/s/987654",
-            tabTitle: "沙丘2.mkv - 夸克网盘"
+            tabTitle: "沙丘2.mkv - 夸克网盘",
+            isBrowserAudible: true
         )
         XCTAssertEqual(quark?.title, "沙丘2.mkv")
         XCTAssertEqual(quark?.playerName, "Quark")
@@ -574,5 +593,110 @@ final class TierOneTwoRoadmapTests: XCTestCase {
         // 5. 本机 CoreAudio 进程枚举安全性验证（应安全执行不崩溃）
         let liveAudio = OmniSystemHardwareBridge.enumerateActiveAudioOutputProcesses()
         XCTAssertNotNil(liveAudio)
+    }
+
+    func testNowPlayingRejectsSilentAndNonMediaBrowsing() {
+        let sep = OmniWebMediaTabParser.batchFieldSeparator
+
+        // 1. 知乎问答与专栏文章即使在浏览器发声场景下也不得作为媒体播放源
+        XCTAssertNil(OmniWebMediaTabParser.parse(
+            urlString: "https://www.zhihu.com/question/123456",
+            tabTitle: "如何评价原生 macOS 状态栏工具？ - 知乎",
+            isBrowserAudible: true
+        ))
+        XCTAssertNil(OmniWebMediaTabParser.parse(
+            urlString: "https://zhuanlan.zhihu.com/p/999",
+            tabTitle: "Swift 并发实战指南 - 知乎",
+            isBrowserAudible: true
+        ))
+        XCTAssertTrue(OmniWebMediaTabParser.isLikelyNonMediaWebPage(
+            urlString: "https://www.zhihu.com/question/123456",
+            tabTitle: "如何评价原生 macOS 状态栏工具？ - 知乎"
+        ))
+
+        // 2. X 首页、微博首页、小红书首页、抖音首页、YouTube 搜索页与 B 站首页绝不误判
+        let nonMediaURLs: [(String, String)] = [
+            ("https://x.com/home", "Home / X"),
+            ("https://weibo.com/", "微博 – 随时随地发现新鲜事"),
+            ("https://www.xiaohongshu.com/", "小红书 - 你的生活兴趣社区"),
+            ("https://www.douyin.com/", "抖音-记录美好生活"),
+            ("https://www.youtube.com/results?search_query=swift", "swift - YouTube"),
+            ("https://www.bilibili.com/", "哔哩哔哩 (゜-゜)つロ 干杯~-bilibili")
+        ]
+        for (url, title) in nonMediaURLs {
+            XCTAssertNil(
+                OmniWebMediaTabParser.parse(urlString: url, tabTitle: title, isBrowserAudible: true),
+                "Expected nil for non-media URL \(url)"
+            )
+            XCTAssertTrue(
+                OmniWebMediaTabParser.isLikelyNonMediaWebPage(urlString: url, tabTitle: title),
+                "Expected non-media guard for \(url)"
+            )
+        }
+
+        // 3. 出声浏览器激活常见日常开发/AI/云平台/搜索/本地网页时不得在通用兜底中误判为正在播放
+        let blockedAudiblePages: [(String, String)] = [
+            ("https://github.com/LunvexAI/Torus", "LunvexAI/Torus: Native macOS control center"),
+            ("https://dash.cloudflare.com/overview", "Cloudflare Dashboard"),
+            ("https://al.geekfunlab.com/settings", "Settings | Umami"),
+            ("https://chatgpt.com/c/12345", "ChatGPT"),
+            ("https://www.google.com/search?q=mac", "mac - Google Search"),
+            ("http://localhost:4173/", "Torus Local Preview")
+        ]
+        for (url, title) in blockedAudiblePages {
+            let batch = "0\(sep)0\(sep)\(url)\(sep)\(title)"
+            XCTAssertNil(
+                OmniWebMediaTabParser.parseBrowserTabsBatch(
+                    batch,
+                    browserBundleID: "com.google.Chrome",
+                    browserDisplayName: "Google Chrome",
+                    allowGenericActiveTabFallback: true,
+                    isBrowserAudible: true
+                ),
+                "Generic fallback must ignore daily web page \(url)"
+            )
+        }
+
+        // 4. 出声浏览器访问小众视频站仍正常识别，且不抢占已知非媒体标签页
+        let customVideoBatch = "0\(sep)0\(sep)https://play.customvod.net/watch/8899\(sep)流浪地球3 预告片"
+        let hit = OmniWebMediaTabParser.parseBrowserTabsBatch(
+            customVideoBatch,
+            browserBundleID: "com.google.Chrome",
+            browserDisplayName: "Google Chrome",
+            allowGenericActiveTabFallback: true,
+            isBrowserAudible: true
+        )
+        XCTAssertEqual(hit?.title, "流浪地球3 预告片")
+        XCTAssertEqual(hit?.playerName, "play.customvod.net")
+
+        // 5. Safari 指定了真实发声 WebContent PID，但候选中无匹配 PID 时不得越权返回其他无声页
+        let safariMismatchBatch = """
+        0\(sep)201\(sep)https://www.bilibili.com/video/BV1abc\(sep)未播放标签页_哔哩哔哩_bilibili
+        """
+        XCTAssertNil(OmniWebMediaTabParser.parseBrowserTabsBatch(
+            safariMismatchBatch,
+            browserBundleID: "com.apple.Safari",
+            browserDisplayName: "Safari",
+            audibleWebContentPIDs: [999],
+            allowGenericActiveTabFallback: true,
+            isBrowserAudible: true
+        ))
+
+        // 6. 开发与系统通知音工具应从 AudioProcessAttribution 中排除，避免提示音触发误判
+        let devRunning = [
+            OmniAudioProcessAttribution.RunningAppInfo(bundleID: "com.apple.dt.xcode", localizedName: "Xcode", pid: 410),
+            OmniAudioProcessAttribution.RunningAppInfo(bundleID: "com.apple.Terminal", localizedName: "Terminal", pid: 411),
+            OmniAudioProcessAttribution.RunningAppInfo(bundleID: "com.microsoft.VSCode", localizedName: "Code", pid: 412),
+            OmniAudioProcessAttribution.RunningAppInfo(bundleID: "com.apple.mail", localizedName: "Mail", pid: 413)
+        ]
+        let devAudio = devRunning.map {
+            OmniActiveAudioProcess(pid: $0.pid, bundleID: $0.bundleID, isRunningOutput: true)
+        }
+        let devAttr = OmniAudioProcessAttribution.attribute(
+            processes: devAudio,
+            runningApps: devRunning,
+            parentPIDProvider: { _ in nil }
+        )
+        XCTAssertTrue(devAttr.audibleHosts.isEmpty)
     }
 }

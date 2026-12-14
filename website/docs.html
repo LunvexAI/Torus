@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>使用文档与开发者指南 — Torus（环枢）</title>
+  <meta name="description" content="Official documentation for Torus on macOS: installation, Gatekeeper ad-hoc signing, AppleSMC charge limits, DDC/CI displays, CoreAudio Now Playing, JSON icon plugins, and SwiftPM builds." />
+  <link rel="canonical" href="https://torus.lunvexai.com/docs.html" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <script>
+    (function () {
+      try {
+        var mode = localStorage.getItem("torusThemeMode") || "system";
+        var sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.themeMode = mode;
+        document.documentElement.dataset.theme = mode === "system" ? (sysDark ? "dark" : "light") : mode;
+        var lang = localStorage.getItem("torusLang") || ((navigator.language || "en").toLowerCase().startsWith("zh") ? "zh" : "en");
+        document.documentElement.dataset.lang = lang;
+        document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="https://al.geekfunlab.com/1024kb" data-website-id="3a6f88a2-07c4-4007-8a91-68920863fdac"></script>
+</head>
+<body data-title-zh="使用文档与开发者指南 — Torus（环枢）" data-title-en="Documentation & Developer Guide — Torus">
+  <header class="apple-nav">
+    <div class="nav-wrap">
+      <a href="index.html" class="nav-brand">
+        <img src="assets/favicon.png" alt="" width="20" height="20" />
+        <span>Torus</span>
+      </a>
+
+      <nav class="nav-menu" aria-label="Docs Navigation">
+        <a href="index.html" data-i18n="nav.home">首页</a>
+        <a href="docs.html" class="is-current" data-i18n="nav.docs">文档</a>
+        <a href="changelog.html" data-i18n="nav.changelog">更新日志</a>
+        <a href="privacy.html" data-i18n="nav.privacy">隐私政策</a>
+        <a href="terms.html" data-i18n="nav.terms">服务条款</a>
+        <a href="license.html" data-i18n="nav.license">开源协议</a>
+        <a href="https://github.com/LunvexAI/Torus" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+
+      <div class="nav-controls">
+        <div class="mini-seg" role="group" aria-label="Appearance">
+          <button type="button" class="mini-seg-btn" data-theme-mode="system" data-i18n="theme.system">自动</button>
+          <button type="button" class="mini-seg-btn" data-theme-mode="light" data-i18n="theme.light">浅色</button>
+          <button type="button" class="mini-seg-btn" data-theme-mode="dark" data-i18n="theme.dark">深色</button>
+        </div>
+        <div class="mini-seg" role="group" aria-label="Language">
+          <button type="button" class="mini-seg-btn" data-set-lang="zh">中</button>
+          <button type="button" class="mini-seg-btn" data-set-lang="en">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="docs-band">
+    <div class="docs-container">
+      <div class="docs-top-bar">
+        <a href="index.html" class="legal-back-link">&lsaquo; <span data-i18n="legal.backHome">返回首页</span></a>
+        <div class="docs-search-wrap">
+          <input type="search" id="docs-search-input" class="docs-search-input" data-i18n-placeholder="docs.searchPlaceholder" placeholder="搜索文档（如 DDC、SMC、JSON、Gatekeeper）..." />
+        </div>
+        <div class="legal-badge-row">
+          <span class="legal-pill">macOS 14.0+</span>
+          <span class="legal-pill">Swift 6</span>
+          <span class="legal-pill">Apache-2.0</span>
+        </div>
+      </div>
+
+      <!-- 中文文档 -->
+      <div class="lang-zh">
+        <header class="legal-header">
+          <h1 class="legal-title">Torus 官方使用与架构文档</h1>
+          <p class="legal-subtitle">涵盖安装放行、7 项可选系统权限边界、AppleSMC 限充、DDC/CI 外接屏调光、CoreAudio 正在播放防误报、只读 JSON 插件及源码编译验证。</p>
+        </header>
+
+        <div class="docs-shell">
+          <aside class="docs-sidebar" aria-label="文档目录">
+            <h2 class="docs-toc-title" data-i18n="docs.tocTitle">文档目录</h2>
+            <ul class="docs-toc-list">
+              <li><a href="#zh-doc-install">1. 安装与首次放行</a></li>
+              <li><a href="#zh-doc-permissions">2. 系统权限与零遥测边界</a></li>
+              <li><a href="#zh-doc-hardware">3. 电池限充与 DDC/CI 显示器</a></li>
+              <li><a href="#zh-doc-icons">4. 主图标与 13 类胶囊规则</a></li>
+              <li><a href="#zh-doc-nowplaying">5. 正在播放精准检测机制</a></li>
+              <li><a href="#zh-doc-plugins">6. 本地 JSON 图标插件开发</a></li>
+              <li><a href="#zh-doc-build">7. 源码构建与多语言文档</a></li>
+            </ul>
+          </aside>
+
+          <div class="docs-main">
+            <section id="zh-doc-install" class="legal-card doc-section">
+              <h2>1. 安装与首次放行（Gatekeeper 与本机保权）</h2>
+              <p>Torus 面向非沙盒直接分发，官方社区包 <code>Torus-1.0.1.dmg</code> 采用 Universal 2（Apple Silicon + Intel）纯 Ad-hoc 签名构建。</p>
+              <div class="doc-callout">
+                首次启动若系统提示「无法验证开发者」，这是 macOS Gatekeeper 对所有未购买付费公证开源软件的正常拦截提示。将 <code>Torus.app</code> 拖入「应用程序」后，在终端执行一行放行命令即可：
+              </div>
+              <div class="drawer-code">
+                <pre><code id="doc-zh-cmd-gk">xattr -cr /Applications/Torus.app &amp;&amp; open /Applications/Torus.app</code></pre>
+                <button type="button" class="drawer-copy-btn" data-copy-target="doc-zh-cmd-gk" data-i18n="common.copy">复制</button>
+              </div>
+              <h3>跨版本升级免重授系统权限（可选）</h3>
+              <p>纯 Ad-hoc 构建每次发布 CDHash 都会变化，系统会将定位、蓝牙与辅助功能视为全新应用要求重新勾选。保持官网 DMG 挂载时运行脚本，即可在你的登录钥匙串生成本机专属固定证书重签：</p>
+              <div class="drawer-code">
+                <pre><code id="doc-zh-cmd-sign">bash /Volumes/Torus*/Local-Sign-Torus.command</code></pre>
+                <button type="button" class="drawer-copy-btn" data-copy-target="doc-zh-cmd-sign" data-i18n="common.copy">复制</button>
+              </div>
+            </section>
+
+            <section id="zh-doc-permissions" class="legal-card doc-section">
+              <h2>2. 7 项 macOS 权限按需清单</h2>
+              <p>首次启动 Torus 不强制索取任何权限；只有当你实际开启或点击对应功能时，系统才会按需弹出提示：</p>
+              <table class="legal-table">
+                <thead>
+                  <tr>
+                    <th>权限</th>
+                    <th>启用时机</th>
+                    <th>拒绝权限后的安全降级</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>蓝牙</strong></td>
+                    <td>查看 AirPods 分体电量与外设状态时</td>
+                    <td>仅隐藏蓝牙电量行，其余控制台全功能可用</td>
+                  </tr>
+                  <tr>
+                    <td><strong>定位服务</strong></td>
+                    <td>macOS 14+ 显示当前及周边 Wi-Fi 名称 (SSID)</td>
+                    <td>不读取任何经纬度坐标；拒绝时仅显示网卡号与局域网 IP</td>
+                  </tr>
+                  <tr>
+                    <td><strong>辅助功能</strong></td>
+                    <td>开启剪贴板自动粘贴或顺序 Paste Stack 时</td>
+                    <td>支持继续复制写入剪贴板并手动 <code>⌘V</code>，绝不记录键盘按键</td>
+                  </tr>
+                  <tr>
+                    <td><strong>自动化</strong></td>
+                    <td>在设置开启「读取正在播放曲目」读取运行中播放器</td>
+                    <td>不冷启动应用；仍可通过 HID 媒体键或 CoreAudio 进程识别</td>
+                  </tr>
+                  <tr>
+                    <td><strong>屏幕录制</strong></td>
+                    <td>手动按下「区域截图转贴图 / OCR」快捷键或按钮时</td>
+                    <td>文本/HEX/历史记录与粘贴栈功能完全不受影响</td>
+                  </tr>
+                  <tr>
+                    <td><strong>特权助手</strong></td>
+                    <td>手动点击注册 <code>TorusPowerHelper</code>（电源与限充）</td>
+                    <td>SMAppService 双向 <code>SecCode</code> 验签，空闲 120s 自动退出</td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section id="zh-doc-hardware" class="legal-card doc-section">
+              <h2>3. 电池充电上限与外接显示器 DDC/CI 诚实机制</h2>
+              <ul>
+                <li><strong>AppleSMC 充电上限（50%–95%）</strong>：通过可选 <code>TorusPowerHelper</code> 写入 AppleSMC 键（支持 M1–M5 适配键 <code>CH0B</code> / <code>CH0C</code> / <code>BCLM</code>），写入后立即执行 read-back 回读验证，内置 2%–3% 迟滞防抖并在退出时恢复充电状态。</li>
+                <li><strong>外接显示器 DDC/CI 与软件 Gamma</strong>：针对 Apple Silicon 使用原生 <code>IOAVService</code> I2C 通道调节亮度（<code>VCP 0x10</code>）与音量（<code>VCP 0x62</code>），遵循「绝不返回假成功」原则。遇到扩展坞或固件屏蔽 DDC/CI 时，界面会诚实提示并支持一键切换至 ColorSync 软件 Gamma 护眼降暗。</li>
+                <li><strong>防休眠熔断保护</strong>：电量跌破你设定的安全阈值（默认 20%）时自动释放 <code>IOPMAssertion</code>，防止笔记本在合盖或无外接供电时耗尽电量。</li>
+              </ul>
+            </section>
+
+            <section id="zh-doc-icons" class="legal-card doc-section">
+              <h2>4. 三套对称主图标、外环语义与 13 类紧致胶囊</h2>
+              <p>Torus 全部菜单栏图标均基于统一的 <code>120×120</code> 矢量坐标系双图层绘制（底层原生 <code>isTemplate = true</code> 自动随深浅壁纸反色，顶层彩色叠加按需合成），并与 Dock 4 种底色实时同步：</p>
+              <ul>
+                <li><strong>3 套对称主图标</strong>：<strong>双豁口方环 (1:1)</strong>（默认）、<strong>双弧环枢</strong>、<strong>经典三合一微环</strong>；</li>
+                <li><strong>外环色彩语义优先级</strong>：防休眠保活（琥珀橙） &gt; 低电量警告（红） &gt; 低电量模式（黄） &gt; 充电中（绿） &gt; 插电稳态（青蓝）。</li>
+                <li><strong>13 类可选微胶囊</strong>：支持拖拽全序排列及「极紧 1pt / 紧凑 2pt / 舒展 5pt」间距，刘海屏机型开启自动折叠后将从尾部依次收起，并始终保留最核心的菜单栏主图标。</li>
+              </ul>
+            </section>
+
+            <section id="zh-doc-nowplaying" class="legal-card doc-section">
+              <h2>5. 正在播放：CoreAudio 归属与网页防误报原理</h2>
+              <p>为避免将用户日常浏览普通网页误识别为“正在播放媒体”，Torus 严格遵守以下 4 道检测门槛：</p>
+              <ol>
+                <li><strong>原生播放协议优先</strong>：正在运行的 Apple Music 与 Spotify 优先通过官方播放状态接口获取精确曲目、歌手、专辑封面与进度条；</li>
+                <li><strong>macOS 14.2+ CoreAudio 真实发声门槛</strong>：先枚举 CoreAudio <code>isRunningOutput</code> 音频流并回溯子进程链归属宿主应用，浏览器处于静默浏览状态时绝不扫描普通标签页；</li>
+                <li><strong>Safari WebContent PID 精准隔离</strong>：检测到具体发声 WebContent PID 时仅匹配对应发声标签页，未命中时直接返回空，绝不越权抓取相邻标签页；</li>
+                <li><strong>350ms 持续发声复核 + 日常非媒体站点过滤</strong>：过滤系统提示音（Xcode、Terminal、VSCode、Mail 等）与非媒体网页（GitHub、Cloudflare、知乎问答、ChatGPT、Google 搜索、统计后台等），确保只呈现真正持续播放的视频、音频与播客。</li>
+              </ol>
+            </section>
+
+            <section id="zh-doc-plugins" class="legal-card doc-section">
+              <h2>6. 本地只读 JSON 图标插件开发规范</h2>
+              <p>在「设置 → 菜单栏与图标 → 胶囊 → 本地 JSON 图标插件」启用后，将不超过 <code>64 KB</code> 的 <code>.json</code> 文件写入目录 <code>~/Library/Application Support/Torus/IconPlugins/</code>，菜单栏胶囊即可实时渲染你的自定义状态。Torus 会自动屏蔽符号链接与路径穿越，绝不派生任何外部脚本进程。</p>
+              <div class="drawer-code">
+                <pre><code id="doc-zh-json-schema">{
+  "title": "GIT",
+  "value": "main",
+  "subtitle": "clean · 2 ahead",
+  "sfSymbol": "git-branch",
+  "accentHex": "#0A84FF"
+}</code></pre>
+                <button type="button" class="drawer-copy-btn" data-copy-target="doc-zh-json-schema" data-i18n="common.copy">复制</button>
+              </div>
+              <p>字段说明：<code>title</code>（胶囊上行短标签）、<code>value</code>（胶囊下行核心值）、<code>subtitle</code>（悬浮详情副标题）、<code>sfSymbol</code>（可选图标名）、<code>accentHex</code>（6 位 HEX 底部色条与高亮）。</p>
+            </section>
+
+            <section id="zh-doc-build" class="legal-card doc-section">
+              <h2>7. 源码构建、本地验证与完整 Markdown 文档树</h2>
+              <p>Torus 采用严格的四模块单向依赖结构（<code>Torus -&gt; TorusCore -&gt; TorusHardwareBridge</code>，共用 <code>TorusPowerHelperProtocol</code>），禁止任何反向引用。需 macOS 14.0+ 与 Xcode 16+（Swift 6）：</p>
+              <div class="drawer-code">
+                <pre><code id="doc-zh-cmd-build">git clone https://github.com/LunvexAI/Torus.git
+cd Torus
+bash scripts/verify-local.sh
+swift build --disable-sandbox</code></pre>
+                <button type="button" class="drawer-copy-btn" data-copy-target="doc-zh-cmd-build" data-i18n="common.copy">复制</button>
+              </div>
+              <ul>
+                <li><a href="https://github.com/LunvexAI/Torus/blob/main/docs/zh-Hans/ARCHITECTURE.md" target="_blank" rel="noopener">架构与模块边界说明 (docs/zh-Hans/ARCHITECTURE.md)</a></li>
+                <li><a href="https://github.com/LunvexAI/Torus/blob/main/docs/zh-Hans/INSTALL_GUIDE.md" target="_blank" rel="noopener">完整安装与排障指南 (docs/zh-Hans/INSTALL_GUIDE.md)</a></li>
+                <li><a href="https://github.com/LunvexAI/Torus/blob/main/docs/zh-Hans/DATA_DRIVEN_ICON_SPEC.md" target="_blank" rel="noopener">120×120 数据驱动图标规范 (docs/zh-Hans/DATA_DRIVEN_ICON_SPEC.md)</a></li>
+                <li><a href="https://github.com/LunvexAI/Torus/blob/main/docs/zh-Hans/AGENTS.md" target="_blank" rel="noopener">工程红线与测试规范 (docs/zh-Hans/AGENTS.md)</a></li>
+              </ul>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- English Documentation -->
+      <div class="lang-en" hidden>
+        <header class="legal-header">
+          <h1 class="legal-title">Torus Documentation &amp; Guides</h1>
+          <p class="legal-subtitle">Everything you need to install, configure, verify, extend, and build Torus from source on macOS 14 Sonoma and later.</p>
+        </header>
+
+        <div class="docs-shell">
+          <aside class="docs-sidebar" aria-label="Documentation Contents">
+            <h2 class="docs-toc-title" data-i18n="docs.tocTitle">Contents</h2>
+            <ul class="docs-toc-list">
+              <li><a href="#en-doc-install">1. Install &amp; Gatekeeper</a></li>
+              <li><a href="#en-doc-permissions">2. macOS Permissions</a></li>
+              <li><a href="#en-doc-hardware">3. SMC Limits &amp; DDC/CI</a></li>
+              <li><a href="#en-doc-icons">4. Primary Icons &amp; Capsules</a></li>
+              <li><a href="#en-doc-nowplaying">5. Accurate Now Playing</a></li>
+              <li><a href="#en-doc-plugins">6. Local JSON Plugins</a></li>
+              <li><a href="#en-doc-build">7. Build &amp; Source Docs</a></li>
+            </ul>
+          </aside>
+
+          <div class="docs-main">
+            <section id="en-doc-install" class="legal-card doc-section">
+              <h2>1. Installation &amp; Gatekeeper First-Launch Guide</h2>
+              <p>Because Torus accesses direct hardware interfaces (<code>IOAVService</code>, <code>AppleSMC</code>, CoreWLAN), it ships as a non-sandboxed Universal 2 application (<code>arm64</code> + <code>x86_64</code>). The community release <code>Torus-1.0.1.dmg</code> uses transparent ad-hoc signing.</p>
+              <div class="doc-callout">
+                After dragging <code>Torus.app</code> to <code>/Applications</code>, if macOS displays an unverified developer prompt, clear the quarantine attribute once in Terminal or click <strong>Open Anyway</strong> in System Settings:
+              </div>
+              <div class="drawer-code">
+                <pre><code id="doc-en-cmd-gk">xattr -cr /Applications/Torus.app &amp;&amp; open /Applications/Torus.app</code></pre>
+                <button type="button" class="drawer-copy-btn" data-copy-target="doc-en-cmd-gk" data-i18n="common.copy">Copy</button>
+              </div>
+              <h3>Preserve TCC Permissions Across Upgrades (Optional)</h3>
+              <p>Ad-hoc builds generate a fresh CDHash per build. Keep the official DMG mounted and run this helper once to bind a reusable local code-signing identity inside your Login Keychain so overwrite upgrades keep Location, Bluetooth, and Accessibility grants:</p>
+              <div class="drawer-code">
+                <pre><code id="doc-en-cmd-sign">bash /Volumes/Torus*/Local-Sign-Torus.command</code></pre>
+                <button type="button" class="drawer-copy-btn" data-copy-target="doc-en-cmd-sign" data-i18n="common.copy">Copy</button>
+              </div>
+            </section>
+
+            <section id="en-doc-permissions" class="legal-card doc-section">
+              <h2>2. Optional macOS Permissions &amp; Fallbacks</h2>
+              <p>Torus never forces permissions on startup. Every macOS TCC permission is strictly opt-in and degrades gracefully when declined:</p>
+              <table class="legal-table">
+                <thead>
+                  <tr>
+                    <th>Permission</th>
+                    <th>Trigger</th>
+                    <th>Graceful Fallback if Declined</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Bluetooth</strong></td>
+                    <td>Reading peripheral &amp; AirPods L/R/Case battery levels</td>
+                    <td>Peripheral battery section stays hidden; rest of cockpit remains usable</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Location Services</strong></td>
+                    <td>Required by macOS 14+ to display active Wi-Fi SSID names</td>
+                    <td>GPS coordinates are never read; Network card falls back to interface name &amp; LAN IP</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Accessibility</strong></td>
+                    <td>Auto-Paste &amp; Paste Stack <code>⌘V</code> dispatch</td>
+                    <td>History search &amp; manual copy continue normally; zero keylogging</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Automation</strong></td>
+                    <td>Syncing running Music / Spotify / browser media metadata</td>
+                    <td>Never cold-launches closed apps; HID media keys continue working</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Screen Recording</strong></td>
+                    <td>Invoked strictly on demand for Region Capture to Pin / OCR</td>
+                    <td>All non-capture clipboard workflows continue unaffected</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Power Helper</strong></td>
+                    <td>Optional <code>SMAppService</code> XPC v4 daemon registration</td>
+                    <td>Enforces bidirectional <code>SecCode</code> checks &amp; exits after 120s idle</td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section id="en-doc-hardware" class="legal-card doc-section">
+              <h2>3. AppleSMC Charge Limits &amp; External Display DDC/CI</h2>
+              <ul>
+                <li><strong>50%–95% Charge Limit (`TorusPowerHelper`)</strong>: Uses an optional privileged daemon over XPC v4 to write SMC keys (supporting Intel &amp; Apple Silicon M1–M5 variants) with 2%–3% hysteresis and immediate read-back verification. Normal charging is restored cleanly on toggle-off or app quit.</li>
+                <li><strong>DDC/CI &amp; Software Gamma Fallback</strong>: Targets external monitors via native <code>IOAVService</code> I2C (`VCP 0x10`/`0x62`). Torus never fakes success: if a cable, dock, or HDMI port blocks I2C read-back, it notifies cleanly and transitions to ColorSync Software Gamma dimming.</li>
+                <li><strong>Keep Awake Failsafe</strong>: Automatically releases <code>IOPMAssertion</code> sleep locks whenever battery drops below your configured safety threshold (default 20%).</li>
+              </ul>
+            </section>
+
+            <section id="en-doc-icons" class="legal-card doc-section">
+              <h2>4. Three Symmetric Icons &amp; 13 Compact Capsules</h2>
+              <p>All menu bar items share a unified <code>120×120</code> flipped vector canvas using a dual-layer compositor (`isTemplate` base + optional chromatic overlay) synced across the menu bar, Dock, and Icon Guide:</p>
+              <ul>
+                <li><strong>Three Symmetric Styles</strong>: <strong>Open Squircle (1:1, default)</strong>, <strong>Split Torus</strong>, and <strong>Classic 3-in-1 Ring</strong>.</li>
+                <li><strong>Ring Color Priority</strong>: Keep Awake (Amber) &gt; Low Battery (Red) &gt; Low Power Mode (Yellow) &gt; Charging (Green) &gt; Plugged Idle (Cyan).</li>
+                <li><strong>Compact Multi-Capsule Strip</strong>: Reorderable 14-slot strip with ultra-tight spacing (`1 / 2 / 5 pt`) and Notch Overflow Guard collapsing trailing pills first while keeping the primary hub visible.</li>
+              </ul>
+            </section>
+
+            <section id="en-doc-nowplaying" class="legal-card doc-section">
+              <h2>5. CoreAudio-Backed Now Playing &amp; False-Positive Guard</h2>
+              <p>To prevent ordinary web browsing tabs from falsely appearing as active media playback, <code>OmniNowPlayingProvider</code> enforces four guards:</p>
+              <ol>
+                <li><strong>Dedicated Players First</strong>: Running Apple Music and Spotify report authoritative playback state (`playing` vs `paused`), artwork, and progress.</li>
+                <li><strong>macOS 14.2+ CoreAudio Output Requirement</strong>: Enumerates active HAL <code>isRunningOutput</code> streams and traces child PIDs back to host apps; silent browser sessions never trigger web tab scraping.</li>
+                <li><strong>Safari WebContent PID Isolation</strong>: When Safari WebContent PIDs report audio, only tabs matching that exact PID are considered — mismatching tabs return <code>nil</code>.</li>
+                <li><strong>350ms Sustained Check &amp; Non-Media Filtering</strong>: Transient notification chimes (Xcode, Terminal, VSCode, Mail) and everyday non-media sites (GitHub, Cloudflare, ChatGPT, Google Search, Zhihu Q&amp;A, Umami dashboards) are strictly ignored.</li>
+              </ol>
+            </section>
+
+            <section id="en-doc-plugins" class="legal-card doc-section">
+              <h2>6. Local Read-Only JSON Icon Plugins</h2>
+              <p>Place any JSON file under <code>~/Library/Application Support/Torus/IconPlugins/</code> (capped at <code>64 KB</code> per file). Torus validates paths read-only, blocks symlinks and path traversal, and spawns zero subprocesses.</p>
+              <div class="drawer-code">
+                <pre><code id="doc-en-json-schema">{
+  "title": "GIT",
+  "value": "main",
+  "subtitle": "clean · 2 ahead",
+  "sfSymbol": "git-branch",
+  "accentHex": "#0A84FF"
+}</code></pre>
+                <button type="button" class="drawer-copy-btn" data-copy-target="doc-en-json-schema" data-i18n="common.copy">Copy</button>
+              </div>
+            </section>
+
+            <section id="en-doc-build" class="legal-card doc-section">
+              <h2>7. Building from Source &amp; Architecture References</h2>
+              <p>Dependencies remain strictly unidirectional (`Torus -> TorusCore -> TorusHardwareBridge` with shared `TorusPowerHelperProtocol`). Requires macOS 14.0+ and Xcode 16+ (Swift 6):</p>
+              <div class="drawer-code">
+                <pre><code id="doc-en-cmd-build">git clone https://github.com/LunvexAI/Torus.git
+cd Torus
+bash scripts/verify-local.sh
+swift build --disable-sandbox</code></pre>
+                <button type="button" class="drawer-copy-btn" data-copy-target="doc-en-cmd-build" data-i18n="common.copy">Copy</button>
+              </div>
+              <ul>
+                <li><a href="https://github.com/LunvexAI/Torus/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">System Architecture (docs/ARCHITECTURE.md)</a></li>
+                <li><a href="https://github.com/LunvexAI/Torus/blob/main/docs/INSTALL_GUIDE.md" target="_blank" rel="noopener">Full Install &amp; Gatekeeper Guide (docs/INSTALL_GUIDE.md)</a></li>
+                <li><a href="https://github.com/LunvexAI/Torus/blob/main/docs/DATA_DRIVEN_ICON_SPEC.md" target="_blank" rel="noopener">Data-Driven Icon Spec (docs/DATA_DRIVEN_ICON_SPEC.md)</a></li>
+                <li><a href="https://github.com/LunvexAI/Torus/blob/main/AGENTS.md" target="_blank" rel="noopener">Engineering Guardrails (AGENTS.md)</a></li>
+              </ul>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <div id="docs-empty-tip" class="docs-empty-tip" data-i18n="docs.empty" hidden>未找到匹配的文档章节，请尝试其他关键词。</div>
+    </div>
+  </main>
+
+  <footer class="apple-footer">
+    <div class="apple-container footer-wrap">
+      <div class="footer-top">
+        <span data-i18n="footer.note">Torus 完全在本地 Mac 运行，不收集任何使用统计、硬件序列号或剪贴板内容。</span>
+      </div>
+      <div class="footer-bottom">
+        <span>Copyright &copy; 2026 LunvexAI / Torus contributors.</span>
+        <div class="footer-links">
+          <a href="https://github.com/LunvexAI/Torus" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/LunvexAI/Torus/releases" target="_blank" rel="noopener">Releases</a>
+          <a href="docs.html" data-i18n="footer.docs">文档</a>
+          <a href="changelog.html" data-i18n="footer.changelog">更新日志</a>
+          <a id="footer-guide-link" href="https://github.com/LunvexAI/Torus/blob/main/docs/zh-Hans/INSTALL_GUIDE.md" target="_blank" rel="noopener" data-i18n="footer.guide">安装指南</a>
+          <a href="privacy.html" data-i18n="footer.privacy">隐私政策</a>
+          <a href="terms.html" data-i18n="footer.terms">服务条款</a>
+          <a href="license.html" data-i18n="footer.license">开源协议 (Apache 2.0)</a>
+        </div>
+        <span>torus.lunvexai.com</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="legal.js" defer></script>
+</body>
+</html>

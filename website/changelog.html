@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>版本更新日志 — Torus（环枢）</title>
+  <meta name="description" content="Release history and engineering changelog for Torus — native macOS menu bar status and hardware control center." />
+  <link rel="canonical" href="https://torus.lunvexai.com/changelog.html" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <script>
+    (function () {
+      try {
+        var mode = localStorage.getItem("torusThemeMode") || "system";
+        var sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.themeMode = mode;
+        document.documentElement.dataset.theme = mode === "system" ? (sysDark ? "dark" : "light") : mode;
+        var lang = localStorage.getItem("torusLang") || ((navigator.language || "en").toLowerCase().startsWith("zh") ? "zh" : "en");
+        document.documentElement.dataset.lang = lang;
+        document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="https://al.geekfunlab.com/1024kb" data-website-id="3a6f88a2-07c4-4007-8a91-68920863fdac"></script>
+</head>
+<body data-title-zh="版本更新日志 — Torus（环枢）" data-title-en="Changelog & Releases — Torus">
+  <header class="apple-nav">
+    <div class="nav-wrap">
+      <a href="index.html" class="nav-brand">
+        <img src="assets/favicon.png" alt="" width="20" height="20" />
+        <span>Torus</span>
+      </a>
+
+      <nav class="nav-menu" aria-label="Changelog Navigation">
+        <a href="index.html" data-i18n="nav.home">首页</a>
+        <a href="docs.html" data-i18n="nav.docs">文档</a>
+        <a href="changelog.html" class="is-current" data-i18n="nav.changelog">更新日志</a>
+        <a href="privacy.html" data-i18n="nav.privacy">隐私政策</a>
+        <a href="terms.html" data-i18n="nav.terms">服务条款</a>
+        <a href="license.html" data-i18n="nav.license">开源协议</a>
+        <a href="https://github.com/LunvexAI/Torus" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+
+      <div class="nav-controls">
+        <div class="mini-seg" role="group" aria-label="Appearance">
+          <button type="button" class="mini-seg-btn" data-theme-mode="system" data-i18n="theme.system">自动</button>
+          <button type="button" class="mini-seg-btn" data-theme-mode="light" data-i18n="theme.light">浅色</button>
+          <button type="button" class="mini-seg-btn" data-theme-mode="dark" data-i18n="theme.dark">深色</button>
+        </div>
+        <div class="mini-seg" role="group" aria-label="Language">
+          <button type="button" class="mini-seg-btn" data-set-lang="zh">中</button>
+          <button type="button" class="mini-seg-btn" data-set-lang="en">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="cl-band">
+    <div class="cl-container">
+      <div class="legal-back-row">
+        <a href="index.html" class="legal-back-link">&lsaquo; <span data-i18n="legal.backHome">返回首页</span></a>
+        <div class="legal-badge-row">
+          <span class="legal-pill" id="cl-live-release-status">v1.0.1</span>
+          <a href="https://github.com/LunvexAI/Torus/blob/main/CHANGELOG.md" target="_blank" rel="noopener" class="legal-pill">CHANGELOG.md</a>
+        </div>
+      </div>
+
+      <div class="cl-toolbar">
+        <div class="mod-filter-bar" id="cl-filter-bar" role="group" aria-label="Changelog Categories">
+          <button type="button" class="mod-filter-pill active" data-cl-cat="all" data-i18n="cl.filterAll">全部更新</button>
+          <button type="button" class="mod-filter-pill" data-cl-cat="ui" data-i18n="cl.filterUi">视觉与交互</button>
+          <button type="button" class="mod-filter-pill" data-cl-cat="hw" data-i18n="cl.filterHw">硬件与性能</button>
+          <button type="button" class="mod-filter-pill" data-cl-cat="workflow" data-i18n="cl.filterWorkflow">效率与生态</button>
+          <button type="button" class="mod-filter-pill" data-cl-cat="fix" data-i18n="cl.filterFix">修复与优化</button>
+        </div>
+      </div>
+
+      <!-- 中文更新日志 -->
+      <div class="lang-zh">
+        <header class="legal-header">
+          <h1 class="legal-title">版本发布与更新日志</h1>
+          <p class="legal-subtitle">记录 Torus（环枢）每一项界面迭代、底层硬件能力演进与稳定性修复；英文及完整发布说明同步归档于仓库 CHANGELOG.md。</p>
+        </header>
+
+        <div class="cl-timeline">
+          <article class="cl-release-card">
+            <div class="cl-release-head">
+              <div class="cl-ver-left">
+                <span class="cl-ver-pill">v1.0.1 (Build 101)</span>
+                <span class="cl-date">2026-12-15 · 最新正式版</span>
+              </div>
+              <div class="legal-badge-row">
+                <a id="cl-latest-dmg-link" href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn">下载 Torus-1.0.1.dmg</a>
+              </div>
+            </div>
+
+            <div class="cl-group">
+              <h3>「正在播放」精确检测与多胶囊瘦身</h3>
+              <ul class="cl-list">
+                <li data-cl-tags="fix">
+                  <span class="cl-tag fix">修复</span>
+                  <span><strong>「正在播放」网页防误报全面加固</strong>：在 macOS 14.2+ 强制以 CoreAudio HAL 真实音频输出为浏览器检测前提，隔离 Safari WebContent PID，新增 350ms 持续发声复核并屏蔽系统及开发工具提示音，同时精准拦截知乎问答/X 首页与 GitHub/Cloudflare/ChatGPT/Umami 等日常非媒体页面。</span>
+                </li>
+                <li data-cl-tags="ui,fix">
+                  <span class="cl-tag ui">视觉</span>
+                  <span><strong>菜单栏多胶囊宽度与间距极致瘦身</strong>：将多胶囊间隙预设压缩至极紧 <code>1.0 pt</code> / 紧凑 <code>2.0 pt</code> / 舒展 <code>5.0 pt</code>；CPU/GPU/RAM/温度/FPS/磁盘/功耗收窄至 <code>29 pt</code>、网速使用紧凑无 <code>/s</code> 读数收窄至 <code>38 pt</code>、正在播放收窄至 <code>61 pt</code>、JSON 插件收窄至 <code>34 pt</code>、剪贴板图标保持正方形比例同时收窄至 <code>21 pt</code>。</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="sha-pill" style="margin:16px 0 0;">
+              <span>SHA-256:</span>
+              <code id="cl-sha-v101">eea5c6857c9a3a5188cb78a1f3ed5b37af882b904b8d3e2193c12b34fe2258ad</code>
+              <button type="button" class="sha-copy" data-copy-target="cl-sha-v101" data-i18n="common.copy">复制</button>
+            </div>
+          </article>
+
+          <article class="cl-release-card">
+            <div class="cl-release-head">
+              <div class="cl-ver-left">
+                <span class="cl-ver-pill upcoming">v1.0.0 (Build 100)</span>
+                <span class="cl-date">2026-12-13 · 首个开源正式版</span>
+              </div>
+              <div class="legal-badge-row">
+                <a href="https://github.com/LunvexAI/Torus/releases/tag/v1.0.0" target="_blank" rel="noopener" class="apple-chevron-link">Torus-1.0.0.dmg &rsaquo;</a>
+              </div>
+            </div>
+
+            <div class="cl-group">
+              <h3>品牌视觉与 Liquid Glass 驾驶舱</h3>
+              <ul class="cl-list">
+                <li data-cl-tags="ui">
+                  <span class="cl-tag ui">视觉</span>
+                  <span><strong>极坐标雷达蓝底 AppIcon 与 3 套四向对称主图标</strong>：以「双豁口方环 (1:1)」为默认，保留「双弧环枢」与「经典三合一微环」，首次启动默认主题色统一为「航电冷蓝」。</span>
+                </li>
+                <li data-cl-tags="ui">
+                  <span class="cl-tag ui">视觉</span>
+                  <span><strong>4 分组 8 频道重构设置中心</strong>：提供侧边栏 <code>⌘F</code> 全局搜索、8 套全应用氛围主题、5 套强调色、连续通透度滑块与零常驻 GPU 开销的瞬态滑动玻璃透镜控件。</span>
+                </li>
+                <li data-cl-tags="ui">
+                  <span class="cl-tag ui">视觉</span>
+                  <span><strong>14 槽位自由拖拽与防误触</strong>：支持菜单栏主图标与 13 类可选胶囊纯手势拖动排序、刘海屏自动防溢出收起，以及 500ms 悬停防误触延迟。</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="cl-group">
+              <h3>11 大系统感知与硬件控制模块</h3>
+              <ul class="cl-list">
+                <li data-cl-tags="hw">
+                  <span class="cl-tag hw">硬件</span>
+                  <span><strong>电池、AppleSMC 与特权助手 XPC v4</strong>：直读适配器/系统/电池实时瓦数及 1 分钟应用能耗排行；可选 <code>TorusPowerHelper</code> 实现高低功率模式、合盖防休眠与 50%–95% 充电上限回读校验。</span>
+                </li>
+                <li data-cl-tags="hw">
+                  <span class="cl-tag hw">硬件</span>
+                  <span><strong>外接屏 DDC/CI 与软件 Gamma 回退</strong>：针对 M 芯片原生 <code>IOAVService</code> I2C 调光并严格回读验证，不支持或被扩展坞拦截时平滑切换 ColorSync 软件 Gamma 降暗。</span>
+                </li>
+                <li data-cl-tags="hw">
+                  <span class="cl-tag hw">硬件</span>
+                  <span><strong>64 位无溢出测速与全传感器遥测</strong>：涵盖 Wi-Fi 三区切换、VPN/TUN/代理检测、CPU/GPU/内存细分、核心温度与风扇转速、LaunchAgents 启动项签名审计及熄屏零轮询功耗控制。</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="cl-group">
+              <h3>效率工作台、端侧智能与合规分发</h3>
+              <ul class="cl-list">
+                <li data-cl-tags="workflow">
+                  <span class="cl-tag workflow">生态</span>
+                  <span><strong>SQLite WAL 剪贴板、屏幕贴图与 Vision OCR</strong>：持久化 1–999 条多格式历史与独立 Snippets，支持顺序 Paste Stack、区域截图转置顶贴图与离线文本识别。</span>
+                </li>
+                <li data-cl-tags="workflow">
+                  <span class="cl-tag workflow">生态</span>
+                  <span><strong>端侧智能与 5 套只读 JSON 插件模板</strong>：在满足资格的 macOS 26+ 设备通过原生 <code>FoundationModels</code> 于本地解析 <code>⌘K</code> 指令，集成 <code>AppIntents</code> 快捷指令及 5 套内置只读 JSON 扩展模板。</span>
+                </li>
+                <li data-cl-tags="workflow,ui">
+                  <span class="cl-tag workflow">生态</span>
+                  <span><strong>Apache 2.0 开源许可、5 国语言与合法合规页面</strong>：完整包含英文、简体中文、繁體中文、日本語、한국어，内置隐私政策、服务条款与开源协议阅读器及 <code>Local-Sign-Torus.command</code> 本机签名保权助手。</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="sha-pill" style="margin:16px 0 0;">
+              <span>SHA-256:</span>
+              <code id="cl-sha-v100">23a20b0d6571a872c30b59bca4f060fceb92f8dabc972d456c6938114b8cdd33</code>
+              <button type="button" class="sha-copy" data-copy-target="cl-sha-v100" data-i18n="common.copy">复制</button>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- English Changelog -->
+      <div class="lang-en" hidden>
+        <header class="legal-header">
+          <h1 class="legal-title">Changelog &amp; Release Notes</h1>
+          <p class="legal-subtitle">Track every release, hardware control milestone, UI refinement, and bug fix for Torus. Full archival notes live in CHANGELOG.md.</p>
+        </header>
+
+        <div class="cl-timeline">
+          <article class="cl-release-card">
+            <div class="cl-release-head">
+              <div class="cl-ver-left">
+                <span class="cl-ver-pill">v1.0.1 (Build 101)</span>
+                <span class="cl-date">2026-12-15 · Latest Release</span>
+              </div>
+              <div class="legal-badge-row">
+                <a href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn">Download Torus-1.0.1.dmg</a>
+              </div>
+            </div>
+
+            <div class="cl-group">
+              <h3>Accurate Now Playing &amp; Compact Bar Layout</h3>
+              <ul class="cl-list">
+                <li data-cl-tags="fix">
+                  <span class="cl-tag fix">Fix</span>
+                  <span><strong>CoreAudio-Backed Now Playing False-Positive Guard</strong>: Enforces active CoreAudio HAL audio output checks on macOS 14.2+, isolates Safari <code>WebContent</code> PIDs, adds a 350ms sustained-output check while filtering developer/notification chimes, and blocks daily non-media pages (GitHub, Cloudflare, ChatGPT, Zhihu Q&amp;A, Umami, <code>localhost</code>).</span>
+                </li>
+                <li data-cl-tags="ui,fix">
+                  <span class="cl-tag ui">UI</span>
+                  <span><strong>Ultra-Compact Menu Bar Multi-Capsule Layout</strong>: Reduces capsule gap presets to <code>1.0 / 2.0 / 5.0 pt</code>, narrows metric pills to <code>29 pt</code>, trims network pills to unit-compact <code>38 pt</code> (<code>↑1K / ↓68K</code>), tightens Now Playing to <code>61 pt</code>, JSON plugins to <code>34 pt</code>, and keeps Clipboard compact at <code>21 pt</code>.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="sha-pill" style="margin:16px 0 0;">
+              <span>SHA-256:</span>
+              <code id="cl-sha-v101-en">eea5c6857c9a3a5188cb78a1f3ed5b37af882b904b8d3e2193c12b34fe2258ad</code>
+              <button type="button" class="sha-copy" data-copy-target="cl-sha-v101-en" data-i18n="common.copy">Copy</button>
+            </div>
+          </article>
+
+          <article class="cl-release-card">
+            <div class="cl-release-head">
+              <div class="cl-ver-left">
+                <span class="cl-ver-pill upcoming">v1.0.0 (Build 100)</span>
+                <span class="cl-date">2026-12-13 · Initial Open-Source Release</span>
+              </div>
+              <div class="legal-badge-row">
+                <a href="https://github.com/LunvexAI/Torus/releases/tag/v1.0.0" target="_blank" rel="noopener" class="apple-chevron-link">Torus-1.0.0.dmg &rsaquo;</a>
+              </div>
+            </div>
+
+            <div class="cl-group">
+              <h3>Visual Identity &amp; Liquid Glass Cockpit</h3>
+              <ul class="cl-list">
+                <li data-cl-tags="ui">
+                  <span class="cl-tag ui">UI</span>
+                  <span><strong>Polar-Grid Blue AppIcon &amp; 3 Symmetric Primary Icons</strong>: Ships Open Squircle (1:1) as default alongside Split Torus and Classic 3-in-1 Ring, paired with the Avionics Cobalt default theme.</span>
+                </li>
+                <li data-cl-tags="ui">
+                  <span class="cl-tag ui">UI</span>
+                  <span><strong>4-Group / 8-Channel Settings Center</strong>: Features <code>⌘F</code> global settings search, 8 app-wide visual themes, 5 accent palettes, continuous 0%–100% Liquid Glass transparency, and drag-reorderable 14-slot menu bar layout.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="cl-group">
+              <h3>11 Hardware Modules &amp; Telemetry Engine</h3>
+              <ul class="cl-list">
+                <li data-cl-tags="hw">
+                  <span class="cl-tag hw">Hardware</span>
+                  <span><strong>AppleSMC Power Flow &amp; Privileged Helper v4</strong>: Real-time wattage flow, per-app energy leaderboard, and optional <code>SMAppService</code> XPC v4 daemon supporting 50%–95% hardware charge limits with read-back verification.</span>
+                </li>
+                <li data-cl-tags="hw">
+                  <span class="cl-tag hw">Hardware</span>
+                  <span><strong>DDC/CI External Displays &amp; 64-Bit Network</strong>: Native <code>IOAVService</code> control with ColorSync Software Gamma fallback, wrap-free 64-bit <code>sysctl</code> speed engine, Wi-Fi 3-zone switcher, VPN/proxy detection, sensors, and startup signature auditing.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="cl-group">
+              <h3>Workflows, On-Device Intelligence &amp; Licensing</h3>
+              <ul class="cl-list">
+                <li data-cl-tags="workflow">
+                  <span class="cl-tag workflow">Workflow</span>
+                  <span><strong>SQLite WAL Clipboard Workbench &amp; Vision OCR</strong>: Persists 1–999 multi-UTI items with sequential Paste Stack, zoomable floating Screen Pins, offline Vision OCR, and password-manager exclusion.</span>
+                </li>
+                <li data-cl-tags="workflow">
+                  <span class="cl-tag workflow">Ecosystem</span>
+                  <span><strong>On-Device AI, JSON Plugins &amp; Apache-2.0</strong>: Native <code>FoundationModels</code> <code>⌘K</code> parsing on eligible macOS 26+ Macs, 5 built-in read-only JSON plugin templates, 5-language packs, and <code>Local-Sign-Torus.command</code>.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="sha-pill" style="margin:16px 0 0;">
+              <span>SHA-256:</span>
+              <code id="cl-sha-v100-en">23a20b0d6571a872c30b59bca4f060fceb92f8dabc972d456c6938114b8cdd33</code>
+              <button type="button" class="sha-copy" data-copy-target="cl-sha-v100-en" data-i18n="common.copy">Copy</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="apple-footer">
+    <div class="apple-container footer-wrap">
+      <div class="footer-top">
+        <span data-i18n="footer.note">Torus 完全在本地 Mac 运行，不收集任何使用统计、硬件序列号或剪贴板内容。</span>
+      </div>
+      <div class="footer-bottom">
+        <span>Copyright &copy; 2026 LunvexAI / Torus contributors.</span>
+        <div class="footer-links">
+          <a href="https://github.com/LunvexAI/Torus" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/LunvexAI/Torus/releases" target="_blank" rel="noopener">Releases</a>
+          <a href="docs.html" data-i18n="footer.docs">文档</a>
+          <a href="changelog.html" data-i18n="footer.changelog">更新日志</a>
+          <a id="footer-guide-link" href="https://github.com/LunvexAI/Torus/blob/main/docs/zh-Hans/INSTALL_GUIDE.md" target="_blank" rel="noopener" data-i18n="footer.guide">安装指南</a>
+          <a href="privacy.html" data-i18n="footer.privacy">隐私政策</a>
+          <a href="terms.html" data-i18n="footer.terms">服务条款</a>
+          <a href="license.html" data-i18n="footer.license">开源协议 (Apache 2.0)</a>
+        </div>
+        <span>torus.lunvexai.com</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="legal.js" defer></script>
+</body>
+</html>

@@ -1315,9 +1315,9 @@ final class RenderingAndDockTests: XCTestCase {
     }
 
     func testStatusBarStripLayoutTightSpacingAndHitTesting() {
-        XCTAssertEqual(OmniCapsuleSpacingPreset.ultraCompact.gapPt, 2.0)
-        XCTAssertEqual(OmniCapsuleSpacingPreset.compact.gapPt, 4.0)
-        XCTAssertEqual(OmniCapsuleSpacingPreset.comfortable.gapPt, 8.0)
+        XCTAssertEqual(OmniCapsuleSpacingPreset.ultraCompact.gapPt, 1.0)
+        XCTAssertEqual(OmniCapsuleSpacingPreset.compact.gapPt, 2.0)
+        XCTAssertEqual(OmniCapsuleSpacingPreset.comfortable.gapPt, 5.0)
 
         let defaultScene = OmniSceneState()
         XCTAssertFalse(defaultScene.showsClipboardCapsule)
@@ -1330,10 +1330,10 @@ final class RenderingAndDockTests: XCTestCase {
             spacing: defaultScene.capsuleSpacingPreset
         )
         XCTAssertEqual(defaultLayout.slots.map(\.kind), [.clipboard, .primary])
-        XCTAssertEqual(defaultLayout.totalWidth, 52.0, accuracy: 0.001)
+        XCTAssertEqual(defaultLayout.totalWidth, 45.0, accuracy: 0.001)
         XCTAssertEqual(defaultLayout.hitTest(pointX: 10), .clipboard)
-        XCTAssertEqual(defaultLayout.hitTest(pointX: 25), .clipboard)
-        XCTAssertEqual(defaultLayout.hitTest(pointX: 39), .primary)
+        XCTAssertEqual(defaultLayout.hitTest(pointX: 20), .clipboard)
+        XCTAssertEqual(defaultLayout.hitTest(pointX: 34), .primary)
 
         let allFourLayout = OmniStatusBarStripLayout.compute(
             activeCapsules: [.clipboard, .focusMic, .vitals, .primary],
@@ -1342,11 +1342,11 @@ final class RenderingAndDockTests: XCTestCase {
             spacing: .ultraCompact
         )
         XCTAssertEqual(allFourLayout.slots.map(\.kind), [.clipboard, .focusMic, .vitals, .primary])
-        XCTAssertEqual(allFourLayout.totalWidth, 97.0, accuracy: 0.001)
+        XCTAssertEqual(allFourLayout.totalWidth, 89.0, accuracy: 0.001)
         XCTAssertEqual(allFourLayout.hitTest(pointX: 2), .clipboard)
-        XCTAssertEqual(allFourLayout.hitTest(pointX: 30), .focusMic)
-        XCTAssertEqual(allFourLayout.hitTest(pointX: 58), .vitals)
-        XCTAssertEqual(allFourLayout.hitTest(pointX: 84), .primary)
+        XCTAssertEqual(allFourLayout.hitTest(pointX: 26), .focusMic)
+        XCTAssertEqual(allFourLayout.hitTest(pointX: 52), .vitals)
+        XCTAssertEqual(allFourLayout.hitTest(pointX: 78), .primary)
 
         #if canImport(AppKit)
         let activeLayers = OmniWidgetRenderer.renderClipboardCapsuleLayers(
@@ -1458,8 +1458,8 @@ final class RenderingAndDockTests: XCTestCase {
             XCTFail("应包含 network / cpu / primary 三个槽位")
             return
         }
-        XCTAssertGreaterThanOrEqual(netSlot.frame.width, 46.0)
-        XCTAssertGreaterThanOrEqual(cpuSlot.frame.width, 34.0)
+        XCTAssertGreaterThanOrEqual(netSlot.frame.width, 34.0)
+        XCTAssertGreaterThanOrEqual(cpuSlot.frame.width, 26.0)
         XCTAssertGreaterThan(netSlot.frame.width, cpuSlot.frame.width)
         XCTAssertGreaterThan(cpuSlot.frame.width, primarySlot.frame.width)
         XCTAssertEqual(primarySlot.frame.width, 22.0, accuracy: 0.1)

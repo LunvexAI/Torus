@@ -28,7 +28,7 @@
 
 <p>
   <strong><a href="https://torus.lunvexai.com">공식 웹사이트 (라이브 랩)</a></strong> &nbsp;·&nbsp;
-  <strong><a href="https://github.com/LunvexAI/Torus/releases/latest">v1.0.0 DMG 다운로드</a></strong> &nbsp;·&nbsp;
+  <strong><a href="https://github.com/LunvexAI/Torus/releases/latest">v1.0.1 DMG 다운로드</a></strong> &nbsp;·&nbsp;
   <a href="docs/ko/INSTALL_GUIDE.md">설치 가이드</a> &nbsp;·&nbsp;
   <a href="#스크린샷">스크린샷</a> &nbsp;·&nbsp;
   <a href="#11개-핵심-모듈--13개-선택형-캡슐">기능 매트릭스</a> &nbsp;·&nbsp;
@@ -166,7 +166,7 @@
 
 ## 빠른 시작
 
-1. [GitHub Releases](https://github.com/LunvexAI/Torus/releases/latest)에서 `Torus-1.0.0.dmg`를 다운로드하고 **Torus.app**을 **Applications**로 드래그합니다.
+1. [GitHub Releases](https://github.com/LunvexAI/Torus/releases/latest)에서 `Torus-1.0.1.dmg`를 다운로드하고 **Torus.app**을 **Applications**로 드래그합니다.
 2. 커뮤니티 빌드는 Ad-hoc 서명을 사용하므로 최초 실행 시 터미널에서 아래 명령을 실행하세요:
    ```bash
    xattr -cr /Applications/Torus.app && open /Applications/Torus.app
@@ -177,7 +177,7 @@
    git clone https://github.com/LunvexAI/Torus.git && cd Torus
    bash scripts/verify-local.sh
    bash scripts/release-preflight.sh
-   VERSION=1.0.0 REQUIRE_SIGNING=0 bash scripts/release.sh
+   VERSION=1.0.1 REQUIRE_SIGNING=0 bash scripts/release.sh
    ```
 
 ---

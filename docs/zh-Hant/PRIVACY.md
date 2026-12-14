@@ -23,4 +23,8 @@ Torus 不含任何分析 SDK、當機回報伺服器、追蹤器或帳號系統�
 設定檔與 SQLite3 WAL 剪貼簿資料庫僅存於 `~/Library/Application Support/Torus/`；密碼管理器與系統機密類型預設過濾；Vision OCR 與 macOS 26+ `FoundationModels` 指令解析皆於裝置本機離線執行。
 
 ## 4. 網路連線與資料刪除
-Torus 預設完全離線；僅在點擊「檢查更新…」、手動執行網路診斷或點擊外部連結時連線。刪除 `~/Library/Application Support/Torus/` 與 `~/Library/Preferences/com.torus.app.plist` 即可完整清除全部本機資料。聯絡方式：`torus@lunvexai.com`。
+Torus 預設完全離線；僅在點擊「檢查更新…」、手動執行網路診斷或點擊外部連結時連線。刪除 `~/Library/Application Support/Torus/` 與 `~/Library/Preferences/com.torus.app.plist` 即可完整清除全部本機資料。
+
+### 官方網站 (`torus.lunvexai.com`) 說明
+
+Torus macOS 應用本體維持 **100% 零遙測**；配套官方網站（`website/`）使用自託管、無 Cookie 的 Umami 匿名造訪統計（`al.geekfunlab.com`），僅彙總頁面瀏覽次數而不追蹤個人身分或寫入廣告 Cookie；外觀與語系偏好僅儲存在瀏覽器本機 `localStorage`。聯絡方式：`torus@lunvexai.com`。

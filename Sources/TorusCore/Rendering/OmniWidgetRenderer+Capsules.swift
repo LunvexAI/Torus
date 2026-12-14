@@ -213,11 +213,11 @@ extension OmniWidgetRenderer {
             return (0, 0, 0)
         }
         let scale = max(0.75, min(1.16, h / 22.0))
-        let iconSize = 10.0 * scale
-        let iconCenterX = 7.2 * scale
-        let textStartX = iconCenterX + iconSize / 2.0 + 2.8 * scale
-        let maxTextW = max(12.0, w - textStartX - 4.0 * scale)
-        let font = NSFont.systemFont(ofSize: 9.4 * scale, weight: .semibold)
+        let iconSize = 9.5 * scale
+        let iconCenterX = 6.0 * scale
+        let textStartX = iconCenterX + iconSize / 2.0 + 2.2 * scale
+        let maxTextW = max(12.0, w - textStartX - 2.6 * scale)
+        let font = NSFont.systemFont(ofSize: 9.0 * scale, weight: .semibold)
         let line = CTLineCreateWithAttributedString(
             NSAttributedString(string: scene.nowPlaying.marqueeMenuBarLabel, attributes: [.font: font])
         )
@@ -238,18 +238,18 @@ extension OmniWidgetRenderer {
         let labelText = scene.nowPlaying.marqueeMenuBarLabel
         let hasPlayingColor = scene.nowPlaying.isPlaying && scene.usesStatusBasedArcColor
         let symbolName = scene.nowPlaying.isVideoPlatform ? "play.circle.fill" : "music.note"
-        let iconSize = isCompactIconOnly ? (11.5 * scale) : (10.0 * scale)
-        let iconCenterX = isCompactIconOnly ? (w / 2.0) : (7.2 * scale)
+        let iconSize = isCompactIconOnly ? (11.5 * scale) : (9.5 * scale)
+        let iconCenterX = isCompactIconOnly ? (w / 2.0) : (6.0 * scale)
         let iconCenterY = h * 0.50
 
         let templateImage = makeFlippedMetricCanvasImage(size: CGSize(width: w, height: h), isTemplate: true) { ctx in
-            let pillRect = CGRect(x: 0.6, y: 0.8, width: max(4.0, w - 1.2), height: max(4.0, h - 1.6))
+            let pillRect = CGRect(x: 0.25, y: 0.8, width: max(4.0, w - 0.5), height: max(4.0, h - 1.6))
             let corner = min(5.0 * scale, pillRect.height * 0.25)
             let pillPath = CGPath(roundedRect: pillRect, cornerWidth: corner, cornerHeight: corner, transform: nil)
             ctx.setFillColor(NSColor.black.withAlphaComponent(0.065).cgColor)
             ctx.addPath(pillPath)
             ctx.fillPath()
-            ctx.setStrokeColor(NSColor.black.withAlphaComponent(0.14).cgColor)
+            ctx.setStrokeColor(NSColor.black.withAlphaComponent(0.12).cgColor)
             ctx.setLineWidth(0.75)
             ctx.addPath(pillPath)
             ctx.strokePath()
@@ -271,9 +271,9 @@ extension OmniWidgetRenderer {
             }
 
             if !isCompactIconOnly {
-                let textStartX = iconCenterX + iconSize / 2.0 + 2.8 * scale
-                let maxTextW = max(12.0, w - textStartX - 4.0 * scale)
-                let font = NSFont.systemFont(ofSize: 9.4 * scale, weight: .semibold)
+                let textStartX = iconCenterX + iconSize / 2.0 + 2.2 * scale
+                let maxTextW = max(12.0, w - textStartX - 2.6 * scale)
+                let font = NSFont.systemFont(ofSize: 9.0 * scale, weight: .semibold)
                 let attrs: [NSAttributedString.Key: Any] = [
                     .font: font,
                     .foregroundColor: NSColor.black
@@ -346,6 +346,17 @@ extension OmniWidgetRenderer {
         let iconStyle = scene.clipboardPreferences.menuIconStyle
 
         let templateImage = makeFlippedCanvasImage(size: size, isTemplate: true) { ctx in
+            // 当宽度略窄于高度时保持 120×120 正方形坐标系水平居中，避免板夹或图标被压扁
+            if size.width > 1.0 && size.height > 1.0 && abs(size.width - size.height) > 0.5 {
+                let minSide = min(size.width, size.height)
+                let scaleX = size.width / minSide
+                let scaleY = size.height / minSide
+                let targetScale = min(scaleX, scaleY)
+                let offsetX = (120.0 * (scaleX - targetScale)) / (2.0 * scaleX)
+                let offsetY = (120.0 * (scaleY - targetScale)) / (2.0 * scaleY)
+                ctx.translateBy(x: offsetX, y: offsetY)
+                ctx.scaleBy(x: targetScale / scaleX, y: targetScale / scaleY)
+            }
             switch iconStyle {
             case .board:
                 let boardRect = CGRect(x: 24.0, y: 22.0, width: 72.0, height: 84.0)
@@ -408,6 +419,16 @@ extension OmniWidgetRenderer {
         }
 
         let chromaticImage = makeFlippedCanvasImage(size: size, isTemplate: false) { ctx in
+            if size.width > 1.0 && size.height > 1.0 && abs(size.width - size.height) > 0.5 {
+                let minSide = min(size.width, size.height)
+                let scaleX = size.width / minSide
+                let scaleY = size.height / minSide
+                let targetScale = min(scaleX, scaleY)
+                let offsetX = (120.0 * (scaleX - targetScale)) / (2.0 * scaleX)
+                let offsetY = (120.0 * (scaleY - targetScale)) / (2.0 * scaleY)
+                ctx.translateBy(x: offsetX, y: offsetY)
+                ctx.scaleBy(x: targetScale / scaleX, y: targetScale / scaleY)
+            }
             let badgeRect = CGRect(x: 86.0, y: 10.0, width: 24.0, height: 24.0)
             if ignoresNextOnly {
                 ctx.setStrokeColor(NSColor.systemOrange.cgColor)
@@ -435,8 +456,8 @@ extension OmniWidgetRenderer {
         let bottomBaselineY = h * 0.85
 
         let isEqualTwoLine = (kind == .network)
-        let topFontSize: CGFloat = (isEqualTwoLine ? 8.3 : 6.9) * scale
-        let bottomFontSize: CGFloat = (isEqualTwoLine ? 8.3 : 9.8) * scale
+        let topFontSize: CGFloat = (isEqualTwoLine ? 7.8 : 6.6) * scale
+        let bottomFontSize: CGFloat = (isEqualTwoLine ? 7.8 : 9.3) * scale
         let topFont = isEqualTwoLine
             ? NSFont.monospacedDigitSystemFont(ofSize: topFontSize, weight: .semibold)
             : roundedFont(size: topFontSize, weight: .bold)
@@ -446,13 +467,13 @@ extension OmniWidgetRenderer {
         let bottomAlertColor = (scene.usesStatusBasedArcColor ? content.bottomAlertColor : nil)
 
         let templateImage = makeFlippedMetricCanvasImage(size: CGSize(width: w, height: h), isTemplate: true) { ctx in
-            let pillRect = CGRect(x: 0.6, y: 0.8, width: max(4.0, w - 1.2), height: max(4.0, h - 1.6))
+            let pillRect = CGRect(x: 0.25, y: 0.8, width: max(4.0, w - 0.5), height: max(4.0, h - 1.6))
             let corner = min(5.0 * scale, pillRect.height * 0.25)
             let pillPath = CGPath(roundedRect: pillRect, cornerWidth: corner, cornerHeight: corner, transform: nil)
             ctx.setFillColor(NSColor.black.withAlphaComponent(0.065).cgColor)
             ctx.addPath(pillPath)
             ctx.fillPath()
-            ctx.setStrokeColor(NSColor.black.withAlphaComponent(0.14).cgColor)
+            ctx.setStrokeColor(NSColor.black.withAlphaComponent(0.12).cgColor)
             ctx.setLineWidth(0.75)
             ctx.addPath(pillPath)
             ctx.strokePath()
@@ -462,7 +483,7 @@ extension OmniWidgetRenderer {
                     content.topText,
                     in: ctx,
                     centerX: w / 2.0,
-                    maxWidth: w - 4.0,
+                    maxWidth: w - 2.4,
                     baselineY: topBaselineY,
                     font: topFont,
                     color: NSColor.black.withAlphaComponent(isEqualTwoLine ? 0.90 : 0.72)
@@ -473,7 +494,7 @@ extension OmniWidgetRenderer {
                     content.bottomText,
                     in: ctx,
                     centerX: w / 2.0,
-                    maxWidth: w - 4.0,
+                    maxWidth: w - 2.4,
                     baselineY: bottomBaselineY,
                     font: bottomFont,
                     color: .black
@@ -491,7 +512,7 @@ extension OmniWidgetRenderer {
                     content.topText,
                     in: ctx,
                     centerX: w / 2.0,
-                    maxWidth: w - 4.0,
+                    maxWidth: w - 2.4,
                     baselineY: topBaselineY,
                     font: topFont,
                     color: topAlertColor
@@ -502,7 +523,7 @@ extension OmniWidgetRenderer {
                     content.bottomText,
                     in: ctx,
                     centerX: w / 2.0,
-                    maxWidth: w - 4.0,
+                    maxWidth: w - 2.4,
                     baselineY: bottomBaselineY,
                     font: bottomFont,
                     color: bottomAlertColor
@@ -543,8 +564,9 @@ extension OmniWidgetRenderer {
                 : ((vitals.memoryPressure == .warning || pressurePct >= 65 || pct >= 84) ? .systemOrange : nil)
             return LabeledMetricContent(topText: "RAM", bottomText: valText, topAlertColor: nil, bottomAlertColor: alert)
         case .network:
-            let upText = "↑" + OmniNetworkThroughput.formatSpeed(scene.bytesOutPerSec, style: scene.speedUnitStyle)
-            let downText = "↓" + OmniNetworkThroughput.formatSpeed(scene.bytesInPerSec, style: scene.speedUnitStyle)
+            // 菜单栏双行胶囊采用紧致去 /s 后缀的简洁格式（如 ↑1K / ↓68K / ↓3.2M）
+            let upText = "↑" + compactMenuBarThroughput(scene.bytesOutPerSec)
+            let downText = "↓" + compactMenuBarThroughput(scene.bytesInPerSec)
             return LabeledMetricContent(topText: upText, bottomText: downText, topAlertColor: nil, bottomAlertColor: nil)
         case .temperature:
             let temp = vitals.primaryTemperatureCelsius
@@ -674,13 +696,14 @@ extension OmniWidgetRenderer {
             switch slot.kind {
             case .clipboard:
                 clipboardSlotRect = slot.frame
+                let iconRectWidth = min(slot.frame.width, iconPt)
                 layers = renderClipboardCapsuleLayers(
-                    size: slotSize,
+                    size: CGSize(width: iconRectWidth, height: iconPt),
                     scene: scene,
                     isPaused: isClipboardPaused,
                     ignoresNextOnly: clipboardIgnoresNextOnly
                 )
-                let iconOnlyRect = CGRect(x: slot.frame.minX, y: slot.frame.minY, width: iconPt, height: iconPt)
+                let iconOnlyRect = CGRect(x: slot.frame.minX, y: slot.frame.minY, width: iconRectWidth, height: iconPt)
                 if layers.chromaticImage != nil { hasChromatic = true }
                 slotLayers.append((iconOnlyRect, layers.templateImage, layers.chromaticImage))
                 continue

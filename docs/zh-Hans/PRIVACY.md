@@ -57,7 +57,7 @@ Torus **默认完全离线运行**。只有在你明确触发以下操作时才�
 
 ## 五、官方网站 (`torus.lunvexai.com`) 隐私说明
 
-配套官网（位于仓库 `website/` 目录）为纯静态 HTML/CSS/JS 页面，不含第三方广告追踪脚本或追踪 Cookie；语言与明暗主题偏好仅保存在浏览器的本地 `localStorage` 中；仅在点击“检查最新版本”时会公开请求 GitHub Releases API。
+Torus macOS 客户端本体依然 **100% 零遥测、零统计**。配套官方网站（`website/`，部署于 `torus.lunvexai.com`）接入了自托管、无 Cookie 的 **Umami** 匿名访问统计（`al.geekfunlab.com`），仅用于汇总统计公开页面的访问量与语种分布，不写入追踪 Cookie、不进行跨站识别，也不收集个人身份信息。语言与明暗主题偏好仅保存在浏览器的本地 `localStorage` 中；点击版本检查按钮时会公开请求 GitHub Releases API。
 
 ---
 

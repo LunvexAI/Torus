@@ -19,4 +19,8 @@
 - **特権電源ヘルパー (`SMAppService`)**：明示的な登録とログイン項目承認後にのみ動作し、120 秒待機で終了。
 
 ## 3. ローカル保存と削除
-設定と SQLite3 WAL クリップボード DB は `~/Library/Application Support/Torus/` のみに保存され、Vision OCR と `FoundationModels` 解析も完全オフラインで実行されます。`~/Library/Application Support/Torus/` と `~/Library/Preferences/com.torus.app.plist` を削除することでいつでも全データを消去できます。お問い合わせ：`torus@lunvexai.com`。
+設定と SQLite3 WAL クリップボード DB は `~/Library/Application Support/Torus/` のみに保存され、Vision OCR と `FoundationModels` 解析も完全オフラインで実行されます。`~/Library/Application Support/Torus/` と `~/Library/Preferences/com.torus.app.plist` を削除することでいつでも全データを消去できます。
+
+### 公式サイト (`torus.lunvexai.com`) について
+
+macOS アプリ本体は **100% テレメトリなし** を維持しています。公式サイト（`website/`）では、Cookie レス・セルフホストの Umami による匿名のページ閲覧集計（`al.geekfunlab.com`）のみを使用し、個人特定や広告トラッキング Cookie の保存は行いません。テーマおよび言語設定はブラウザの `localStorage` にのみ保存されます。お問い合わせ：`torus@lunvexai.com`。

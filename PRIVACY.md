@@ -57,7 +57,7 @@ Torus runs **offline by default**. Network requests occur only in the following 
 
 ## 5. Official Website (`torus.lunvexai.com`)
 
-The companion static site (`website/`) contains pure HTML/CSS/JS interactive previews without third-party advertising trackers or cookies. Theme and language preferences are stored strictly in your browser's `localStorage`. Only clicking "Check Latest Release" fetches public release metadata from GitHub's public API.
+The macOS App itself remains **100% zero telemetry**. The companion website (`website/` deployed at `torus.lunvexai.com`) uses self-hosted, cookie-free **Umami** aggregate analytics (`al.geekfunlab.com`) solely to measure anonymous pageview counts without advertising trackers, cookies, or personal identifiers. Theme and language preferences are stored strictly in your browser's `localStorage`, and clicking "Check Latest Release" fetches public release metadata from GitHub's public API.
 
 ---
 

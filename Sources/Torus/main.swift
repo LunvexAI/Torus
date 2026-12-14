@@ -21,5 +21,5 @@ MainActor.assumeIsolated {
     app.run()
 }
 #else
-print("Torus v1.0.0 Core Engine Initialized.")
+print("Torus v1.0.1 Core Engine Initialized.")
 #endif

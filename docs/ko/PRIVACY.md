@@ -19,4 +19,8 @@
 - **권한 도우미 (`SMAppService`)**: 명시적 등록 및 로그인 항목 승인 후에만 동작하며 120초 유휴 시 종료.
 
 ## 3. 로컬 저장 및 삭제
-설정과 SQLite3 WAL 클립보드 DB는 `~/Library/Application Support/Torus/`에만 저장되며 Vision OCR과 `FoundationModels` 분석도 완전히 오프라인으로 실행됩니다. `~/Library/Application Support/Torus/` 및 `~/Library/Preferences/com.torus.app.plist`를 삭제하면 모든 로컬 데이터를 즉시 제거할 수 있습니다. 문의: `torus@lunvexai.com`.
+설정과 SQLite3 WAL 클립보드 DB는 `~/Library/Application Support/Torus/`에만 저장되며 Vision OCR과 `FoundationModels` 분석도 완전히 오프라인으로 실행됩니다. `~/Library/Application Support/Torus/` 및 `~/Library/Preferences/com.torus.app.plist`를 삭제하면 모든 로컬 데이터를 즉시 제거할 수 있습니다.
+
+### 공식 웹사이트 (`torus.lunvexai.com`) 안내
+
+macOS 앱 본체는 **100% 텔레메트리 제로**를 유지합니다. 공식 웹사이트(`website/`)에는 쿠키를 저장하지 않는 자체 호스팅 Umami 익명 방문 집계(`al.geekfunlab.com`)만 적용되어 있으며 개인 식별 정보나 광고 추적 쿠키를 수집하지 않습니다. 테마 및 언어 설정은 브라우저의 `localStorage`에만 저장됩니다. 문의: `torus@lunvexai.com`.

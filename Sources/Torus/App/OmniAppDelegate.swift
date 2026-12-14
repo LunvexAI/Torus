@@ -1025,7 +1025,7 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
         refreshUI()
 
         _ = presentOnboardingIfNeeded()
-        NSLog("Torus (环枢状态台) v1.0.0 已就绪")
+        NSLog("Torus (环枢状态台) v1.0.1 已就绪")
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

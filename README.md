@@ -28,7 +28,7 @@
 
 <p>
   <strong><a href="https://torus.lunvexai.com">Official Website</a></strong> &nbsp;·&nbsp;
-  <strong><a href="https://github.com/LunvexAI/Torus/releases/latest">Download v1.0.0 DMG</a></strong> &nbsp;·&nbsp;
+  <strong><a href="https://github.com/LunvexAI/Torus/releases/latest">Download v1.0.1 DMG</a></strong> &nbsp;·&nbsp;
   <a href="docs/INSTALL_GUIDE.md">Install Guide</a> &nbsp;·&nbsp;
   <a href="#screenshots">Screenshots</a> &nbsp;·&nbsp;
   <a href="#11-core-modules--13-optional-capsules">Capabilities</a> &nbsp;·&nbsp;
@@ -231,7 +231,7 @@ Render read-only two-line badges directly in your menu bar without compiling plu
 
 ### 1. Install Prebuilt Release
 
-1. Download `Torus-1.0.0.dmg` (and optionally `Torus-1.0.0.dmg.sha256`) from [GitHub Releases](https://github.com/LunvexAI/Torus/releases/latest).
+1. Download `Torus-1.0.1.dmg` (and optionally `Torus-1.0.1.dmg.sha256`) from [GitHub Releases](https://github.com/LunvexAI/Torus/releases/latest).
 2. Drag **Torus.app** into **Applications**.
 3. **Bypass first-launch Gatekeeper prompt**: Community builds use ad-hoc signing rather than paid Apple Notarization. Run once in Terminal (or click **Open Anyway** in **System Settings → Privacy &amp; Security**):
 
@@ -260,7 +260,7 @@ bash scripts/verify-local.sh
 bash scripts/release-preflight.sh
 
 # Build a Universal 2 .app & .dmg (pure ad-hoc by default, no local certificate captured)
-VERSION=1.0.0 REQUIRE_SIGNING=0 bash scripts/release.sh
+VERSION=1.0.1 REQUIRE_SIGNING=0 bash scripts/release.sh
 ```
 
 > [!NOTE]

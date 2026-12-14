@@ -4,6 +4,38 @@ All notable releases and engineering updates of **Torus** are documented in this
 
 本文档记录 **Torus（环枢）** 的版本发布与能力演进（英文在上，中文在下）。官方网站：[torus.lunvexai.com](https://torus.lunvexai.com)。
 
+## [1.0.1] - 2026-12-15
+
+### English
+
+Incremental update **Torus v1.0.1** (Version `1.0.1`, Build `101`) focusing on CoreAudio-backed Now Playing accuracy and a more space-efficient menu bar multi-capsule strip.
+
+#### Accurate CoreAudio-Backed Now Playing & Web False-Positive Guard
+- **CoreAudio Output Gate (`macOS 14.2+`)**: Enumerates active CoreAudio HAL audio output processes before inspecting browser tabs, eliminating false playback detection during silent web browsing while retaining Apple Music / Spotify paused fallback.
+- **Safari WebContent PID Isolation & Sustained-Audio Verification**: Restricts Safari media matching strictly to tabs owning an active audible `WebContent` PID (returning `nil` on mismatch), applies a 350ms sustained-output check for generic fallbacks to ignore transient notification chimes, and ignores common non-media tools (Xcode, Terminal, iTerm2, VSCode, Mail, Messages, Preview).
+- **Stricter Web Media Rules & Non-Media Page Filtering**: Removes wildcard `"/"` rules and text-only paths (such as Zhihu Q&A/articles) across social/portal domains, and filters everyday non-media developer, AI, search, and analytics dashboard pages (GitHub, Cloudflare, ChatGPT, Google Search, Umami dashboards, `localhost`).
+
+#### Ultra-Compact Menu Bar Multi-Capsule Layout
+- **Tighter Spacing Presets**: Compresses `OmniCapsuleSpacingPreset` inter-capsule gaps to `1.0 pt` (Ultra-Compact), `2.0 pt` (Compact default), and `5.0 pt` (Comfortable), with slimmer edge insets (`0.5 / 1.0 / 2.0 pt`).
+- **Slimmer Capsule Slots**: Narrowed metric pills (`CPU`, `GPU`, `RAM`, `TEMP`, `FPS`, `SSD`, `PWR`) to `29 pt`, network speed to unit-compact `38 pt` (`↑1K / ↓68K`), Now Playing to `61 pt`, JSON plugins to `34 pt`, and the Clipboard icon to `21 pt` while keeping its square aspect ratio centered.
+
+---
+
+### 简体中文
+
+**Torus（环枢）v1.0.1**（版本号 `1.0.1`，构建号 `101`）聚焦「正在播放」网页误识别治理与菜单栏多胶囊极致瘦身优化。
+
+#### 「正在播放」CoreAudio 发声归属与网页防误报加固
+- **macOS 14.2+ CoreAudio 真实发声门槛**：先枚举 CoreAudio HAL 活跃音频输出进程再检索浏览器标签，彻底消除静默浏览普通网页时被误判为正在播放的情况（同时保留 Apple Music / Spotify 官方暂停回退）。
+- **Safari WebContent PID 精确隔离与 350ms 持续发声复核**：检测到发声 WebContent PID 时仅匹配对应标签页，未命中不越权读取其余页；通用网页与未知桌面应用兜底新增 350ms 持续发声复核，过滤系统及开发工具（Xcode、Terminal、iTerm2、VSCode、Mail、Messages、Preview）短促提示音。
+- **收紧站点规则与日常非媒体页面拦截**：移除抖音、小红书、微博、知乎、X 的通配 `"/"` 及知乎问答/专栏匹配，主动屏蔽 GitHub、Cloudflare、ChatGPT、Google 搜索、Umami 统计后台及 `localhost` 等日常非媒体页面。
+
+#### 菜单栏多胶囊宽度与间距极致瘦身
+- **压缩多胶囊间隙预设**：将间距预设收紧至极紧 `1.0 pt` / 紧凑（默认）`2.0 pt` / 舒展 `5.0 pt`，同步收窄两侧边缘留白（`0.5 / 1.0 / 2.0 pt`）。
+- **收窄全系胶囊宽度**：CPU/GPU/RAM/温度/FPS/磁盘/功耗收窄至 `29 pt`，网速采用紧凑无 `/s` 读数收窄至 `38 pt`，正在播放收窄至 `61 pt`，JSON 插件收窄至 `34 pt`，剪贴板图标保持正方形比例同时收窄至 `21 pt`，大幅减少多胶囊同时开启时的顶栏占用空间。
+
+---
+
 ## [1.0.0] - 2026-12-13
 
 ### English
