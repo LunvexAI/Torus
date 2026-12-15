@@ -61,7 +61,7 @@
       <div class="legal-back-row">
         <a href="index.html" class="legal-back-link">&lsaquo; <span data-i18n="legal.backHome">返回首页</span></a>
         <div class="legal-badge-row">
-          <span class="legal-pill" id="cl-live-release-status">v1.0.1</span>
+          <span class="legal-pill" id="cl-live-release-status">v1.0.2</span>
           <a href="https://github.com/LunvexAI/Torus/blob/main/CHANGELOG.md" target="_blank" rel="noopener" class="legal-pill">CHANGELOG.md</a>
         </div>
       </div>
@@ -87,11 +87,61 @@
           <article class="cl-release-card">
             <div class="cl-release-head">
               <div class="cl-ver-left">
-                <span class="cl-ver-pill">v1.0.1 (Build 101)</span>
-                <span class="cl-date">2026-12-15 · 最新正式版</span>
+                <span class="cl-ver-pill">v1.0.2 (Build 102)</span>
+                <span class="cl-date">2026-12-16 · 最新正式版</span>
               </div>
               <div class="legal-badge-row">
-                <a id="cl-latest-dmg-link" href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn">下载 Torus-1.0.1.dmg</a>
+                <a id="cl-latest-dmg-link" href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn">下载 Torus-1.0.2.dmg</a>
+              </div>
+            </div>
+
+            <div class="cl-group">
+              <h3>外接显示控制、CHTE 充电固件与系统快捷工具</h3>
+              <ul class="cl-list">
+                <li data-cl-tags="hw">
+                  <span class="cl-tag hw">硬件</span>
+                  <span><strong>AppleSMC 充电上限新增 CHTE（macOS 15.7+）支持</strong>：扩展 <code>TorusHardwareBridge</code>，支持 4 字节与 1 字节 <code>CHTE</code> 键探测、载荷编码与写后回读校验，兼容 <code>CH0B</code> / <code>CH0C</code> / <code>BCLM</code>。</span>
+                </li>
+                <li data-cl-tags="hw">
+                  <span class="cl-tag hw">硬件</span>
+                  <span><strong>外接屏 DDC/CI 输入源、分辨率与旋转控制</strong>：支持通过 MCCS VCP <code>0x60</code> 切换 <code>DisplayPort / HDMI / USB-C / DVI / VGA</code>；通过公开 CoreGraphics 接口一键切换分辨率 / HiDPI / 刷新率，并在 Apple Silicon 上支持 <code>0° / 90° / 180° / 270°</code> 旋转控制。</span>
+                </li>
+                <li data-cl-tags="ui,workflow">
+                  <span class="cl-tag workflow">效率</span>
+                  <span><strong>夜览护眼与清洁屏幕全屏锁定模式</strong>：驾驶舱快捷卡片及 <code>⌘K</code> 命令面板新增「夜览 (Night Shift)」一键开关与全屏纯黑「清洁屏幕」遮罩（支持辅助功能锁键盘、<code>⌥⌘C</code> / 连按 3 次 <code>Esc</code> / 居中按钮退出）。</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="cl-group">
+              <h3>菜单栏视觉与媒体识别修复</h3>
+              <ul class="cl-list">
+                <li data-cl-tags="ui,fix">
+                  <span class="cl-tag fix">修复</span>
+                  <span><strong>多屏混用主图标异常放大修复 &amp; 剪贴板 1:1 放大</strong>：显式高分率离屏光栅化彩色叠层并锁定居中点矩形与屏参监听，修复 <code>1x / 2x</code> 多屏外环突然放大 200% 的问题；菜单栏剪贴板图标同步放大至与主图标一致的 <code>1:1</code> 体量。</span>
+                </li>
+                <li data-cl-tags="fix">
+                  <span class="cl-tag fix">修复</span>
+                  <span><strong>「正在播放」正向媒体门禁与零空转优化</strong>：淘汰旧版宽泛兜底策略，要求正向音视频 URL/标题信号并修复 AppleScript 空结果跌落窗口标题猜谜漏洞，将 CoreAudio 持续发声复核延至 <code>450ms</code> 并隔离聊天/会议软件提示音。</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="sha-pill" style="margin:16px 0 0;">
+              <span>SHA-256:</span>
+              <code id="cl-sha-v102">b0d557f038cccbe0511fb0882ee8449318e66b81f723fee6c79d8ad67ab3a977</code>
+              <button type="button" class="sha-copy" data-copy-target="cl-sha-v102" data-i18n="common.copy">复制</button>
+            </div>
+          </article>
+
+          <article class="cl-release-card">
+            <div class="cl-release-head">
+              <div class="cl-ver-left">
+                <span class="cl-ver-pill upcoming">v1.0.1 (Build 101)</span>
+                <span class="cl-date">2026-12-15 · 历史版本</span>
+              </div>
+              <div class="legal-badge-row">
+                <a href="https://github.com/LunvexAI/Torus/releases/tag/v1.0.1" target="_blank" rel="noopener" class="apple-chevron-link">Torus-1.0.1.dmg &rsaquo;</a>
               </div>
             </div>
 
@@ -201,11 +251,61 @@
           <article class="cl-release-card">
             <div class="cl-release-head">
               <div class="cl-ver-left">
-                <span class="cl-ver-pill">v1.0.1 (Build 101)</span>
-                <span class="cl-date">2026-12-15 · Latest Release</span>
+                <span class="cl-ver-pill">v1.0.2 (Build 102)</span>
+                <span class="cl-date">2026-12-16 · Latest Release</span>
               </div>
               <div class="legal-badge-row">
-                <a href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn">Download Torus-1.0.1.dmg</a>
+                <a href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn">Download Torus-1.0.2.dmg</a>
+              </div>
+            </div>
+
+            <div class="cl-group">
+              <h3>Display Controls, CHTE Charge Limit &amp; Quick Tools</h3>
+              <ul class="cl-list">
+                <li data-cl-tags="hw">
+                  <span class="cl-tag hw">Hardware</span>
+                  <span><strong>AppleSMC <code>CHTE</code> Firmware Support (<code>macOS 15.7+</code>)</strong>: Adds 4-byte and 1-byte <code>CHTE</code> probing, payload encoding, and read-back verification alongside <code>CH0B</code> / <code>CH0C</code> / <code>BCLM</code>.</span>
+                </li>
+                <li data-cl-tags="hw">
+                  <span class="cl-tag hw">Hardware</span>
+                  <span><strong>DDC/CI Input Source, Resolution/Hz &amp; Apple Silicon Rotation</strong>: Switch display inputs via MCCS VCP <code>0x60</code> (<code>DisplayPort / HDMI / USB-C / DVI / VGA</code>), change resolutions/HiDPI/refresh rates via public CoreGraphics APIs, and rotate Apple Silicon external displays (<code>0° / 90° / 180° / 270°</code>).</span>
+                </li>
+                <li data-cl-tags="ui,workflow">
+                  <span class="cl-tag workflow">Workflow</span>
+                  <span><strong>Night Shift Toggle &amp; Clean Screen Locking Mode</strong>: Adds a Night Shift switch and full-screen Clean Screen blackout mode (with keyboard lock when Accessibility is trusted, exited via <code>⌥⌘C</code>, triple <code>Esc</code>, or the center button) to both Quick Actions and <code>⌘K</code>.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="cl-group">
+              <h3>Menu Bar Rendering &amp; Media Detection Fixes</h3>
+              <ul class="cl-list">
+                <li data-cl-tags="ui,fix">
+                  <span class="cl-tag fix">Fix</span>
+                  <span><strong>Multi-Display Primary Icon Fix &amp; 1:1 Clipboard Icon</strong>: Locks chromatic overlay rasterization and bounds scaling across mixed <code>1x / 2x</code> screens so the outer ring never balloons 200%, and restores the Clipboard menu bar icon to full <code>1:1</code> proportions.</span>
+                </li>
+                <li data-cl-tags="fix">
+                  <span class="cl-tag fix">Fix</span>
+                  <span><strong>Positive Web Media Gate &amp; Redraw Deduplication</strong>: Enforces positive media signals, eliminates AppleScript fallback leaks to browser window titles, widens CoreAudio verification to 450ms across all browser matches, filters IM/conference chimes, and skips redundant idle UI redraws.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="sha-pill" style="margin:16px 0 0;">
+              <span>SHA-256:</span>
+              <code id="cl-sha-v102-en">b0d557f038cccbe0511fb0882ee8449318e66b81f723fee6c79d8ad67ab3a977</code>
+              <button type="button" class="sha-copy" data-copy-target="cl-sha-v102-en" data-i18n="common.copy">Copy</button>
+            </div>
+          </article>
+
+          <article class="cl-release-card">
+            <div class="cl-release-head">
+              <div class="cl-ver-left">
+                <span class="cl-ver-pill upcoming">v1.0.1 (Build 101)</span>
+                <span class="cl-date">2026-12-15 · Previous Release</span>
+              </div>
+              <div class="legal-badge-row">
+                <a href="https://github.com/LunvexAI/Torus/releases/tag/v1.0.1" target="_blank" rel="noopener" class="apple-chevron-link">Torus-1.0.1.dmg &rsaquo;</a>
               </div>
             </div>
 

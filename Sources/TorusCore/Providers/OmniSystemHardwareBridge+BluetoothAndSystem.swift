@@ -321,4 +321,78 @@ extension OmniSystemHardwareBridge {
         return false
         #endif
     }
+
+    // MARK: - 夜览 Night Shift 动态桥接 (运行时 dlopen CoreBrightness，不静态链接私有库)
+
+    private static let blueLightClientClass: NSObject.Type? = {
+        #if os(macOS)
+        let path = "/System/Library/PrivateFrameworks/CoreBrightness.framework/CoreBrightness"
+        guard dlopen(path, RTLD_LAZY) != nil else { return nil }
+        return NSClassFromString("CBBlueLightClient") as? NSObject.Type
+        #else
+        return nil
+        #endif
+    }()
+
+    public static func isNightShiftSupported() -> Bool {
+        #if os(macOS)
+        guard let cls = blueLightClientClass else { return false }
+        let client = cls.init()
+        return client.responds(to: NSSelectorFromString("getBlueLightStatus:"))
+            && client.responds(to: NSSelectorFromString("setEnabled:"))
+        #else
+        return false
+        #endif
+    }
+
+    public static func isNightShiftEnabled() -> Bool {
+        #if os(macOS)
+        guard let cls = blueLightClientClass else { return false }
+        let client = cls.init()
+        let sel = NSSelectorFromString("getBlueLightStatus:")
+        guard client.responds(to: sel) else { return false }
+        var buf = [UInt8](repeating: 0, count: 64)
+        typealias Fn = @convention(c) (NSObject, Selector, UnsafeMutableRawPointer) -> Bool
+        let ok = buf.withUnsafeMutableBytes { raw -> Bool in
+            guard let ptr = raw.baseAddress else { return false }
+            return unsafeBitCast(client.method(for: sel), to: Fn.self)(client, sel, ptr)
+        }
+        return ok && (buf[1] != 0)
+        #else
+        return false
+        #endif
+    }
+
+    public static func toggleNightShift() -> (ok: Bool, enabled: Bool) {
+        #if os(macOS)
+        guard let cls = blueLightClientClass else { return (false, false) }
+        let client = cls.init()
+        let getSel = NSSelectorFromString("getBlueLightStatus:")
+        let setSel = NSSelectorFromString("setEnabled:")
+        guard client.responds(to: getSel), client.responds(to: setSel) else {
+            return (false, false)
+        }
+
+        func readCurrent() -> Bool? {
+            var buf = [UInt8](repeating: 0, count: 64)
+            typealias GetFn = @convention(c) (NSObject, Selector, UnsafeMutableRawPointer) -> Bool
+            let ok = buf.withUnsafeMutableBytes { raw -> Bool in
+                guard let ptr = raw.baseAddress else { return false }
+                return unsafeBitCast(client.method(for: getSel), to: GetFn.self)(client, getSel, ptr)
+            }
+            return ok ? (buf[1] != 0) : nil
+        }
+
+        guard let before = readCurrent() else {
+            return (false, false)
+        }
+        let target = !before
+        typealias SetFn = @convention(c) (NSObject, Selector, Bool) -> Bool
+        _ = unsafeBitCast(client.method(for: setSel), to: SetFn.self)(client, setSel, target)
+        let after = readCurrent() ?? target
+        return (after == target, after)
+        #else
+        return (false, false)
+        #endif
+    }
 }

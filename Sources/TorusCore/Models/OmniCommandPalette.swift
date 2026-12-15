@@ -33,6 +33,8 @@ public enum OmniCommandAction: Sendable, Equatable, Hashable {
     case openSettings
     case lockScreen
     case toggleSystemDarkMode
+    case toggleNightShift
+    case startScreenCleaning
     case runHardwareAIDiagnosis
 }
 
@@ -297,6 +299,24 @@ public enum OmniCommandPaletteEngine: Sendable {
             keywords: ["dark", "light", "appearance", "theme", "深色", "浅色", "夜间"],
             symbolName: "circle.lefthalf.filled",
             action: .toggleSystemDarkMode
+        ))
+        items.append(OmniCommandItem(
+            id: "system.nightshift",
+            title: "切换夜览 (Night Shift)",
+            subtitle: "开启或关闭 macOS 护眼暖色夜览滤镜",
+            category: .system,
+            keywords: ["night", "shift", "nightshift", "护眼", "夜览", "暖色"],
+            symbolName: "sun.haze.fill",
+            action: .toggleNightShift
+        ))
+        items.append(OmniCommandItem(
+            id: "system.cleanscreen",
+            title: "开启清洁屏幕模式",
+            subtitle: "全屏黑屏遮罩并锁定误触按键，方便擦拭屏幕与键盘",
+            category: .system,
+            keywords: ["clean", "screen", "keyboard", "wipe", "清洁", "擦屏", "锁键盘", "黑屏"],
+            symbolName: "sparkles.rectangle.stack.fill",
+            action: .startScreenCleaning
         ))
         items.append(OmniCommandItem(
             id: "system.lock",

@@ -655,6 +655,71 @@ extension OmniAppDelegate {
             }
         }
 
+        viewModel.onDDCInputSourceSelected = { [weak self] displayID, inputSource in
+            guard let self else { return }
+            let ddc = self.ddcController
+            Task { [weak self] in
+                let outcome = await ddc.setInputSource(displayID: displayID, inputSource: inputSource)
+                let displays = await ddc.cachedDisplays()
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    self.currentScene.ddcDisplays = displays
+                    self.refreshUI()
+                    if outcome.verifiedActualValue != nil {
+                        self.viewModel.showToast(OmniL10n.trFormat("toast.ddcInputSwitched", inputSource.displayName))
+                    } else {
+                        self.viewModel.showToast(OmniL10n.tr("toast.ddcInputFailed"))
+                    }
+                }
+            }
+        }
+
+        viewModel.onDisplayModeSelected = { [weak self] displayID, option in
+            guard let self else { return }
+            let ddc = self.ddcController
+            Task { [weak self] in
+                let applied = await Task.detached(priority: .userInitiated) {
+                    OmniDisplayModeProvider.applyMode(option, to: displayID)
+                }.value
+                if applied {
+                    let displays = await ddc.refreshTopology(forceReprobeUnsupported: false)
+                    await MainActor.run { [weak self] in
+                        guard let self else { return }
+                        self.currentScene.ddcDisplays = displays
+                        self.refreshUI()
+                        self.viewModel.showToast(OmniL10n.trFormat("toast.displayModeSwitched", option.displaySummary))
+                    }
+                } else {
+                    await MainActor.run { [weak self] in
+                        self?.viewModel.showToast(OmniL10n.tr("toast.displayModeFailed"))
+                    }
+                }
+            }
+        }
+
+        viewModel.onDisplayRotationSelected = { [weak self] displayID, rotation in
+            guard let self else { return }
+            let ddc = self.ddcController
+            Task { [weak self] in
+                let rotated = await Task.detached(priority: .userInitiated) {
+                    OmniDisplayModeProvider.applyRotation(rotation, to: displayID)
+                }.value
+                if rotated {
+                    let displays = await ddc.refreshTopology(forceReprobeUnsupported: false)
+                    await MainActor.run { [weak self] in
+                        guard let self else { return }
+                        self.currentScene.ddcDisplays = displays
+                        self.refreshUI()
+                        self.viewModel.showToast(OmniL10n.trFormat("toast.displayRotationSwitched", rotation.shortLabel))
+                    }
+                } else {
+                    await MainActor.run { [weak self] in
+                        self?.viewModel.showToast(OmniL10n.tr("toast.displayRotationFailed"))
+                    }
+                }
+            }
+        }
+
         viewModel.onRefreshSystemVitals = { [weak self] in
             guard let self else { return }
             let provider = self.systemVitalsProvider
@@ -743,6 +808,33 @@ extension OmniAppDelegate {
                         self.viewModel.showToast(OmniL10n.tr("toast.actionFailed"))
                     }
                 }
+            }
+        }
+
+        viewModel.onToggleNightShift = { [weak self] in
+            guard let self else { return }
+            Task { [weak self] in
+                let result = await Task.detached(priority: .userInitiated) {
+                    OmniSystemHardwareBridge.toggleNightShift()
+                }.value
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    self.viewModel.isNightShiftEnabled = result.enabled
+                    if result.ok {
+                        self.viewModel.showToast(OmniL10n.tr(result.enabled ? "toast.nightShiftEnabled" : "toast.nightShiftDisabled"))
+                    } else {
+                        self.viewModel.showToast(OmniL10n.tr("toast.nightShiftUnavailable"))
+                    }
+                }
+            }
+        }
+
+        viewModel.onStartScreenCleaning = { [weak self] in
+            guard let self else { return }
+            self.statusController?.panel.dismissPanel()
+            self.statusController?.clipboardPanel.dismissPanel()
+            OmniScreenCleaningController.shared.start { [weak self] in
+                self?.viewModel.showToast(OmniL10n.tr("toast.cleanScreenExited"))
             }
         }
 

@@ -409,6 +409,17 @@ public enum OmniWidgetRenderer {
         return (value * effectiveScale).rounded(.toNearestOrEven) / effectiveScale
     }
 
+    /// 计算与 NSStatusBarButton（`.imageOnly` + `.scaleNone`）严格对齐的叠层居中矩形（点坐标）
+    public static func centeredOverlayFrame(imageSize: CGSize, in containerBounds: CGRect) -> CGRect {
+        guard imageSize.width > 0, imageSize.height > 0 else { return .zero }
+        return CGRect(
+            x: containerBounds.minX + (containerBounds.width - imageSize.width) / 2.0,
+            y: containerBounds.minY + (containerBounds.height - imageSize.height) / 2.0,
+            width: imageSize.width,
+            height: imageSize.height
+        )
+    }
+
     /// 根据当前场景状态生成纯值双图层渲染计划
     static func resolvedOuterMetric(_ scene: OmniSceneState) -> OmniSlotMapping.OuterRingMetric {
         let primary = scene.slotMapping.outerRing
@@ -1489,6 +1500,54 @@ public enum OmniWidgetRenderer {
         }
         image.isTemplate = isTemplate
         return image
+    }
+
+    /// 按显式倍率离屏光栅化彩色叠加层图像，避免混屏或跨屏切换时 AppKit 返回错配 `CGImage` 分辨率导致图标放大
+    public static func rasterizeChromaticCGImage(
+        _ image: NSImage,
+        preferredScale: CGFloat
+    ) -> (cgImage: CGImage, contentsScale: CGFloat)? {
+        let pointSize = image.size
+        guard pointSize.width > 0, pointSize.height > 0 else { return nil }
+
+        let safeScale = max(2.0, min(4.0, (preferredScale.isFinite && preferredScale > 0) ? preferredScale : 2.0))
+        let pixelWidth = max(1, Int((pointSize.width * safeScale).rounded()))
+        let pixelHeight = max(1, Int((pointSize.height * safeScale).rounded()))
+        let scaleX = CGFloat(pixelWidth) / pointSize.width
+        let scaleY = CGFloat(pixelHeight) / pointSize.height
+
+        guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(
+                  data: nil,
+                  width: pixelWidth,
+                  height: pixelHeight,
+                  bitsPerComponent: 8,
+                  bytesPerRow: 0,
+                  space: colorSpace,
+                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              ) else {
+            return nil
+        }
+
+        ctx.setAllowsAntialiasing(true)
+        ctx.setShouldAntialias(true)
+        ctx.interpolationQuality = .high
+        ctx.scaleBy(x: scaleX, y: scaleY)
+
+        let prevContext = NSGraphicsContext.current
+        let nsContext = NSGraphicsContext(cgContext: ctx, flipped: false)
+        NSGraphicsContext.current = nsContext
+        image.draw(
+            in: CGRect(origin: .zero, size: pointSize),
+            from: .zero,
+            operation: .sourceOver,
+            fraction: 1.0
+        )
+        nsContext.flushGraphics()
+        NSGraphicsContext.current = prevContext
+
+        guard let cgImage = ctx.makeImage() else { return nil }
+        return (cgImage, scaleX)
     }
     #endif
 }

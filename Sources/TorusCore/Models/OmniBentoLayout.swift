@@ -358,8 +358,7 @@ public struct OmniStatusBarStripLayout: Sendable, Equatable {
         let extraClipWidth = max(0.0, min(110.0, clipboardTrailingTextWidthPt))
         switch kind {
         case .clipboard:
-            let baseClipW = max(16.0, (clampedIcon * 0.86).rounded())
-            return baseClipW + extraClipWidth
+            return clampedIcon + extraClipWidth
         case .network:
             return max(34.0, (clampedIcon * 1.58).rounded())
         case .plugin:

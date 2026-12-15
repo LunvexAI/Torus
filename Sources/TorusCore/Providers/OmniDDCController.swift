@@ -224,6 +224,7 @@ private struct OmniDDCProbeReadings: Sendable {
     let name: String
     let brightness: OmniDDCVCPReading?
     let volume: OmniDDCVCPReading?
+    let inputSource: OmniDDCVCPReading?
 }
 
 private struct OmniDDCWriteAttempt: Sendable {
@@ -275,6 +276,7 @@ public actor OmniDDCController: OmniStateProvider {
 
     private var brightnessCode: UInt8 { UInt8(OMNI_DDC_VCP_BRIGHTNESS.rawValue) }
     private var volumeCode: UInt8 { UInt8(OMNI_DDC_VCP_VOLUME.rawValue) }
+    private var inputSourceCode: UInt8 { UInt8(OMNI_DDC_VCP_INPUT_SOURCE.rawValue) }
 
     public init(
         transport: any OmniDDCTransport = OmniDefaultDDCTransport(),
@@ -341,12 +343,16 @@ public actor OmniDDCController: OmniStateProvider {
         var updatedCache: [UInt32: OmniDDCDisplayInfo] = [:]
         var updatedMaxima: [UInt32: [UInt8: UInt16]] = [:]
         for id in snapshot.ids {
-            if let existing = displayCache[id],
+            let modeSummary = OmniDisplayModeProvider.currentModeSummary(for: id)
+            let rotationDeg = OmniDisplayModeProvider.currentRotation(for: id).rawValue
+            if var existing = displayCache[id],
                !(forceReprobeUnsupported && !existing.isControlSupported && !existing.isSoftwareDimming) {
+                existing.activeModeSummary = modeSummary
+                existing.rotationDegrees = rotationDeg
                 updatedCache[id] = existing
                 if let maxima = vcpMaxima[id] { updatedMaxima[id] = maxima }
             } else {
-                let probe = await probeDisplay(id)
+                let probe = await probeDisplay(id, modeSummary: modeSummary, rotationDegrees: rotationDeg)
                 updatedCache[id] = probe.info
                 if !probe.maxima.isEmpty { updatedMaxima[id] = probe.maxima }
             }
@@ -364,10 +370,11 @@ public actor OmniDDCController: OmniStateProvider {
     }
 
     /// 新接入显示器的探测：全部数值来自硬件或运行中 BetterDisplay CLI 真实回读，读不到或超时即标记不可用。
-    private func probeDisplay(_ id: UInt32) async -> OmniDDCProbe {
+    private func probeDisplay(_ id: UInt32, modeSummary: String?, rotationDegrees: Int) async -> OmniDDCProbe {
         let transport = self.transport
         let bCode = brightnessCode
         let vCode = volumeCode
+        let iCode = inputSourceCode
         let mode = self.backendMode
 
         let displayNameSnapshot = await ioGate.perform {
@@ -386,13 +393,24 @@ public actor OmniDDCController: OmniStateProvider {
                         brightness: bdBright,
                         volume: bdVol,
                         isMuted: bdVol.map { $0 <= 0.0001 } ?? false,
-                        isControlSupported: true
+                        isControlSupported: true,
+                        activeModeSummary: modeSummary,
+                        rotationDegrees: rotationDegrees
                     ),
                     maxima: [:]
                 )
             }
             return OmniDDCProbe(
-                info: OmniDDCDisplayInfo(id: id, name: displayNameSnapshot, brightness: 0, volume: nil, isMuted: false, isControlSupported: false),
+                info: OmniDDCDisplayInfo(
+                    id: id,
+                    name: displayNameSnapshot,
+                    brightness: 0,
+                    volume: nil,
+                    isMuted: false,
+                    isControlSupported: false,
+                    activeModeSummary: modeSummary,
+                    rotationDegrees: rotationDegrees
+                ),
                 maxima: [:]
             )
         }
@@ -401,7 +419,8 @@ public actor OmniDDCController: OmniStateProvider {
             OmniDDCProbeReadings(
                 name: transport.displayName(for: id),
                 brightness: transport.readVCP(displayID: id, code: bCode),
-                volume: transport.readVCP(displayID: id, code: vCode)
+                volume: transport.readVCP(displayID: id, code: vCode),
+                inputSource: transport.readVCP(displayID: id, code: iCode)
             )
         }
         guard let readings else {
@@ -411,7 +430,16 @@ public actor OmniDDCController: OmniStateProvider {
                    let bdBright = OmniBetterDisplayClient.readFeatureScalar(displayID: id, feature: "brightness", betterDisplayRunning: true) {
                     let bdVol = OmniBetterDisplayClient.readFeatureScalar(displayID: id, feature: "volume", betterDisplayRunning: true)
                     return OmniDDCProbe(
-                        info: OmniDDCDisplayInfo(id: id, name: displayNameSnapshot, brightness: bdBright, volume: bdVol, isMuted: bdVol.map { $0 <= 0.0001 } ?? false, isControlSupported: true),
+                        info: OmniDDCDisplayInfo(
+                            id: id,
+                            name: displayNameSnapshot,
+                            brightness: bdBright,
+                            volume: bdVol,
+                            isMuted: bdVol.map { $0 <= 0.0001 } ?? false,
+                            isControlSupported: true,
+                            activeModeSummary: modeSummary,
+                            rotationDegrees: rotationDegrees
+                        ),
                         maxima: [:]
                     )
                 }
@@ -423,7 +451,9 @@ public actor OmniDDCController: OmniStateProvider {
                     brightness: 0,
                     volume: nil,
                     isMuted: false,
-                    isControlSupported: false
+                    isControlSupported: false,
+                    activeModeSummary: modeSummary,
+                    rotationDegrees: rotationDegrees
                 ),
                 maxima: [:]
             )
@@ -456,7 +486,10 @@ public actor OmniDDCController: OmniStateProvider {
                 volume: volume,
                 isMuted: volume.map { $0 <= 0.0001 } ?? false,
                 // 只有能真实回读亮度，才认为该显示器可被本应用可靠控制。
-                isControlSupported: brightness != nil
+                isControlSupported: brightness != nil,
+                activeInputSourceCode: (brightness != nil) ? readings.inputSource?.current : nil,
+                activeModeSummary: modeSummary,
+                rotationDegrees: rotationDegrees
             ),
             maxima: maxima
         )
@@ -614,6 +647,27 @@ public actor OmniDDCController: OmniStateProvider {
             requested: volume,
             target: .volume
         )
+    }
+
+    /// 切换指定外接显示器的 DDC 输入源 (VCP 0x60)
+    @discardableResult
+    public func setInputSource(displayID: UInt32, inputSource: OmniDDCInputSource) async -> OmniDDCWriteOutcome {
+        guard var info = displayCache[displayID], info.isControlSupported else {
+            return .failed
+        }
+        let code = inputSourceCode
+        let targetRaw = inputSource.rawValue
+        let transport = self.transport
+        let wrote = await ioGate.perform { () -> Bool in
+            transport.writeVCP(displayID: displayID, code: code, value: targetRaw)
+        } ?? false
+        guard wrote else {
+            return .failed
+        }
+        info.activeInputSourceCode = targetRaw
+        displayCache[displayID] = info
+        _ = await broadcaster.yield(cachedDisplays())
+        return .verified(actual: Double(targetRaw))
     }
 
     public var cachedDisplayCount: Int {

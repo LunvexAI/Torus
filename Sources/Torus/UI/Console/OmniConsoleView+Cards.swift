@@ -1127,7 +1127,110 @@ extension OmniConsoleView {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
+                externalDisplayQuickControlsRow(for: display)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func externalDisplayQuickControlsRow(for display: OmniDDCDisplayInfo) -> some View {
+        let modeOptions = OmniDisplayModeProvider.availableModes(for: display.id)
+        HStack(spacing: 6) {
+            Menu {
+                if modeOptions.isEmpty {
+                    Button(OmniL10n.tr("console.display.noAvailableModes")) {}
+                        .disabled(true)
+                } else {
+                    ForEach(modeOptions) { option in
+                        Button {
+                            viewModel.onDisplayModeSelected(display.id, option)
+                        } label: {
+                            if option.isCurrent {
+                                Label(option.displaySummary, systemImage: "checkmark")
+                            } else {
+                                Text(option.displaySummary)
+                            }
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "rectangle.on.rectangle")
+                        .font(.system(size: 9.5))
+                    Text(display.activeModeSummary ?? OmniL10n.tr("console.display.resolutionMenu"))
+                        .font(.system(size: 10, weight: .medium))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(Color.primary.opacity(0.06))
+                .clipShape(Capsule())
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize(horizontal: true, vertical: true)
+
+            if display.isControlSupported {
+                Menu {
+                    ForEach(OmniDDCInputSource.allCases) { source in
+                        Button {
+                            viewModel.onDDCInputSourceSelected(display.id, source)
+                        } label: {
+                            if display.activeInputSource == source {
+                                Label(source.displayName, systemImage: "checkmark")
+                            } else {
+                                Text(source.displayName)
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "cable.connector")
+                            .font(.system(size: 9.5))
+                        Text(display.activeInputSource?.displayName ?? OmniL10n.tr("console.display.inputSourceMenu"))
+                            .font(.system(size: 10, weight: .medium))
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(Color.primary.opacity(0.06))
+                    .clipShape(Capsule())
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize(horizontal: true, vertical: true)
+            }
+
+            if OmniDisplayModeProvider.canRotateDisplay(display.id) {
+                Menu {
+                    ForEach(OmniDisplayRotation.allCases) { rot in
+                        let title = rot == .standard ? OmniL10n.tr("console.display.rotationStandard") : rot.shortLabel
+                        Button {
+                            viewModel.onDisplayRotationSelected(display.id, rot)
+                        } label: {
+                            if display.rotation == rot {
+                                Label(title, systemImage: "checkmark")
+                            } else {
+                                Text(title)
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "rotate.right")
+                            .font(.system(size: 9.5))
+                        Text(display.rotation == .standard ? OmniL10n.tr("console.display.rotationMenu") : display.rotation.shortLabel)
+                            .font(.system(size: 10, weight: .medium))
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(Color.primary.opacity(0.06))
+                    .clipShape(Capsule())
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize(horizontal: true, vertical: true)
+            }
+            Spacer(minLength: 0)
         }
     }
 
@@ -1498,6 +1601,20 @@ extension OmniConsoleView {
                     isActive: viewModel.isSystemDarkMode
                 ) {
                     viewModel.onToggleSystemDarkMode()
+                }
+                quickActionTile(
+                    title: OmniL10n.tr("console.system.nightShift"),
+                    icon: viewModel.isNightShiftEnabled ? "sun.haze.fill" : "sun.haze",
+                    isActive: viewModel.isNightShiftEnabled
+                ) {
+                    viewModel.onToggleNightShift()
+                }
+                quickActionTile(
+                    title: OmniL10n.tr("console.system.cleanScreen"),
+                    icon: "sparkles.rectangle.stack.fill",
+                    isActive: false
+                ) {
+                    viewModel.onStartScreenCleaning()
                 }
                 quickActionTile(
                     title: OmniL10n.tr("console.system.focus"),

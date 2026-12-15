@@ -1330,7 +1330,7 @@ final class RenderingAndDockTests: XCTestCase {
             spacing: defaultScene.capsuleSpacingPreset
         )
         XCTAssertEqual(defaultLayout.slots.map(\.kind), [.clipboard, .primary])
-        XCTAssertEqual(defaultLayout.totalWidth, 45.0, accuracy: 0.001)
+        XCTAssertEqual(defaultLayout.totalWidth, 48.0, accuracy: 0.001)
         XCTAssertEqual(defaultLayout.hitTest(pointX: 10), .clipboard)
         XCTAssertEqual(defaultLayout.hitTest(pointX: 20), .clipboard)
         XCTAssertEqual(defaultLayout.hitTest(pointX: 34), .primary)
@@ -1342,20 +1342,41 @@ final class RenderingAndDockTests: XCTestCase {
             spacing: .ultraCompact
         )
         XCTAssertEqual(allFourLayout.slots.map(\.kind), [.clipboard, .focusMic, .vitals, .primary])
-        XCTAssertEqual(allFourLayout.totalWidth, 89.0, accuracy: 0.001)
+        XCTAssertEqual(allFourLayout.totalWidth, 92.0, accuracy: 0.001)
         XCTAssertEqual(allFourLayout.hitTest(pointX: 2), .clipboard)
-        XCTAssertEqual(allFourLayout.hitTest(pointX: 26), .focusMic)
-        XCTAssertEqual(allFourLayout.hitTest(pointX: 52), .vitals)
-        XCTAssertEqual(allFourLayout.hitTest(pointX: 78), .primary)
+        XCTAssertEqual(allFourLayout.hitTest(pointX: 28), .focusMic)
+        XCTAssertEqual(allFourLayout.hitTest(pointX: 54), .vitals)
+        XCTAssertEqual(allFourLayout.hitTest(pointX: 80), .primary)
+
+        // 剪贴板胶囊应与主图标保持一致的 1:1 槽宽与相近的视觉外框体量
+        XCTAssertEqual(
+            OmniStatusBarStripLayout.slotWidth(for: .clipboard, iconSizePt: 24.0),
+            OmniStatusBarStripLayout.slotWidth(for: .primary, iconSizePt: 24.0),
+            accuracy: 0.001
+        )
 
         #if canImport(AppKit)
         let activeLayers = OmniWidgetRenderer.renderClipboardCapsuleLayers(
-            size: CGSize(width: 22, height: 22),
+            size: CGSize(width: 24, height: 24),
             scene: defaultScene,
             isPaused: false
         )
         XCTAssertTrue(activeLayers.templateImage.isTemplate)
         XCTAssertNil(activeLayers.chromaticImage)
+        if let clipTiff = activeLayers.templateImage.tiffRepresentation,
+           let clipRep = NSBitmapImageRep(data: clipTiff) {
+            var topHit = false
+            var bottomHit = false
+            for x in 0..<clipRep.pixelsWide {
+                if (clipRep.colorAt(x: x, y: max(0, Int(Double(clipRep.pixelsHigh) * 0.14)))?.alphaComponent ?? 0) > 0.4 {
+                    topHit = true
+                }
+                if (clipRep.colorAt(x: x, y: min(clipRep.pixelsHigh - 1, Int(Double(clipRep.pixelsHigh) * 0.90)))?.alphaComponent ?? 0) > 0.4 {
+                    bottomHit = true
+                }
+            }
+            XCTAssertTrue(topHit && bottomHit, "放大后的剪贴板图标顶部板夹与底部外框应饱满填满 1:1 槽位")
+        }
 
         let pausedLayers = OmniWidgetRenderer.renderClipboardCapsuleLayers(
             size: CGSize(width: 22, height: 22),
@@ -1882,5 +1903,123 @@ final class RenderingAndDockTests: XCTestCase {
         let deduped = OmniMenuBarCapsuleOrder.applyingActiveOrder(base, activeOrder: [.cpu, .cpu, .primary])
         XCTAssertEqual(deduped.count, OmniMenuBarCapsuleKind.allCases.count)
         XCTAssertEqual(deduped.filter { $0 == .cpu || $0 == .primary }, [.cpu, .primary])
+    }
+
+    func testMultiDisplayChromaticOverlayFrameAndRasterizationNeverScalesUp() throws {
+        // 1. centeredOverlayFrame：无论容器宽高如何（刘海屏加高菜单栏 / 多胶囊宽条带 / 26pt 超高图标），始终精确居中且尺寸严格等于 imageSize
+        XCTAssertEqual(
+            OmniWidgetRenderer.centeredOverlayFrame(
+                imageSize: CGSize(width: 24, height: 24),
+                in: CGRect(x: 0, y: 0, width: 24, height: 24)
+            ),
+            CGRect(x: 0, y: 0, width: 24, height: 24)
+        )
+        XCTAssertEqual(
+            OmniWidgetRenderer.centeredOverlayFrame(
+                imageSize: CGSize(width: 24, height: 24),
+                in: CGRect(x: 0, y: 0, width: 24, height: 37)
+            ),
+            CGRect(x: 0, y: 6.5, width: 24, height: 24)
+        )
+        XCTAssertEqual(
+            OmniWidgetRenderer.centeredOverlayFrame(
+                imageSize: CGSize(width: 118, height: 24),
+                in: CGRect(x: 0, y: 0, width: 118, height: 24)
+            ),
+            CGRect(x: 0, y: 0, width: 118, height: 24)
+        )
+        XCTAssertEqual(
+            OmniWidgetRenderer.centeredOverlayFrame(
+                imageSize: CGSize(width: 26, height: 26),
+                in: CGRect(x: 0, y: 0, width: 26, height: 24)
+            ),
+            CGRect(x: 0, y: -1, width: 26, height: 26)
+        )
+        XCTAssertEqual(
+            OmniWidgetRenderer.centeredOverlayFrame(
+                imageSize: .zero,
+                in: CGRect(x: 0, y: 0, width: 24, height: 24)
+            ),
+            .zero
+        )
+
+        #if canImport(AppKit)
+        // 2. 验证混屏/低分外接屏 (preferredScale = 1.0) 与 2x/3x 屏下光栅化结果严格保持点尺寸 1:1 比例
+        var chargingScene = OmniSceneState()
+        chargingScene.primaryIconStyle = .prismCapsule
+        chargingScene.isCharging = true
+        chargingScene.isPluggedIn = true
+        chargingScene.usesStatusBasedArcColor = true
+        chargingScene.batteryLevel = 0.85
+        let stripLayout = OmniStatusBarStripLayout.compute(
+            activeCapsules: [.primary],
+            iconSizePt: 24.0,
+            barHeight: 24.0,
+            primaryIconStyle: .prismCapsule
+        )
+        let composed = OmniWidgetRenderer.composeUnifiedMenuBarStrip(
+            layout: stripLayout,
+            iconPt: 24.0,
+            scale: 2.0,
+            scene: chargingScene
+        )
+        let chromaticImg = try XCTUnwrap(composed.chromaticImage)
+        XCTAssertEqual(chromaticImg.size.width, stripLayout.totalWidth, accuracy: 0.001)
+        XCTAssertEqual(chromaticImg.size.height, stripLayout.barHeight, accuracy: 0.001)
+
+        let oneX = try XCTUnwrap(OmniWidgetRenderer.rasterizeChromaticCGImage(chromaticImg, preferredScale: 1.0))
+        XCTAssertEqual(oneX.cgImage.width, Int((chromaticImg.size.width * 2.0).rounded()))
+        XCTAssertEqual(oneX.cgImage.height, Int((chromaticImg.size.height * 2.0).rounded()))
+        XCTAssertEqual(oneX.contentsScale, 2.0, accuracy: 0.001)
+        XCTAssertEqual(CGFloat(oneX.cgImage.width) / oneX.contentsScale, chromaticImg.size.width, accuracy: 0.001)
+        XCTAssertEqual(CGFloat(oneX.cgImage.height) / oneX.contentsScale, chromaticImg.size.height, accuracy: 0.001)
+
+        let twoX = try XCTUnwrap(OmniWidgetRenderer.rasterizeChromaticCGImage(chromaticImg, preferredScale: 2.0))
+        XCTAssertEqual(twoX.cgImage.width, Int((chromaticImg.size.width * 2.0).rounded()))
+        XCTAssertEqual(twoX.cgImage.height, Int((chromaticImg.size.height * 2.0).rounded()))
+        XCTAssertEqual(twoX.contentsScale, 2.0, accuracy: 0.001)
+        XCTAssertEqual(CGFloat(twoX.cgImage.width) / twoX.contentsScale, chromaticImg.size.width, accuracy: 0.001)
+
+        let threeX = try XCTUnwrap(OmniWidgetRenderer.rasterizeChromaticCGImage(chromaticImg, preferredScale: 3.0))
+        XCTAssertEqual(threeX.cgImage.width, Int((chromaticImg.size.width * 3.0).rounded()))
+        XCTAssertEqual(threeX.cgImage.height, Int((chromaticImg.size.height * 3.0).rounded()))
+        XCTAssertEqual(threeX.contentsScale, 3.0, accuracy: 0.001)
+        XCTAssertEqual(CGFloat(threeX.cgImage.width) / threeX.contentsScale, chromaticImg.size.width, accuracy: 0.001)
+
+        // 3. 验证离屏光栅化 Y 轴方向未倒置：仅启用底部蓝牙蓝音量指示点且关闭外环着色时，底部有蓝色像素、顶部全透明
+        var btDotsOnlyScene = OmniSceneState()
+        btDotsOnlyScene.primaryIconStyle = .prismCapsule
+        btDotsOnlyScene.usesStatusBasedArcColor = false
+        btDotsOnlyScene.isBluetoothAudioOutputActive = true
+        btDotsOnlyScene.usesBluetoothVolumeBlueTint = true
+        btDotsOnlyScene.bluetoothVolumeTintMode = .systemBlue
+        btDotsOnlyScene.masterVolume = 1.0
+        btDotsOnlyScene.isMuted = false
+        btDotsOnlyScene.slotMapping.baseIndicator = .masterVolume
+        let btLayers = OmniWidgetRenderer.renderAppKitLayers(
+            size: CGSize(width: 24, height: 24),
+            scale: 2.0,
+            scene: btDotsOnlyScene
+        )
+        let btChromatic = try XCTUnwrap(btLayers.chromaticImage)
+        let btRaster = try XCTUnwrap(OmniWidgetRenderer.rasterizeChromaticCGImage(btChromatic, preferredScale: 2.0))
+        let rep = NSBitmapImageRep(cgImage: btRaster.cgImage)
+
+        // NSBitmapImageRep 坐标系 y=0 为顶部，底部音量点在 120 画布 y=108 -> 48px 画布约 y=43
+        var topMaxAlpha: CGFloat = 0
+        for y in 0..<12 {
+            for x in 0..<rep.pixelsWide {
+                topMaxAlpha = max(topMaxAlpha, rep.colorAt(x: x, y: y)?.alphaComponent ?? 0)
+            }
+        }
+        var bottomMaxAlpha: CGFloat = 0
+        for y in 38..<48 {
+            for x in 12..<36 {
+                bottomMaxAlpha = max(bottomMaxAlpha, rep.colorAt(x: x, y: y)?.alphaComponent ?? 0)
+            }
+        }
+        XCTAssertEqual(topMaxAlpha, 0.0, accuracy: 0.01, "未开启外环着色时顶部区域应完全透明，不能发生 Y 轴倒置")
+        XCTAssertGreaterThan(bottomMaxAlpha, 0.5, "底部蓝牙音量蓝点应正确绘制在下半区")
+        #endif
     }
 }

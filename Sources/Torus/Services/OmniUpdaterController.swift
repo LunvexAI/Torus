@@ -46,8 +46,8 @@ public enum OmniUpdateDownloadState: Sendable, Equatable {
 public final class OmniUpdaterController: NSObject, ObservableObject {
     public static let shared = OmniUpdaterController()
 
-    @Published public private(set) var currentVersion: String = "1.0.1"
-    @Published public private(set) var buildNumber: String = "100"
+    @Published public private(set) var currentVersion: String = "1.0.2"
+    @Published public private(set) var buildNumber: String = "102"
     @Published public private(set) var updateCheckState: OmniUpdateCheckState = .idle
     @Published public private(set) var downloadState: OmniUpdateDownloadState = .idle
     @Published public private(set) var availableUpdate: OmniAvailableUpdateInfo?

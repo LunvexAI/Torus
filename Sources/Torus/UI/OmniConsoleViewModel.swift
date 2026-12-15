@@ -55,6 +55,7 @@ public final class OmniConsoleViewModel: ObservableObject {
     @Published public var connectingWiFiSSID: String? = nil
     @Published public var passwordPromptWiFiSSID: String? = nil
     @Published public var isSystemDarkMode: Bool = OmniSystemHardwareBridge.isSystemDarkModeEnabled()
+    @Published public var isNightShiftEnabled: Bool = OmniSystemHardwareBridge.isNightShiftEnabled()
     @Published public var activeBackgroundServices: Set<OmniBackgroundServiceKind> = Set(OmniBackgroundServiceKind.allCases)
     @Published public var networkDiagnosticResult: OmniNetworkDiagnosticResult = OmniNetworkDiagnosticResult()
     @Published public var isRunningNetworkLatencyTest: Bool = false
@@ -111,6 +112,9 @@ public final class OmniConsoleViewModel: ObservableObject {
     public var onDDCBrightnessChanged: @MainActor (UInt32, Double) -> Void = { _, _ in }
     public var onDDCSoftwareBrightnessChanged: @MainActor (UInt32, Double) -> Void = { _, _ in }
     public var onDDCVolumeChanged: @MainActor (UInt32, Double) -> Void = { _, _ in }
+    public var onDDCInputSourceSelected: @MainActor (UInt32, OmniDDCInputSource) -> Void = { _, _ in }
+    public var onDisplayModeSelected: @MainActor (UInt32, OmniDisplayModeOption) -> Void = { _, _ in }
+    public var onDisplayRotationSelected: @MainActor (UInt32, OmniDisplayRotation) -> Void = { _, _ in }
     public var onBuiltinDisplayBrightnessChanged: @MainActor (Double) -> Void = { _ in }
     public var onToggleHiddenDisplay: @MainActor (UInt32, Bool) -> Void = { _, _ in }
     public var onToggleHiddenAudioOutput: @MainActor (String, Bool) -> Void = { _, _ in }
@@ -255,6 +259,8 @@ public final class OmniConsoleViewModel: ObservableObject {
     public var onUpdateSpeedUnitStyle: @MainActor (OmniSpeedUnitStyle) -> Void = { _ in }
     public var onApplyCapsulePreset: @MainActor (OmniCapsulePreset) -> Void = { _ in }
     public var onToggleSystemDarkMode: @MainActor () -> Void = {}
+    public var onToggleNightShift: @MainActor () -> Void = {}
+    public var onStartScreenCleaning: @MainActor () -> Void = {}
     public var onLockScreenNow: @MainActor () -> Void = {}
     public var onStartScreenSaver: @MainActor () -> Void = {}
     public var onUpdateHardwareRefreshSchedule: @MainActor (OmniHardwareRefreshSchedule) -> Void = { _ in }

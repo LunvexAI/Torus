@@ -322,6 +322,23 @@ int32_t omni_smc_clamp_charge_limit_percent(int32_t percent) {
     return percent;
 }
 
+bool omni_smc_chte_is_inhibited(const uint8_t *bytes, uint32_t size) {
+    if (bytes == NULL) return false;
+    if (size != 1 && size != 4) return false;
+    for (uint32_t i = 0; i < size; i++) {
+        if (bytes[i] != 0) return true;
+    }
+    return false;
+}
+
+void omni_smc_chte_encode_payload(bool inhibit, uint32_t size, uint8_t *out_bytes) {
+    if (out_bytes == NULL || size == 0) return;
+    memset(out_bytes, 0, size);
+    if (inhibit) {
+        out_bytes[0] = 0x01;
+    }
+}
+
 #ifdef __APPLE__
 static bool omni_smc_read_key_raw(
     io_connect_t conn,
@@ -367,14 +384,22 @@ static bool omni_smc_read_key_raw(
     return true;
 }
 
-static bool omni_smc_write_key_byte(
+static bool omni_smc_write_key_bytes(
     io_connect_t conn,
     const char *key,
-    uint8_t byte_val,
+    const uint8_t *payload,
+    uint32_t expected_size,
     bool verify_boolean_nonzero,
     char *out_error,
     size_t err_len
 ) {
+    if (payload == NULL || expected_size < 1 || expected_size > 4) {
+        if (out_error && err_len > 0) {
+            snprintf(out_error, err_len, "SMC-ARG: invalid payload size %u for %s", expected_size, key ? key : "(null)");
+        }
+        return false;
+    }
+
     omni_smc_keydata_t in_struct;
     omni_smc_keydata_t out_struct;
     size_t out_size = sizeof(omni_smc_keydata_t);
@@ -385,7 +410,7 @@ static bool omni_smc_write_key_byte(
     in_struct.data8 = 9; // SMC_CMD_READ_KEYINFO
 
     kern_return_t kr = IOConnectCallStructMethod(conn, 2, &in_struct, sizeof(in_struct), &out_struct, &out_size);
-    if (kr != kIOReturnSuccess || out_struct.result != 0 || out_struct.keyInfo.dataSize != 1) {
+    if (kr != kIOReturnSuccess || out_struct.result != 0 || out_struct.keyInfo.dataSize != expected_size) {
         if (out_error && err_len > 0) {
             snprintf(out_error, err_len, "SMC-KI: key %s info failed (kr=0x%x, res=%d, sz=%u)",
                      key, kr, (int)out_struct.result, out_struct.keyInfo.dataSize);
@@ -397,8 +422,8 @@ static bool omni_smc_write_key_byte(
     memset(&out_struct, 0, sizeof(out_struct));
     in_struct.key = omni_smc_fourcc_to_uint32(key);
     in_struct.data8 = 6; // SMC_CMD_WRITE_BYTES
-    in_struct.keyInfo.dataSize = 1;
-    in_struct.bytes[0] = byte_val;
+    in_struct.keyInfo.dataSize = expected_size;
+    memcpy(in_struct.bytes, payload, expected_size);
     out_size = sizeof(omni_smc_keydata_t);
 
     kr = IOConnectCallStructMethod(conn, 2, &in_struct, sizeof(in_struct), &out_struct, &out_size);
@@ -412,24 +437,44 @@ static bool omni_smc_write_key_byte(
 
     uint32_t rb_size = 0;
     uint8_t rb_bytes[32] = {0};
-    if (!omni_smc_read_key_raw(conn, key, NULL, &rb_size, rb_bytes) || rb_size < 1) {
+    if (!omni_smc_read_key_raw(conn, key, NULL, &rb_size, rb_bytes) || rb_size < expected_size) {
         if (out_error && err_len > 0) {
             snprintf(out_error, err_len, "SMC-RB: readback %s failed", key);
         }
         return false;
     }
 
-    bool rb_ok = verify_boolean_nonzero
-        ? ((rb_bytes[0] != 0) == (byte_val != 0))
-        : (rb_bytes[0] == byte_val);
+    bool rb_ok = false;
+    if (verify_boolean_nonzero) {
+        bool want_nonzero = false;
+        bool got_nonzero = false;
+        for (uint32_t i = 0; i < expected_size; i++) {
+            if (payload[i] != 0) want_nonzero = true;
+            if (rb_bytes[i] != 0) got_nonzero = true;
+        }
+        rb_ok = (got_nonzero == want_nonzero);
+    } else {
+        rb_ok = (memcmp(rb_bytes, payload, expected_size) == 0);
+    }
     if (!rb_ok) {
         if (out_error && err_len > 0) {
             snprintf(out_error, err_len, "SMC-RB: %s mismatch (wrote 0x%02x, read 0x%02x)",
-                     key, (unsigned)byte_val, (unsigned)rb_bytes[0]);
+                     key, (unsigned)payload[0], (unsigned)rb_bytes[0]);
         }
         return false;
     }
     return true;
+}
+
+static bool omni_smc_write_key_byte(
+    io_connect_t conn,
+    const char *key,
+    uint8_t byte_val,
+    bool verify_boolean_nonzero,
+    char *out_error,
+    size_t err_len
+) {
+    return omni_smc_write_key_bytes(conn, key, &byte_val, 1, verify_boolean_nonzero, out_error, err_len);
 }
 #endif
 
@@ -451,6 +496,15 @@ omni_smc_charge_limit_status_t omni_smc_read_charge_limit(void) {
 
     uint32_t sz = 0;
     uint8_t bytes[32] = {0};
+    if (omni_smc_read_key_raw(conn, "CHTE", NULL, &sz, bytes) && (sz == 4 || sz == 1)) {
+        status.supported = true;
+        status.charging_inhibited = omni_smc_chte_is_inhibited(bytes, sz);
+        status.hardware_limit_percent = -1;
+        snprintf(status.backend_key, sizeof(status.backend_key), "%s", "CHTE");
+        IOServiceClose(conn);
+        return status;
+    }
+
     static const char *apple_silicon_keys[] = {"CH0B", "CH0C"};
     for (size_t i = 0; i < 2; i++) {
         if (omni_smc_read_key_raw(conn, apple_silicon_keys[i], NULL, &sz, bytes) && sz == 1) {
@@ -503,6 +557,17 @@ bool omni_smc_write_charge_control(
 
     uint32_t sz = 0;
     uint8_t bytes[32] = {0};
+    if (omni_smc_read_key_raw(conn, "CHTE", NULL, &sz, bytes) && (sz == 4 || sz == 1)) {
+        if (out_backend_key && key_len > 0) {
+            snprintf(out_backend_key, key_len, "%s", "CHTE");
+        }
+        uint8_t payload[4] = {0, 0, 0, 0};
+        omni_smc_chte_encode_payload(inhibit_charging, sz, payload);
+        bool ok = omni_smc_write_key_bytes(conn, "CHTE", payload, sz, true, out_error, err_len);
+        IOServiceClose(conn);
+        return ok;
+    }
+
     static const char *apple_silicon_keys[] = {"CH0B", "CH0C"};
     for (size_t i = 0; i < 2; i++) {
         const char *k = apple_silicon_keys[i];
@@ -529,7 +594,7 @@ bool omni_smc_write_charge_control(
 
     IOServiceClose(conn);
     if (out_error && err_len > 0) {
-        snprintf(out_error, err_len, "SMC-NOKEY: CH0B/CH0C/BCLM not present on this Mac");
+        snprintf(out_error, err_len, "SMC-NOKEY: CHTE/CH0B/CH0C/BCLM not present on this Mac");
     }
     return false;
 #else

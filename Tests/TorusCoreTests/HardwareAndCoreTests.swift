@@ -40,7 +40,8 @@ private final class OmniDDCMockTransport: OmniDDCTransport, @unchecked Sendable 
     init(
         ids: [UInt32] = [101],
         brightness: (UInt16, UInt16)? = nil,
-        volume: (UInt16, UInt16)? = nil
+        volume: (UInt16, UInt16)? = nil,
+        inputSource: (UInt16, UInt16)? = nil
     ) {
         self.ids = ids
         for id in ids {
@@ -50,6 +51,9 @@ private final class OmniDDCMockTransport: OmniDDCTransport, @unchecked Sendable 
             }
             if let v = volume {
                 perCode[UInt8(OMNI_DDC_VCP_VOLUME.rawValue)] = OmniDDCVCPReading(current: v.0, maximum: v.1)
+            }
+            if let inp = inputSource {
+                perCode[UInt8(OMNI_DDC_VCP_INPUT_SOURCE.rawValue)] = OmniDDCVCPReading(current: inp.0, maximum: inp.1)
             }
             readings[id] = perCode
         }
@@ -1052,5 +1056,96 @@ final class HardwareAndCoreTests: XCTestCase {
         XCTAssertEqual(decodedLegacy.copyCount, 1)
         XCTAssertEqual(decodedLegacy.contentKind, .text)
         XCTAssertEqual(decodedLegacy.filePaths, [])
+    }
+
+    func testDDCInputSourceParsingAndWriteOutcome() async throws {
+        // 1. VCP 0x60 精确匹配与高位含厂商标志字节的兼容解析
+        XCTAssertEqual(OmniDDCInputSource.fromRawVCP(0x11), .hdmi1)
+        XCTAssertEqual(OmniDDCInputSource.fromRawVCP(0x010F), .displayPort1)
+        XCTAssertEqual(OmniDDCInputSource.fromRawVCP(0x1B), .usbC1)
+        XCTAssertNil(OmniDDCInputSource.fromRawVCP(0x00FE))
+
+        // 2. 旧版 OmniDDCDisplayInfo JSON 缺失新字段时可平滑解码
+        let legacyDisplayJSON = #"{"id":42,"name":"Dell U2723QE","brightness":0.7,"isControlSupported":true}"#.data(using: .utf8)!
+        let legacyDecoded = try JSONDecoder().decode(OmniDDCDisplayInfo.self, from: legacyDisplayJSON)
+        XCTAssertEqual(legacyDecoded.id, 42)
+        XCTAssertNil(legacyDecoded.activeInputSourceCode)
+        XCTAssertNil(legacyDecoded.activeModeSummary)
+        XCTAssertNil(legacyDecoded.activeInputSource)
+
+        // 3. 硬件 DDC 输入源读取、写成功更新缓存、以及写失败诚实返回 .failed
+        let mock = OmniDDCMockTransport(
+            ids: [201],
+            brightness: (60, 100),
+            inputSource: (0x0F, 0x1F)
+        )
+        let controller = OmniDDCController(transport: mock)
+        let initial = await controller.refreshTopology()
+        XCTAssertEqual(initial.first?.activeInputSource, .displayPort1)
+
+        let switchOutcome = await controller.setInputSource(displayID: 201, inputSource: .hdmi1)
+        XCTAssertEqual(switchOutcome, .verified(actual: Double(OmniDDCInputSource.hdmi1.rawValue)))
+        let afterSuccess = await controller.cachedDisplays()
+        XCTAssertEqual(afterSuccess.first?.activeInputSource, .hdmi1)
+
+        mock.setWriteSucceeds(false)
+        let failOutcome = await controller.setInputSource(displayID: 201, inputSource: .usbC1)
+        XCTAssertEqual(failOutcome, .failed)
+        let afterFailure = await controller.cachedDisplays()
+        XCTAssertEqual(afterFailure.first?.activeInputSource, .hdmi1, "写失败时缓存输入源不得伪造变更")
+    }
+
+    func testDisplayModeCatalogDeduplicationAndSorting() {
+        XCTAssertEqual(
+            OmniDisplayModeCatalog.formatSummary(width: 2560, height: 1440, refreshRateHz: 120, isHiDPI: true),
+            "2560×1440 HiDPI · 120Hz"
+        )
+        XCTAssertEqual(
+            OmniDisplayModeCatalog.formatSummary(width: 1920, height: 1080, refreshRateHz: 0, isHiDPI: false),
+            "1920×1080"
+        )
+
+        let raw: [OmniDisplayModeOption] = [
+            OmniDisplayModeOption(width: 800, height: 600, pixelWidth: 800, pixelHeight: 600, refreshRateHz: 60, isHiDPI: false, isCurrent: false),
+            OmniDisplayModeOption(width: 2560, height: 1440, pixelWidth: 2560, pixelHeight: 1440, refreshRateHz: 60, isHiDPI: false, isCurrent: false),
+            OmniDisplayModeOption(width: 2560, height: 1440, pixelWidth: 5120, pixelHeight: 2880, refreshRateHz: 60, isHiDPI: true, isCurrent: false),
+            OmniDisplayModeOption(width: 2560, height: 1440, pixelWidth: 5120, pixelHeight: 2880, refreshRateHz: 120, isHiDPI: true, isCurrent: false),
+            OmniDisplayModeOption(width: 3840, height: 2160, pixelWidth: 3840, pixelHeight: 2160, refreshRateHz: 60, isHiDPI: false, isCurrent: false),
+            OmniDisplayModeOption(width: 1920, height: 1080, pixelWidth: 3840, pixelHeight: 2160, refreshRateHz: 60, isHiDPI: true, isCurrent: true)
+        ]
+
+        let normalized = OmniDisplayModeCatalog.normalizeAndDeduplicate(raw, limit: 3)
+        // 800x600 被过滤；(2560x1440@60) HiDPI 击败 LoDPI；limit=3 截断时必须保住 isCurrent
+        XCTAssertEqual(normalized.count, 3)
+        XCTAssertEqual(normalized[0].width, 3840)
+        XCTAssertEqual(normalized[1].width, 2560)
+        XCTAssertEqual(normalized[1].refreshRateHz, 120)
+        XCTAssertTrue(normalized[1].isHiDPI)
+        XCTAssertTrue(normalized.contains(where: { $0.isCurrent && $0.width == 1920 && $0.isHiDPI }))
+    }
+
+    func testDisplayRotationNormalizationAndQuickCommands() throws {
+        // 1. 旋转角度四档与负角度/浮点误差归一化
+        XCTAssertEqual(OmniDisplayRotation(degrees: 0), .standard)
+        XCTAssertEqual(OmniDisplayRotation(degrees: 90), .quarter)
+        XCTAssertEqual(OmniDisplayRotation(degrees: 180), .half)
+        XCTAssertEqual(OmniDisplayRotation(degrees: 270), .threeQuarter)
+        XCTAssertEqual(OmniDisplayRotation(degrees: -90), .threeQuarter)
+        XCTAssertEqual(OmniDisplayRotation(degrees: 450), .quarter)
+        XCTAssertEqual(OmniDisplayRotation(degrees: .nan), .standard)
+        XCTAssertEqual(OmniDisplayRotation.quarter.shortLabel, "90°")
+
+        // 2. OmniDDCDisplayInfo 缺省 rotationDegrees 向后兼容解码
+        let legacyDisplayJSON = #"{"id":42,"name":"Dell U2723QE","brightness":0.7}"#.data(using: .utf8)!
+        let decoded = try JSONDecoder().decode(OmniDDCDisplayInfo.self, from: legacyDisplayJSON)
+        XCTAssertNil(decoded.rotationDegrees)
+        XCTAssertEqual(decoded.rotation, .standard)
+
+        // 3. 命令面板能精准检索新增「夜览」与「清洁屏幕」指令
+        let items = OmniCommandPaletteEngine.buildCatalog(scene: OmniSceneState(), snippets: [])
+        let nightShiftHits = OmniCommandPaletteEngine.search(query: "夜览", in: items)
+        XCTAssertTrue(nightShiftHits.contains(where: { $0.action == .toggleNightShift }))
+        let cleanHits = OmniCommandPaletteEngine.search(query: "clean", in: items)
+        XCTAssertTrue(cleanHits.contains(where: { $0.action == .startScreenCleaning }))
     }
 }

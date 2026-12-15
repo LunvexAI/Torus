@@ -227,6 +227,43 @@ int main(void) {
         if (!st.supported) {
             assert(st.backend_key[0] == '\0');
         }
+
+        // 验证 CHTE 4 字节与 1 字节编解码及异常长度隔离
+        uint8_t chte4[4] = {0xFF, 0xFF, 0xFF, 0xFF};
+        omni_smc_chte_encode_payload(true, 4, chte4);
+        assert(chte4[0] == 0x01 && chte4[1] == 0x00 && chte4[2] == 0x00 && chte4[3] == 0x00);
+        assert(omni_smc_chte_is_inhibited(chte4, 4) == true);
+
+        omni_smc_chte_encode_payload(false, 4, chte4);
+        assert(chte4[0] == 0x00 && chte4[1] == 0x00 && chte4[2] == 0x00 && chte4[3] == 0x00);
+        assert(omni_smc_chte_is_inhibited(chte4, 4) == false);
+
+        uint8_t chte1[1] = {0x00};
+        omni_smc_chte_encode_payload(true, 1, chte1);
+        assert(chte1[0] == 0x01);
+        assert(omni_smc_chte_is_inhibited(chte1, 1) == true);
+        omni_smc_chte_encode_payload(false, 1, chte1);
+        assert(chte1[0] == 0x00);
+        assert(omni_smc_chte_is_inhibited(chte1, 1) == false);
+
+        assert(omni_smc_chte_is_inhibited(NULL, 4) == false);
+        assert(omni_smc_chte_is_inhibited(chte4, 0) == false);
+        assert(omni_smc_chte_is_inhibited(chte4, 2) == false);
+    }
+
+    // 11. 验证 DDC/CI VCP 0x60 输入源切换指令帧与异或校验和
+    {
+        uint8_t input_pkt[7] = {0};
+        omni_ddc_build_set_vcp_packet(OMNI_DDC_VCP_INPUT_SOURCE, 0x11, input_pkt); // HDMI 1
+        assert(input_pkt[0] == 0x51);
+        assert(input_pkt[1] == 0x84);
+        assert(input_pkt[2] == 0x03);
+        assert(input_pkt[3] == 0x60);
+        assert(input_pkt[4] == 0x00);
+        assert(input_pkt[5] == 0x11);
+        uint8_t xor_sum = 0x6E;
+        for (int i = 0; i < 6; i++) xor_sum ^= input_pkt[i];
+        assert(input_pkt[6] == xor_sum);
     }
 
     printf("[PASS] TorusHardwareBridge C Test Suite: all assertions passed.\n");

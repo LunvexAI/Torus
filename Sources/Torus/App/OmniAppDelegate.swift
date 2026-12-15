@@ -312,6 +312,7 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
                 }
                 self.refreshAccessibilityTrustStatus()
                 self.viewModel.isSystemDarkMode = OmniSystemHardwareBridge.isSystemDarkModeEnabled()
+                self.viewModel.isNightShiftEnabled = OmniSystemHardwareBridge.isNightShiftEnabled()
                 self.currentScene.privilegedHelperStatus = OmniPrivilegedHelperManager.shared.refreshStatus()
                 self.refreshUI()
                 self.settingsWindowController?.resurfaceIfVisible()
@@ -1025,7 +1026,7 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
         refreshUI()
 
         _ = presentOnboardingIfNeeded()
-        NSLog("Torus (环枢状态台) v1.0.1 已就绪")
+        NSLog("Torus (环枢状态台) v1.0.2 已就绪")
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

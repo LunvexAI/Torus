@@ -340,30 +340,28 @@ extension OmniWidgetRenderer {
         ignoresNextOnly: Bool = false
     ) -> (templateImage: NSImage, chromaticImage: NSImage?) {
         let strokeScale = CGFloat(scene.ringStrokeStyle.lineWidth / 1.5)
-        let boardLineWidth = max(6.0, 6.8 * strokeScale)
-        let textLineWidth = max(5.6, 6.2 * strokeScale)
+        let boardLineWidth = max(6.4, 7.2 * strokeScale)
+        let textLineWidth = max(5.8, 6.4 * strokeScale)
         let showsPausedAmber = (isPaused || ignoresNextOnly) && scene.usesStatusBasedArcColor
         let iconStyle = scene.clipboardPreferences.menuIconStyle
 
         let templateImage = makeFlippedCanvasImage(size: size, isTemplate: true) { ctx in
-            // 当宽度略窄于高度时保持 120×120 正方形坐标系水平居中，避免板夹或图标被压扁
+            // makeFlippedCanvasImage 已按 bounds.width / 120 缩放，此处统一对齐到 min(width, height) / 120 并居中，避免二次压扁
             if size.width > 1.0 && size.height > 1.0 && abs(size.width - size.height) > 0.5 {
-                let minSide = min(size.width, size.height)
-                let scaleX = size.width / minSide
-                let scaleY = size.height / minSide
-                let targetScale = min(scaleX, scaleY)
-                let offsetX = (120.0 * (scaleX - targetScale)) / (2.0 * scaleX)
-                let offsetY = (120.0 * (scaleY - targetScale)) / (2.0 * scaleY)
-                ctx.translateBy(x: offsetX, y: offsetY)
-                ctx.scaleBy(x: targetScale / scaleX, y: targetScale / scaleY)
+                let fitRatio = min(size.width, size.height) / size.width
+                let logicalW = 120.0
+                let logicalH = 120.0 * (size.height / size.width)
+                let scaledSide = 120.0 * fitRatio
+                ctx.translateBy(x: (logicalW - scaledSide) / 2.0, y: (logicalH - scaledSide) / 2.0)
+                ctx.scaleBy(x: fitRatio, y: fitRatio)
             }
             switch iconStyle {
             case .board:
-                let boardRect = CGRect(x: 24.0, y: 22.0, width: 72.0, height: 84.0)
+                let boardRect = CGRect(x: 19.0, y: 18.0, width: 82.0, height: 90.0)
                 let boardPath = CGPath(
                     roundedRect: boardRect,
-                    cornerWidth: 13.0,
-                    cornerHeight: 13.0,
+                    cornerWidth: 14.0,
+                    cornerHeight: 14.0,
                     transform: nil
                 )
                 ctx.setStrokeColor(NSColor.black.cgColor)
@@ -371,10 +369,10 @@ extension OmniWidgetRenderer {
                 ctx.addPath(boardPath)
                 ctx.strokePath()
 
-                let clipCutout = CGRect(x: 38.0, y: 10.0, width: 44.0, height: 20.0)
+                let clipCutout = CGRect(x: 35.0, y: 8.0, width: 50.0, height: 22.0)
                 ctx.clear(clipCutout)
-                let clipRect = CGRect(x: 42.0, y: 12.0, width: 36.0, height: 15.0)
-                let clipPath = CGPath(roundedRect: clipRect, cornerWidth: 6.5, cornerHeight: 6.5, transform: nil)
+                let clipRect = CGRect(x: 39.0, y: 10.0, width: 42.0, height: 17.0)
+                let clipPath = CGPath(roundedRect: clipRect, cornerWidth: 7.5, cornerHeight: 7.5, transform: nil)
                 ctx.setFillColor(NSColor.black.cgColor)
                 ctx.addPath(clipPath)
                 ctx.fillPath()
@@ -382,27 +380,27 @@ extension OmniWidgetRenderer {
                 ctx.setStrokeColor(NSColor.black.withAlphaComponent(0.88).cgColor)
                 ctx.setLineWidth(textLineWidth)
                 ctx.setLineCap(.round)
-                for (y, endX) in [(50.0, 80.0), (68.0, 80.0), (86.0, 66.0)] {
-                    ctx.move(to: CGPoint(x: 40.0, y: y))
+                for (y, endX) in [(48.0, 84.0), (67.0, 84.0), (86.0, 68.0)] {
+                    ctx.move(to: CGPoint(x: 36.0, y: y))
                     ctx.addLine(to: CGPoint(x: endX, y: y))
                     ctx.strokePath()
                 }
             case .scissors, .paperclip:
                 let symbolName = (iconStyle == .scissors) ? "scissors" : "paperclip"
                 if let symImg = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil) {
-                    let cfg = NSImage.SymbolConfiguration(pointSize: 70.0, weight: .medium)
+                    let cfg = NSImage.SymbolConfiguration(pointSize: 80.0, weight: .medium)
                     let configured = symImg.withSymbolConfiguration(cfg) ?? symImg
                     drawSymbolFlipped(
                         configured,
                         in: ctx,
                         center: CGPoint(x: 60.0, y: 60.0),
-                        size: CGSize(width: 78.0, height: 78.0)
+                        size: CGSize(width: 90.0, height: 90.0)
                     )
                 }
             }
 
             if (isPaused || ignoresNextOnly) && !showsPausedAmber {
-                let badgeRect = CGRect(x: 88.0, y: 12.0, width: 20.0, height: 20.0)
+                let badgeRect = CGRect(x: 92.0, y: 8.0, width: 22.0, height: 22.0)
                 if ignoresNextOnly {
                     ctx.setStrokeColor(NSColor.black.cgColor)
                     ctx.setLineWidth(5.5)
@@ -420,16 +418,14 @@ extension OmniWidgetRenderer {
 
         let chromaticImage = makeFlippedCanvasImage(size: size, isTemplate: false) { ctx in
             if size.width > 1.0 && size.height > 1.0 && abs(size.width - size.height) > 0.5 {
-                let minSide = min(size.width, size.height)
-                let scaleX = size.width / minSide
-                let scaleY = size.height / minSide
-                let targetScale = min(scaleX, scaleY)
-                let offsetX = (120.0 * (scaleX - targetScale)) / (2.0 * scaleX)
-                let offsetY = (120.0 * (scaleY - targetScale)) / (2.0 * scaleY)
-                ctx.translateBy(x: offsetX, y: offsetY)
-                ctx.scaleBy(x: targetScale / scaleX, y: targetScale / scaleY)
+                let fitRatio = min(size.width, size.height) / size.width
+                let logicalW = 120.0
+                let logicalH = 120.0 * (size.height / size.width)
+                let scaledSide = 120.0 * fitRatio
+                ctx.translateBy(x: (logicalW - scaledSide) / 2.0, y: (logicalH - scaledSide) / 2.0)
+                ctx.scaleBy(x: fitRatio, y: fitRatio)
             }
-            let badgeRect = CGRect(x: 86.0, y: 10.0, width: 24.0, height: 24.0)
+            let badgeRect = CGRect(x: 90.0, y: 6.0, width: 24.0, height: 24.0)
             if ignoresNextOnly {
                 ctx.setStrokeColor(NSColor.systemOrange.cgColor)
                 ctx.setLineWidth(6.0)

@@ -56,6 +56,23 @@ public struct OmniNowPlayingSnapshot: Sendable, Equatable, Hashable {
         !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// 比较面向 UI 展示的实质内容是否一致（忽略 sampleDate 轮询时间戳，进度按整秒粒度比对）
+    public func hasSameDisplayState(as other: OmniNowPlayingSnapshot) -> Bool {
+        let posA = positionSeconds.map { Int($0.rounded(.towardZero)) }
+        let posB = other.positionSeconds.map { Int($0.rounded(.towardZero)) }
+        let durA = durationSeconds.map { Int($0.rounded(.towardZero)) }
+        let durB = other.durationSeconds.map { Int($0.rounded(.towardZero)) }
+        return isPlaying == other.isPlaying
+            && title == other.title
+            && artist == other.artist
+            && album == other.album
+            && playerName == other.playerName
+            && durA == durB
+            && posA == posB
+            && artworkData == other.artworkData
+            && sourceBundleID == other.sourceBundleID
+    }
+
     /// 区分视频/直播平台与音乐/播客源，用于在菜单栏胶囊匹配合适徽标
     public var isVideoPlatform: Bool {
         let lower = playerName.lowercased()
@@ -206,7 +223,21 @@ public enum OmniAudioProcessAttribution: Sendable {
         "com.apple.ical",
         "com.apple.reminders",
         "com.microsoft.vscode",
-        "com.todesktop.230313mzl4w4u92"
+        "com.todesktop.230313mzl4w4u92",
+        "com.tencent.xinwechat",
+        "com.alibaba.dingtalkmac",
+        "com.electron.lark",
+        "com.bytedance.feishu",
+        "com.tinyspeck.slackmacgap",
+        "ru.keepcoder.telegram",
+        "org.telegram.desktop",
+        "us.zoom.xos",
+        "com.tencent.meeting",
+        "com.raycast.macos",
+        "com.apple.screencaptureui",
+        "com.apple.quicklook.ui.helper",
+        "com.exafunction.windsurf",
+        "com.google.antigravity"
     ]
 
     public static func attribute(
@@ -378,7 +409,12 @@ public enum OmniDesktopPlayerTitleParser: Sendable {
         SupportedApp(bundleID: "com.apple.podcasts", displayName: "Podcasts", splitsArtist: true),
         SupportedApp(bundleID: "com.bilibili.bilibili", displayName: "Bilibili", splitsArtist: false),
         SupportedApp(bundleID: "tv.danmaku.bili", displayName: "Bilibili", splitsArtist: false),
-        SupportedApp(bundleID: "com.ximalaya.tingmac", displayName: "Himalaya", splitsArtist: true)
+        SupportedApp(bundleID: "com.ximalaya.tingmac", displayName: "Himalaya", splitsArtist: true),
+        SupportedApp(bundleID: "com.apple.TV", displayName: "Apple TV", splitsArtist: false),
+        SupportedApp(bundleID: "com.firecore.infuse", displayName: "Infuse", splitsArtist: false),
+        SupportedApp(bundleID: "io.mpv", displayName: "mpv", splitsArtist: false),
+        SupportedApp(bundleID: "com.elmedia.player", displayName: "Elmedia", splitsArtist: false),
+        SupportedApp(bundleID: "com.tidal.desktop", displayName: "TIDAL", splitsArtist: true)
     ]
 
     private static let ignoredTitles: Set<String> = [
@@ -935,6 +971,76 @@ public enum OmniWebMediaTabParser: Sendable {
         return false
     }
 
+    private static let positiveMediaFileExtensions: [String] = [
+        ".mp4", ".m3u8", ".mp3", ".flac", ".m4a", ".wav", ".webm", ".mkv", ".mov"
+    ]
+
+    private static let positiveMediaPathSegments: [String] = [
+        "/watch", "/video/", "/videos/", "/play", "/player", "/live/", "/stream",
+        "/movie", "/anime", "/bangumi", "/episode", "/podcast", "/lecture/",
+        "/lesson/", "/course/", "/music", "/track/", "/album/", "/audio/",
+        "/vod/", "/mv/", "/zvideo/"
+    ]
+
+    private static let positiveMediaHostLabels: Set<String> = [
+        "music", "video", "videos", "tv", "live", "fm", "radio", "podcast",
+        "vod", "play", "movie", "media", "stream", "course",
+        "emby", "jellyfin", "plex", "navidrome", "subsonic"
+    ]
+
+    private static let positiveMediaTitleKeywords: [String] = [
+        "lecture", "episode", "season", "podcast", "livestream",
+        "official video", "music video", "soundtrack", "audiobook", "radio",
+        "播放", "直播", "视频", "电影", "播客", "有声书",
+        ".mp4", ".mkv", ".mp3", ".flac"
+    ]
+
+    /// 正向网页媒体信号门禁：排除普通论坛/博客/官网/文档页面被误认为正在播放
+    public static func hasPositiveWebMediaSignal(urlString: String, tabTitle: String) -> Bool {
+        let trimmedTitle = tabTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if ["▶ ", "▶︎ ", "🔊 "].contains(where: { trimmedTitle.hasPrefix($0) }) {
+            return true
+        }
+        guard let url = URL(string: urlString.trimmingCharacters(in: .whitespacesAndNewlines)),
+              let rawHost = url.host?.lowercased(), !rawHost.isEmpty else {
+            return false
+        }
+        let host = rawHost.hasPrefix("www.") ? String(rawHost.dropFirst(4)) : rawHost
+        let path = url.path.lowercased()
+
+        if positiveMediaFileExtensions.contains(where: { path.hasSuffix($0) || path.contains($0 + "?") }) {
+            return true
+        }
+        if positiveMediaPathSegments.contains(where: { path.contains($0) }) {
+            return true
+        }
+        let hostLabels = host.split(separator: ".").map(String.init)
+        if hostLabels.contains(where: { positiveMediaHostLabels.contains($0) }) {
+            let isAuthOrAdmin = path.contains("login") || path.contains("auth") || path.contains("admin") || path.contains("settings")
+            if !isAuthOrAdmin {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// 浏览器窗口标题兜底的正向媒体关键词门禁（无 AppleScript 浏览器专用）
+    public static func hasPositiveMediaWindowTitleSignal(_ rawTitle: String) -> Bool {
+        let trimmed = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        if ["▶ ", "▶︎ ", "🔊 "].contains(where: { trimmed.hasPrefix($0) }) {
+            return true
+        }
+        let lower = trimmed.lowercased()
+        if positiveMediaTitleKeywords.contains(where: { lower.contains($0) }) {
+            return true
+        }
+        if lower.range(of: #"第\s*\d+\s*[讲集期章]"#, options: .regularExpression) != nil {
+            return true
+        }
+        return false
+    }
+
     public static func parse(
         urlString: String,
         tabTitle: String,
@@ -1171,6 +1277,9 @@ public enum OmniWebMediaTabParser: Sendable {
         if allowNonMediaCheck && isLikelyNonMediaWebPage(urlString: urlString, tabTitle: tabTitle) {
             return nil
         }
+        guard hasPositiveWebMediaSignal(urlString: urlString, tabTitle: tabTitle) else {
+            return nil
+        }
 
         let sourceLabel: String = {
             if let rawHost = url.host?.lowercased(), !rawHost.isEmpty {
@@ -1226,6 +1335,9 @@ public enum OmniWebMediaTabParser: Sendable {
         if allowGenericFallback, cleaned.count >= 2 {
             let lowerCleaned = cleaned.lowercased()
             if nonMediaWindowTitleKeywords.contains(where: { lowerCleaned.contains($0) }) {
+                return nil
+            }
+            guard hasPositiveMediaWindowTitleSignal(windowTitle) else {
                 return nil
             }
             return OmniNowPlayingSnapshot(
@@ -1529,7 +1641,7 @@ public actor OmniNowPlayingProvider {
         }()
         let orderedWindows = collectOrderedStandardWindows()
 
-        // 3. 优先检查 CoreAudio 证实正在发声的浏览器（前台浏览器优先）
+        // 3. 优先检查 CoreAudio 证实正在发声的浏览器（前台浏览器优先，所有匹配均做 450ms 持续发声复核过滤短暂提示音）
         let audibleBrowsersOrdered = orderedBrowsers(
             runningBundles: runningBundles,
             frontmostBundle: frontmostBundle,
@@ -1544,13 +1656,11 @@ public actor OmniNowPlayingProvider {
                 audioResult: audioResult,
                 isAudible: true
             ) {
-                if match.isGenericFallback {
-                    let sustained = await confirmSustainedAudioOutput(
-                        forBundleID: browser.bundleID,
-                        runningApps: runningApps
-                    )
-                    guard sustained else { continue }
-                }
+                let sustained = await confirmSustainedAudioOutput(
+                    forBundleID: browser.bundleID,
+                    runningApps: runningApps
+                )
+                guard sustained else { continue }
                 return match.snapshot
             }
         }
@@ -1793,7 +1903,7 @@ public actor OmniNowPlayingProvider {
         forBundleID bundleID: String,
         runningApps: [OmniAudioProcessAttribution.RunningAppInfo]
     ) async -> Bool {
-        try? await Task.sleep(nanoseconds: 350_000_000)
+        try? await Task.sleep(nanoseconds: 450_000_000)
         let activeAudioProcesses = OmniSystemHardwareBridge.enumerateActiveAudioOutputProcesses()
         let recheck = OmniAudioProcessAttribution.attribute(
             processes: activeAudioProcesses,
@@ -1814,15 +1924,18 @@ public actor OmniNowPlayingProvider {
             let script = buildBrowserBatchAppleScript(for: browser)
             let res = await runOsascriptWithStatus(script)
             recordAutomationErrorIfNeeded(res.errorOutput, bundleID: browser.bundleID)
-            if res.exitCode == 0,
-               let result = OmniWebMediaTabParser.parseBrowserTabsBatchDetailed(
+            if res.exitCode == 0 {
+                // AppleScript 已成功枚举全部分页；若无媒体标签页命中，直接返回 nil，绝不跌落窗口标题猜谜
+                guard let result = OmniWebMediaTabParser.parseBrowserTabsBatchDetailed(
                     res.output,
                     browserBundleID: browser.bundleID,
                     browserDisplayName: browser.appName,
                     audibleWebContentPIDs: browser.isSafari ? audioResult.audibleWebContentPIDs : [],
                     allowGenericActiveTabFallback: isAudible,
                     isBrowserAudible: isAudible
-               ) {
+                ) else {
+                    return nil
+                }
                 var snap = result.snapshot
                 snap.isPlaying = isAudible
                 return OmniWebMediaTabParser.BatchMatchResult(

@@ -634,14 +634,19 @@ final class TierOneTwoRoadmapTests: XCTestCase {
             )
         }
 
-        // 3. 出声浏览器激活常见日常开发/AI/云平台/搜索/本地网页时不得在通用兜底中误判为正在播放
+        // 3. 出声浏览器激活常见日常开发/AI/云平台/论坛/文章/官网等非媒体网页时不得在通用兜底中误判为正在播放
         let blockedAudiblePages: [(String, String)] = [
             ("https://github.com/LunvexAI/Torus", "LunvexAI/Torus: Native macOS control center"),
             ("https://dash.cloudflare.com/overview", "Cloudflare Dashboard"),
             ("https://al.geekfunlab.com/settings", "Settings | Umami"),
             ("https://chatgpt.com/c/12345", "ChatGPT"),
             ("https://www.google.com/search?q=mac", "mac - Google Search"),
-            ("http://localhost:4173/", "Torus Local Preview")
+            ("http://localhost:4173/", "Torus Local Preview"),
+            ("https://linux.do/t/topic/1776670", "新推广方式：开源推广 - LINUX DO"),
+            ("https://torus.lunvexai.com/", "Torus（环枢）— 原生 macOS 菜单栏控制中心"),
+            ("https://www.v2ex.com/t/1024000", "Mac 菜单栏工具有什么推荐 - V2EX"),
+            ("https://juejin.cn/post/73123456789", "SwiftUI 性能优化实践 - 掘金"),
+            ("https://news.ycombinator.com/item?id=12345", "Show HN: Native macOS Status Center | Hacker News")
         ]
         for (url, title) in blockedAudiblePages {
             let batch = "0\(sep)0\(sep)\(url)\(sep)\(title)"
@@ -655,7 +660,31 @@ final class TierOneTwoRoadmapTests: XCTestCase {
                 ),
                 "Generic fallback must ignore daily web page \(url)"
             )
+            XCTAssertFalse(
+                OmniWebMediaTabParser.hasPositiveWebMediaSignal(urlString: url, tabTitle: title),
+                "Non-media page \(url) must not pass positive media gate"
+            )
         }
+
+        // 无 AppleScript 浏览器窗口标题兜底同样拒绝非媒体论坛/官网标题，仅放行明确媒体/播放标识标题
+        XCTAssertNil(OmniWebMediaTabParser.parseBrowserWindowTitle(
+            windowTitle: "新推广方式：开源推广 - LINUX DO - Google Chrome",
+            browserBundleID: "com.google.Chrome",
+            browserDisplayName: "Google Chrome",
+            allowGenericFallback: true
+        ))
+        XCTAssertNil(OmniWebMediaTabParser.parseBrowserWindowTitle(
+            windowTitle: "Torus — macOS 状态中心 — Mozilla Firefox",
+            browserBundleID: "org.mozilla.firefox",
+            browserDisplayName: "Firefox",
+            allowGenericFallback: true
+        ))
+        XCTAssertNotNil(OmniWebMediaTabParser.parseBrowserWindowTitle(
+            windowTitle: "▶ 播客访谈 Ep.12 — Mozilla Firefox",
+            browserBundleID: "org.mozilla.firefox",
+            browserDisplayName: "Firefox",
+            allowGenericFallback: true
+        ))
 
         // 4. 出声浏览器访问小众视频站仍正常识别，且不抢占已知非媒体标签页
         let customVideoBatch = "0\(sep)0\(sep)https://play.customvod.net/watch/8899\(sep)流浪地球3 预告片"
@@ -698,5 +727,40 @@ final class TierOneTwoRoadmapTests: XCTestCase {
             parentPIDProvider: { _ in nil }
         )
         XCTAssertTrue(devAttr.audibleHosts.isEmpty)
+
+        // 7. OmniNowPlayingSnapshot.hasSameDisplayState(as:) 忽略 sampleDate 差异，但对真实播放状态/曲目/整秒进度敏感
+        let t0 = Date(timeIntervalSince1970: 1_700_000_000)
+        let snapA = OmniNowPlayingSnapshot(
+            isPlaying: true,
+            title: "Track One",
+            artist: "Artist",
+            playerName: "Music",
+            durationSeconds: 180.0,
+            positionSeconds: 42.1,
+            sourceBundleID: "com.apple.Music",
+            sampleDate: t0
+        )
+        let snapSameSec = OmniNowPlayingSnapshot(
+            isPlaying: true,
+            title: "Track One",
+            artist: "Artist",
+            playerName: "Music",
+            durationSeconds: 180.0,
+            positionSeconds: 42.9,
+            sourceBundleID: "com.apple.Music",
+            sampleDate: t0.addingTimeInterval(3.0)
+        )
+        let snapNextSec = OmniNowPlayingSnapshot(
+            isPlaying: true,
+            title: "Track One",
+            artist: "Artist",
+            playerName: "Music",
+            durationSeconds: 180.0,
+            positionSeconds: 43.0,
+            sourceBundleID: "com.apple.Music",
+            sampleDate: t0.addingTimeInterval(4.0)
+        )
+        XCTAssertTrue(snapA.hasSameDisplayState(as: snapSameSec))
+        XCTAssertFalse(snapA.hasSameDisplayState(as: snapNextSec))
     }
 }

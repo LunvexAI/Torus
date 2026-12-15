@@ -4,7 +4,7 @@
 # dist/torus.rb；只有 dist/torus.rb 才能随 GitHub Release / tap 发布。
 # CI 的 Enforce release gate 会校验 dist/torus.rb 里是 64 位十六进制摘要。
 cask "torus" do
-  version "1.0.1"
+  version "1.0.2"
   sha256 :no_check
 
   url "https://github.com/LunvexAI/Torus/releases/download/v#{version}/Torus-#{version}.dmg"

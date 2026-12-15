@@ -4,6 +4,42 @@ All notable releases and engineering updates of **Torus** are documented in this
 
 本文档记录 **Torus（环枢）** 的版本发布与能力演进（英文在上，中文在下）。官方网站：[torus.lunvexai.com](https://torus.lunvexai.com)。
 
+## [1.0.2] - 2026-12-16
+
+### English
+
+Feature & stability update **Torus v1.0.2** (Version `1.0.2`, Build `102`), delivering multi-display icon scaling fixes, stricter Now Playing web media gating, `CHTE` battery firmware support, DDC/CI input switching, public CoreGraphics display mode & rotation controls, Night Shift, and Clean Screen locking mode.
+
+#### External Display Controls, Charge Firmware & System Quick Tools
+- **AppleSMC `CHTE` Charge Limit Support (`macOS 15.7+`)**: Extends `TorusHardwareBridge` with 4-byte and 1-byte `CHTE` key detection, payload encoding, and write-then-readback verification alongside existing `CH0B`, `CH0C`, and `BCLM` support.
+- **DDC/CI Input Source Switching (MCCS VCP `0x60`)**: Reads current active external display input sources during topology discovery and lets you switch inputs (`DisplayPort 1/2`, `HDMI 1/2`, `USB-C 1/2`, `DVI`, `VGA`) directly from external display cards with real hardware outcome verification.
+- **Public CoreGraphics Resolution, Refresh Rate & Apple Silicon Rotation**: Uses public `CGDisplayMode` APIs (zero private overrides, zero admin password) to switch resolutions, HiDPI scaling, and refresh rates with readback verification, plus `0° / 90° / 180° / 270°` rotation controls on Apple Silicon external displays.
+- **Night Shift Toggle & Full-Screen Clean Screen Mode**: Adds a live Night Shift quick tile (`CoreBrightness` runtime bridge) and a full-screen **Clean Screen Mode** (`OmniScreenCleaningController` covering all displays, locking keypresses when Accessibility is granted, and exiting via `⌥⌘C`, triple `Esc`, or the center button), both wired into the cockpit quick-action grid and `⌘K` command palette.
+
+#### Menu Bar Visual & Media Detection Fixes
+- **Multi-Display Chromatic Overlay Scaling Fix**: Rasterizes `OmniDualLayerStatusView` chromatic overlays at an explicit high-DPI scale (`max(windowScale, maxScreenScale, 2.0)`), locks the layer to `.resize` at exact point bounds, overrides `viewDidChangeBackingProperties()`, and observes `NSApplication.didChangeScreenParametersNotification` so the primary ring no longer balloons 200% across mixed `1x` / `2x` displays.
+- **1:1 Menu Bar Clipboard Icon & Tighter Proportions**: Restores the standalone Clipboard capsule slot width to full `1:1` icon proportions matching the primary icon and removes the unintended secondary Y-axis squishing transform.
+- **Positive Web Media Gate & Idle Redraw Elimination**: Replaces the generic fallback allowlist with positive media URL/title signals, prevents AppleScript tab-enumeration empty results from falling back to window-title guessing, expands sustained 450ms CoreAudio re-verification across all browser matches, filters IM/conferencing/IDE chimes, and compares display-relevant Now Playing state (`hasSameDisplayState(as:)`) to stop per-poll redundant UI redraws.
+
+---
+
+### 简体中文
+
+**Torus（环枢）v1.0.2**（版本号 `1.0.2`，构建号 `102`）重点修复多屏混用主图标缩放异常、剪贴板图标偏小与网页正在播放误报，并新增 `CHTE` 新固件充电上限、DDC/CI 输入源切换、分辨率与刷新率/旋转切换、夜览开关及清洁屏幕全屏锁定模式。
+
+#### 外接显示器控制、新固件限充与系统快捷工具
+- **AppleSMC 充电上限新增 `CHTE`（macOS 15.7+）固件支持**：在原有 `CH0B` / `CH0C` / `BCLM` 基础上新增 4 字节与 1 字节 `CHTE` 键位探测、载荷编码与写后回读校验。
+- **DDC/CI 输入源一键切换（MCCS VCP `0x60`）**：拓扑探测回读当前显示器输入源，支持在外接屏卡片中一键切换 `DisplayPort 1/2`、`HDMI 1/2`、`USB-C 1/2`、`DVI` 与 `VGA`，严格返回真实硬件结果。
+- **公开 CoreGraphics 分辨率 / 刷新率 / Apple Silicon 旋转控制**：通过公开 `CGDisplayMode` 接口（无需私有覆盖与管理员密码）切换分辨率、HiDPI 缩放与刷新率并回读校验；Apple Silicon 外接屏同步支持 `0° / 90° / 180° / 270°` 方向旋转切换。
+- **夜览护眼（Night Shift）与清洁屏幕全屏锁定模式**：系统快捷卡片拓展为 2×3 网格并同步接入 `⌘K` 命令面板，新增「夜览护眼」实时切换与全屏纯黑「清洁屏幕」模式（覆盖所有显示器，已授辅助功能时锁定误触按键，支持 `⌥⌘C`、2 秒内连按 3 次 `Esc` 或居中按钮安全退出）。
+
+#### 菜单栏双图层与正在播放精准修复
+- **修复多屏混用主图标彩色环异常放大 200% Bug**：显式指定高分率离屏光栅化并锁定 `.resize` 居中点矩形，覆写 `viewDidChangeBackingProperties()` 并监听屏参变化，彻底消除 `1x` / `2x` 多屏切换时外环突然变大的错位。
+- **菜单栏剪贴板图标 1:1 放大与比例校准**：恢复剪贴板胶囊与主图标一致的 `1:1` 槽宽，移除非正方形画布二次压扁问题并放大绘制尺寸。
+- **「正在播放」正向媒体门禁与零空转刷新**：改用正向音视频信号门禁拦截普通论坛/文档/官网误识别，修复 AppleScript 枚举无媒体标签后错误跌落窗口标题猜谜的漏洞，将 CoreAudio `450ms` 持续发声复核扩展至全部浏览器匹配并隔离微信/飞书/会议等提示音，同时按展示内容去重跳过无效 UI 重绘。
+
+---
+
 ## [1.0.1] - 2026-12-15
 
 ### English

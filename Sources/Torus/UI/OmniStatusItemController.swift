@@ -9,6 +9,9 @@ import AppKit
 @MainActor
 public final class OmniDualLayerStatusView: NSView {
     private let chromaticOverlayLayer = CALayer()
+    private var cachedChromaticImage: NSImage?
+    private var chromaticImageSize: CGSize = .zero
+    private var chromaticRasterScale: CGFloat = 2.0
     private var hoverTrackingArea: NSTrackingArea?
     /// 各菜单栏胶囊在局部视图坐标中的实时热区列表（用于多胶囊各自独立悬停预览）
     public var capsuleHotRects: [(kind: OmniMenuBarCapsuleKind, rect: CGRect)] = []
@@ -27,7 +30,9 @@ public final class OmniDualLayerStatusView: NSView {
         super.init(frame: frameRect)
         wantsLayer = true
         chromaticOverlayLayer.frame = bounds
-        chromaticOverlayLayer.contentsGravity = .center
+        chromaticOverlayLayer.contentsGravity = .resize
+        chromaticOverlayLayer.minificationFilter = .trilinear
+        chromaticOverlayLayer.magnificationFilter = .linear
         layer?.addSublayer(chromaticOverlayLayer)
     }
 
@@ -89,12 +94,38 @@ public final class OmniDualLayerStatusView: NSView {
         }
     }
 
-    override public func layout() {
-        super.layout()
+    private func updateChromaticOverlayGeometry() {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        chromaticOverlayLayer.frame = bounds
+        chromaticOverlayLayer.frame = OmniWidgetRenderer.centeredOverlayFrame(
+            imageSize: chromaticImageSize,
+            in: bounds
+        )
+        chromaticOverlayLayer.contentsScale = chromaticRasterScale
         CATransaction.commit()
+    }
+
+    public func refreshForBackingOrBoundsChange() {
+        let targetScale = max(
+            window?.backingScaleFactor ?? 2.0,
+            NSScreen.screens.map(\.backingScaleFactor).max() ?? 2.0,
+            2.0
+        )
+        if let cached = cachedChromaticImage, targetScale > chromaticRasterScale + 0.01 {
+            applyChromaticImage(cached, scale: targetScale)
+        } else {
+            updateChromaticOverlayGeometry()
+        }
+    }
+
+    override public func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        refreshForBackingOrBoundsChange()
+    }
+
+    override public func layout() {
+        super.layout()
+        updateChromaticOverlayGeometry()
         refreshCapsuleHotRects()
     }
 
@@ -115,14 +146,36 @@ public final class OmniDualLayerStatusView: NSView {
     }
 
     public func applyChromaticImage(_ chromaticImg: NSImage?, scale: CGFloat) {
+        cachedChromaticImage = chromaticImg
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        chromaticOverlayLayer.contentsScale = scale
         if let chromaticImg {
-            var rect = CGRect(origin: .zero, size: chromaticImg.size)
-            chromaticOverlayLayer.contents = chromaticImg.cgImage(forProposedRect: &rect, context: nil, hints: nil)
-            chromaticOverlayLayer.isHidden = false
+            let targetScale = max(
+                scale,
+                window?.backingScaleFactor ?? 2.0,
+                NSScreen.screens.map(\.backingScaleFactor).max() ?? 2.0,
+                2.0
+            )
+            if let rasterized = OmniWidgetRenderer.rasterizeChromaticCGImage(
+                chromaticImg,
+                preferredScale: targetScale
+            ) {
+                chromaticImageSize = chromaticImg.size
+                chromaticRasterScale = rasterized.contentsScale
+                chromaticOverlayLayer.frame = OmniWidgetRenderer.centeredOverlayFrame(
+                    imageSize: chromaticImageSize,
+                    in: bounds
+                )
+                chromaticOverlayLayer.contentsScale = rasterized.contentsScale
+                chromaticOverlayLayer.contents = rasterized.cgImage
+                chromaticOverlayLayer.isHidden = false
+            } else {
+                chromaticImageSize = .zero
+                chromaticOverlayLayer.contents = nil
+                chromaticOverlayLayer.isHidden = true
+            }
         } else {
+            chromaticImageSize = .zero
             chromaticOverlayLayer.contents = nil
             chromaticOverlayLayer.isHidden = true
         }
@@ -143,6 +196,7 @@ public final class OmniStatusItemController: NSObject, NSViewToolTipOwner {
     private var currentClipboardPreferences = OmniClipboardPreferences()
     private var scrollEventMonitor: Any?
     private var currentRightClickAction: OmniRightClickAction = .contextMenu
+    private var screenParametersObserver: NSObjectProtocol?
     private var hoverEnabledCapsules: Set<OmniMenuBarCapsuleKind> = OmniMenuBarCapsuleKind.defaultHoverEnabledCapsules
     private var hoverAutoDismissesOnMouseLeave: Bool = OmniHoverPreviewPolicy.defaultAutoDismissesOnMouseLeave
     private var hoverOpenDelayMs: Int = OmniHoverPreviewPolicy.initialOpenDelayMilliseconds
@@ -226,10 +280,26 @@ public final class OmniStatusItemController: NSObject, NSViewToolTipOwner {
             self.dualLayerView.onScrollWheelDelta?(Double(event.scrollingDeltaY), event.hasPreciseScrollingDeltas)
             return nil
         }
+
+        screenParametersObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let button = self.statusItem.button else { return }
+                self.dualLayerView.frame = button.bounds
+                self.dualLayerView.refreshForBackingOrBoundsChange()
+            }
+        }
     }
 
     /// 注销本地事件监听（应用退出时调用）
     public func invalidate() {
+        if let observer = screenParametersObserver {
+            NotificationCenter.default.removeObserver(observer)
+            screenParametersObserver = nil
+        }
         hoverOpenTask?.cancel()
         hoverOpenTask = nil
         hoverCloseTask?.cancel()
@@ -326,11 +396,13 @@ public final class OmniStatusItemController: NSObject, NSViewToolTipOwner {
         currentStripLayout = stripLayout
         statusItem.length = stripLayout.totalWidth
 
-        let scale = statusItem.button?.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
+        let maxScreenScale = NSScreen.screens.map(\.backingScaleFactor).max() ?? 2.0
+        let windowScale = statusItem.button?.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
+        let renderScale = max(windowScale, maxScreenScale, 2.0)
         let (templateImg, chromaticImg) = OmniWidgetRenderer.composeUnifiedMenuBarStrip(
             layout: stripLayout,
             iconPt: iconPt,
-            scale: scale,
+            scale: renderScale,
             scene: scene,
             isClipboardPaused: isClipboardPaused,
             clipboardIgnoresNextOnly: clipboardIgnoresNextOnly,
@@ -354,7 +426,7 @@ public final class OmniStatusItemController: NSObject, NSViewToolTipOwner {
                 button.addToolTip(tipRect, owner: self, userData: nil)
             }
         }
-        dualLayerView.applyChromaticImage(chromaticImg, scale: scale)
+        dualLayerView.applyChromaticImage(chromaticImg, scale: renderScale)
 
         guard !skipDockUpdate else { return }
         // 同步更新 Dock 图标（带分桶防抖 + 品牌蓝/静态/圆角瓷砖渲染）

@@ -1379,7 +1379,7 @@ extension OmniAppDelegate {
                       self.currentScene.readsRunningMediaTrackInfo || self.currentScene.showsNowPlayingCapsule else {
                     return
                 }
-                if self.currentScene.nowPlaying != snapshot {
+                if !self.currentScene.nowPlaying.hasSameDisplayState(as: snapshot) {
                     self.currentScene.nowPlaying = snapshot
                     self.refreshUI()
                 }

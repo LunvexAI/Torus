@@ -56,17 +56,23 @@ uint32_t omni_smc_fourcc_to_uint32(const char *key);
 typedef struct {
     bool supported;
     bool charging_inhibited;
-    int32_t hardware_limit_percent; // Intel BCLM 返回 50~100；Apple Silicon 仅停充开关 CH0B/CH0C 时返回 -1
+    int32_t hardware_limit_percent; // Intel BCLM 返回 50~100；Apple Silicon 仅停充开关 CHTE/CH0B/CH0C 时返回 -1
     char backend_key[8];
 } omni_smc_charge_limit_status_t;
 
 /// 将充电上限百分比安全钳制到 [50, 100] 区间
 int32_t omni_smc_clamp_charge_limit_percent(int32_t percent);
 
-/// 只读探测当前设备 AppleSMC 充电限制键（CH0B / CH0C / BCLM）与停充状态；无键或台式机诚实返回 supported = false
+/// 判定 CHTE (4 字节或 1 字节) 读数是否处于停充状态
+bool omni_smc_chte_is_inhibited(const uint8_t *bytes, uint32_t size);
+
+/// 按 CHTE 键长 (4 字节或 1 字节) 编码停充/恢复负载
+void omni_smc_chte_encode_payload(bool inhibit, uint32_t size, uint8_t *out_bytes);
+
+/// 只读探测当前设备 AppleSMC 充电限制键（CHTE / CH0B / CH0C / BCLM）与停充状态；无键或台式机诚实返回 supported = false
 omni_smc_charge_limit_status_t omni_smc_read_charge_limit(void);
 
-/// 向 AppleSMC 写入停充开关（CH0B/CH0C）或百分比上限（BCLM）并强制执行 read-back 回读校验；需要 root 特权助手权限
+/// 向 AppleSMC 写入停充开关（CHTE/CH0B/CH0C）或百分比上限（BCLM）并强制执行 read-back 回读校验；需要 root 特权助手权限
 bool omni_smc_write_charge_control(
     bool inhibit_charging,
     int32_t bclm_percent,
@@ -78,10 +84,11 @@ bool omni_smc_write_charge_control(
 
 /// DDC/CI VCP 标准控制码定义
 typedef enum {
-    OMNI_DDC_VCP_BRIGHTNESS = 0x10,
-    OMNI_DDC_VCP_CONTRAST   = 0x12,
-    OMNI_DDC_VCP_VOLUME     = 0x62,
-    OMNI_DDC_VCP_MUTE       = 0x8D
+    OMNI_DDC_VCP_BRIGHTNESS   = 0x10,
+    OMNI_DDC_VCP_CONTRAST     = 0x12,
+    OMNI_DDC_VCP_INPUT_SOURCE = 0x60,
+    OMNI_DDC_VCP_VOLUME       = 0x62,
+    OMNI_DDC_VCP_MUTE         = 0x8D
 } omni_ddc_vcp_code_t;
 
 /// 构造标准 DDC/CI Set VCP 7字节 I2C 负载包（含 0x6E 目标地址异或校验和）

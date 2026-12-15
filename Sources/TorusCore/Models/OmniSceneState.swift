@@ -119,6 +119,38 @@ public struct OmniPeripheralInfo: Sendable, Equatable, Hashable, Identifiable, C
     }
 }
 
+/// 外接显示器 MCCS 标准输入源 (VCP 0x60)
+public enum OmniDDCInputSource: UInt16, CaseIterable, Sendable, Equatable, Hashable, Codable, Identifiable {
+    case displayPort1 = 0x0F
+    case displayPort2 = 0x10
+    case hdmi1        = 0x11
+    case hdmi2        = 0x12
+    case usbC1        = 0x1B
+    case usbC2        = 0x1C
+    case dvi1         = 0x03
+    case vga1         = 0x01
+
+    public var id: UInt16 { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .displayPort1: return "DisplayPort 1"
+        case .displayPort2: return "DisplayPort 2"
+        case .hdmi1:        return "HDMI 1"
+        case .hdmi2:        return "HDMI 2"
+        case .usbC1:        return "USB-C 1"
+        case .usbC2:        return "USB-C 2"
+        case .dvi1:         return "DVI"
+        case .vga1:         return "VGA"
+        }
+    }
+
+    public static func fromRawVCP(_ raw: UInt16) -> OmniDDCInputSource? {
+        if let exact = OmniDDCInputSource(rawValue: raw) { return exact }
+        return OmniDDCInputSource(rawValue: raw & 0x00FF)
+    }
+}
+
 /// 外接显示器 DDC/CI 与软件调光状态模型
 public struct OmniDDCDisplayInfo: Sendable, Equatable, Hashable, Identifiable, Codable {
     public var id: UInt32                       // CGDirectDisplayID
@@ -128,6 +160,17 @@ public struct OmniDDCDisplayInfo: Sendable, Equatable, Hashable, Identifiable, C
     public var isMuted: Bool
     public var isControlSupported: Bool
     public var isSoftwareDimming: Bool
+    public var activeInputSourceCode: UInt16?
+    public var activeModeSummary: String?
+    public var rotationDegrees: Int?
+
+    public var activeInputSource: OmniDDCInputSource? {
+        activeInputSourceCode.flatMap(OmniDDCInputSource.fromRawVCP)
+    }
+
+    public var rotation: OmniDisplayRotation {
+        rotationDegrees.map { OmniDisplayRotation(degrees: Double($0)) } ?? .standard
+    }
 
     public init(
         id: UInt32,
@@ -136,7 +179,10 @@ public struct OmniDDCDisplayInfo: Sendable, Equatable, Hashable, Identifiable, C
         volume: Double? = nil,
         isMuted: Bool = false,
         isControlSupported: Bool = true,
-        isSoftwareDimming: Bool = false
+        isSoftwareDimming: Bool = false,
+        activeInputSourceCode: UInt16? = nil,
+        activeModeSummary: String? = nil,
+        rotationDegrees: Int? = nil
     ) {
         self.id = id
         self.name = name
@@ -145,10 +191,14 @@ public struct OmniDDCDisplayInfo: Sendable, Equatable, Hashable, Identifiable, C
         self.isMuted = isMuted
         self.isControlSupported = isControlSupported
         self.isSoftwareDimming = isSoftwareDimming
+        self.activeInputSourceCode = activeInputSourceCode
+        self.activeModeSummary = activeModeSummary
+        self.rotationDegrees = rotationDegrees
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, name, brightness, volume, isMuted, isControlSupported, isSoftwareDimming
+        case activeInputSourceCode, activeModeSummary, rotationDegrees
     }
 
     public init(from decoder: any Decoder) throws {
@@ -160,6 +210,9 @@ public struct OmniDDCDisplayInfo: Sendable, Equatable, Hashable, Identifiable, C
         isMuted = try c.decodeIfPresent(Bool.self, forKey: .isMuted) ?? false
         isControlSupported = try c.decodeIfPresent(Bool.self, forKey: .isControlSupported) ?? true
         isSoftwareDimming = try c.decodeIfPresent(Bool.self, forKey: .isSoftwareDimming) ?? false
+        activeInputSourceCode = try c.decodeIfPresent(UInt16.self, forKey: .activeInputSourceCode)
+        activeModeSummary = try c.decodeIfPresent(String.self, forKey: .activeModeSummary)
+        rotationDegrees = try c.decodeIfPresent(Int.self, forKey: .rotationDegrees)
     }
 }
 
