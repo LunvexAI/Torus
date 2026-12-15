@@ -1076,6 +1076,13 @@ public struct OmniClipboardPanelView: View {
             onTransformWithAI: { entry, mode in
                 await viewModel.onTransformClipboardEntryWithAI(entry, mode)
             },
+            onExtractTagsWithAI: { entry in
+                await viewModel.onExtractClipboardTagsWithAI(entry)
+            },
+            onSearchByTag: { tag in
+                searchQuery = tag
+                debouncedQuery = tag
+            },
             onSmartSaveSnippetWithAI: { entry in
                 guard let suggestion = await viewModel.onSmartSaveEntryAsSnippetWithAI(entry) else {
                     return nil

@@ -297,11 +297,13 @@ public final class OmniConsoleViewModel: ObservableObject {
     public var onParseAICommandQuery: @MainActor (String) async -> (actions: [OmniCommandAction], summary: String?) = { _ in ([], nil) }
     public var onRunHardwareAIDiagnosis: @MainActor () -> Void = {}
     public var onRefreshAppleIntelligenceStatus: @MainActor () -> Void = {}
+    public var onAppearAppleIntelligenceSection: @MainActor () -> Void = {}
     public var onRunAppleIntelligenceSelfTest: @MainActor () -> Void = {}
     public var onToggleAutomationRule: @MainActor (UUID, Bool) -> Void = { _, _ in }
     public var onAddAutomationRule: @MainActor (OmniAutomationRule) -> Void = { _ in }
     public var onDeleteAutomationRule: @MainActor (UUID) -> Void = { _ in }
     public var onTransformClipboardEntryWithAI: @MainActor (OmniClipboardEntry, OmniAIClipboardTransformMode) async -> Result<String, OmniAppleIntelligenceError> = { _, _ in .failure(.emptyInput) }
+    public var onExtractClipboardTagsWithAI: @MainActor (OmniClipboardEntry) async -> Result<[String], OmniAppleIntelligenceError> = { _ in .failure(.emptyInput) }
     public var onSmartSaveEntryAsSnippetWithAI: @MainActor (OmniClipboardEntry) async -> OmniAISnippetSuggestion? = { _ in nil }
     public var onInstallPluginTemplate: @MainActor (OmniLocalIconPluginTemplate) -> Void = { _ in }
     public var onSelectPreferredLocalPlugin: @MainActor (String?) -> Void = { _ in }

@@ -61,7 +61,7 @@
       <div class="legal-back-row">
         <a href="index.html" class="legal-back-link">&lsaquo; <span data-i18n="legal.backHome">返回首页</span></a>
         <div class="legal-badge-row">
-          <span class="legal-pill" id="cl-live-release-status">v1.0.2</span>
+          <span class="legal-pill" id="cl-live-release-status">v1.0.3</span>
           <a href="https://github.com/LunvexAI/Torus/blob/main/CHANGELOG.md" target="_blank" rel="noopener" class="legal-pill">CHANGELOG.md</a>
         </div>
       </div>
@@ -87,11 +87,47 @@
           <article class="cl-release-card">
             <div class="cl-release-head">
               <div class="cl-ver-left">
-                <span class="cl-ver-pill">v1.0.2 (Build 102)</span>
+                <span class="cl-ver-pill">v1.0.3 (Build 103)</span>
                 <span class="cl-date">2026-12-16 · 最新正式版</span>
               </div>
               <div class="legal-badge-row">
-                <a id="cl-latest-dmg-link" href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn">下载 Torus-1.0.2.dmg</a>
+                <a id="cl-latest-dmg-link" href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn">下载 Torus-1.0.3.dmg</a>
+              </div>
+            </div>
+
+            <div class="cl-group">
+              <h3>Apple Intelligence 修复与端侧智能增强</h3>
+              <ul class="cl-list">
+                <li data-cl-tags="fix">
+                  <span class="cl-tag fix">修复</span>
+                  <span><strong>根除端侧模型可用性误判与自检卡死</strong>：新增只读探针门禁 <code>shouldRunAutoProbe</code> 与跳过时状态恢复机制，彻底修复永远停留在「正在测试端侧 FoundationModels 模型响应...」的问题；同时检测 <code>.default</code> 与 <code>.permissiveContentTransformations</code> 实例，改用中性自检提示与 12 秒超时熔断，并在设置页及菜单入口自动复核。</span>
+                </li>
+                <li data-cl-tags="workflow">
+                  <span class="cl-tag workflow">效率</span>
+                  <span><strong>剪贴板端侧中英互译、排版整理与 <code>.contentTagging</code> 标签提取</strong>：在侧滑预览中新增中英自动互译、日志文本排版整理，以及基于专用 <code>contentTagging</code> 适配器的可点击主题标签（点击即过滤历史）；文本预览与编辑框同步启用原生 Apple <strong>Writing Tools</strong>。</span>
+                </li>
+                <li data-cl-tags="hw,workflow">
+                  <span class="cl-tag hw">硬件</span>
+                  <span><strong>流式功耗诊断、<code>⌘K</code> 扩展控制与 4 项新 <code>AppIntents</code></strong>：系统负载钻取页升级 <code>prewarm</code> + <code>streamResponse</code> 流式吐字；<code>⌘K</code> 与 Siri / Spotlight 快捷指令新增夜览切换、清洁屏幕、外接屏输入源切换与端侧硬件诊断 / 剪贴板摘要动作。</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="sha-pill" style="margin:16px 0 0;">
+              <span>SHA-256:</span>
+              <code id="cl-sha-v103">1b89a3cfc596276bc44565f7d351506ade6cffc6f8ba704174cb4f1335432985</code>
+              <button type="button" class="sha-copy" data-copy-target="cl-sha-v103" data-i18n="common.copy">复制</button>
+            </div>
+          </article>
+
+          <article class="cl-release-card">
+            <div class="cl-release-head">
+              <div class="cl-ver-left">
+                <span class="cl-ver-pill upcoming">v1.0.2 (Build 102)</span>
+                <span class="cl-date">2026-12-16 · 历史版本</span>
+              </div>
+              <div class="legal-badge-row">
+                <a href="https://github.com/LunvexAI/Torus/releases/tag/v1.0.2" target="_blank" rel="noopener" class="apple-chevron-link">Torus-1.0.2.dmg &rsaquo;</a>
               </div>
             </div>
 
@@ -251,11 +287,47 @@
           <article class="cl-release-card">
             <div class="cl-release-head">
               <div class="cl-ver-left">
-                <span class="cl-ver-pill">v1.0.2 (Build 102)</span>
+                <span class="cl-ver-pill">v1.0.3 (Build 103)</span>
                 <span class="cl-date">2026-12-16 · Latest Release</span>
               </div>
               <div class="legal-badge-row">
-                <a href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn">Download Torus-1.0.2.dmg</a>
+                <a href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn">Download Torus-1.0.3.dmg</a>
+              </div>
+            </div>
+
+            <div class="cl-group">
+              <h3>Apple Intelligence Fixes &amp; On-Device Expansion</h3>
+              <ul class="cl-list">
+                <li data-cl-tags="fix">
+                  <span class="cl-tag fix">Fix</span>
+                  <span><strong>Self-Test Hanging &amp; Eligibility Fix</strong>: Introduces read-only auto-probe gating (<code>shouldRunAutoProbe</code>), deterministic UI recovery, cache resets on Refresh, multi-instance availability checks, guardrail-safe self-test prompts, and a 12s timeout guard.</span>
+                </li>
+                <li data-cl-tags="workflow">
+                  <span class="cl-tag workflow">Workflow</span>
+                  <span><strong>Clipboard Translation, Formatting Cleanup, Tagging &amp; Native Writing Tools</strong>: Adds bidirectional CN/EN translation, log/text formatting cleanup, clickable semantic tags powered by <code>SystemLanguageModel(useCase: .contentTagging)</code>, and macOS 15.1+ <code>NSTextView</code> Writing Tools integration.</span>
+                </li>
+                <li data-cl-tags="hw,workflow">
+                  <span class="cl-tag hw">Hardware</span>
+                  <span><strong>Streaming Diagnostics, Extended <code>⌘K</code> &amp; 4 New <code>AppIntents</code></strong>: Streams hardware diagnostics via <code>prewarm()</code> + <code>streamResponse</code>, and brings Night Shift, Appearance toggle, Clean Screen, DDC/CI input switching, and AI summary/diagnosis actions to <code>⌘K</code> and Siri / Shortcuts.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="sha-pill" style="margin:16px 0 0;">
+              <span>SHA-256:</span>
+              <code id="cl-sha-v103-en">1b89a3cfc596276bc44565f7d351506ade6cffc6f8ba704174cb4f1335432985</code>
+              <button type="button" class="sha-copy" data-copy-target="cl-sha-v103-en" data-i18n="common.copy">Copy</button>
+            </div>
+          </article>
+
+          <article class="cl-release-card">
+            <div class="cl-release-head">
+              <div class="cl-ver-left">
+                <span class="cl-ver-pill upcoming">v1.0.2 (Build 102)</span>
+                <span class="cl-date">2026-12-16 · Previous Release</span>
+              </div>
+              <div class="legal-badge-row">
+                <a href="https://github.com/LunvexAI/Torus/releases/tag/v1.0.2" target="_blank" rel="noopener" class="apple-chevron-link">Torus-1.0.2.dmg &rsaquo;</a>
               </div>
             </div>
 

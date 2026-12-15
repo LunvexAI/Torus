@@ -325,6 +325,7 @@ extension OmniSettingsView {
                     brandAccent: brandAccent,
                     onRefresh: { viewModel.onRefreshAppleIntelligenceStatus() },
                     onRunSelfTest: { viewModel.onRunAppleIntelligenceSelfTest() },
+                    onAppearRefresh: { viewModel.onAppearAppleIntelligenceSection() },
                     onOpenSystemSettings: {
                         viewModel.onOpenSystemSettings("x-apple.systempreferences:com.apple.Siri-Settings.extension")
                     }
@@ -1441,6 +1442,7 @@ private struct OmniAppleIntelligenceCardBody: View {
     let brandAccent: Color
     let onRefresh: () -> Void
     let onRunSelfTest: () -> Void
+    let onAppearRefresh: () -> Void
     let onOpenSystemSettings: () -> Void
 
     var body: some View {
@@ -1524,6 +1526,9 @@ private struct OmniAppleIntelligenceCardBody: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+        .onAppear {
+            onAppearRefresh()
         }
     }
 

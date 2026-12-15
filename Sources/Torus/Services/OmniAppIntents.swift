@@ -12,6 +12,10 @@ public final class OmniAppIntentsBridge {
     public var onSwitchSceneProfile: (@MainActor (OmniSceneProfile) -> String)?
     public var onToggleMicMute: (@MainActor () -> String)?
     public var onQuerySystemSummary: (@MainActor () -> String)?
+    public var onToggleNightShift: (@MainActor () -> String)?
+    public var onStartScreenCleaning: (@MainActor () -> String)?
+    public var onRunHardwareAIDiagnosis: (@MainActor () async -> String)?
+    public var onSummarizeLatestClipboard: (@MainActor () async -> String)?
 
     private init() {}
 }
@@ -163,6 +167,78 @@ public struct TorusSystemSummaryIntent: AppIntent {
 }
 
 @available(macOS 14.0, *)
+public struct TorusToggleNightShiftIntent: AppIntent {
+    public static let title: LocalizedStringResource = "切换 Torus 夜览护眼模式"
+    public static let description = IntentDescription("快速开启或关闭 macOS 夜览护眼显示。")
+    public static let openAppWhenRun: Bool = false
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
+        let message = OmniAppIntentsBridge.shared.onToggleNightShift?()
+            ?? OmniL10n.tr("appIntents.notReady")
+        return .result(dialog: IntentDialog(stringLiteral: message))
+    }
+}
+
+@available(macOS 14.0, *)
+public struct TorusStartScreenCleaningIntent: AppIntent {
+    public static let title: LocalizedStringResource = "开启 Torus 清洁屏幕模式"
+    public static let description = IntentDescription("锁定屏幕并屏蔽误触，方便擦拭 Mac 屏幕与键盘。")
+    public static let openAppWhenRun: Bool = false
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
+        let message = OmniAppIntentsBridge.shared.onStartScreenCleaning?()
+            ?? OmniL10n.tr("appIntents.notReady")
+        return .result(dialog: IntentDialog(stringLiteral: message))
+    }
+}
+
+@available(macOS 14.0, *)
+public struct TorusHardwareAIDiagnosisIntent: AppIntent {
+    public static let title: LocalizedStringResource = "运行 Torus 硬件耗电诊断"
+    public static let description = IntentDescription("调用 Apple Intelligence 端侧模型离线分析 CPU、功耗与高耗能进程。")
+    public static let openAppWhenRun: Bool = false
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
+        let message: String
+        if let handler = OmniAppIntentsBridge.shared.onRunHardwareAIDiagnosis {
+            message = await handler()
+        } else {
+            message = OmniL10n.tr("appIntents.notReady")
+        }
+        return .result(dialog: IntentDialog(stringLiteral: message))
+    }
+}
+
+@available(macOS 14.0, *)
+public struct TorusSummarizeClipboardIntent: AppIntent {
+    public static let title: LocalizedStringResource = "提炼 Torus 最新剪贴板摘要"
+    public static let description = IntentDescription("使用 Apple Intelligence 端侧模型提炼最近一条剪贴板文本的核心要点。")
+    public static let openAppWhenRun: Bool = false
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
+        let message: String
+        if let handler = OmniAppIntentsBridge.shared.onSummarizeLatestClipboard {
+            message = await handler()
+        } else {
+            message = OmniL10n.tr("appIntents.notReady")
+        }
+        return .result(dialog: IntentDialog(stringLiteral: message))
+    }
+}
+
+@available(macOS 14.0, *)
 public struct TorusAppShortcuts: AppShortcutsProvider {
     public static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -200,6 +276,42 @@ public struct TorusAppShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "系统状态摘要",
             systemImageName: "gauge.with.dots.needle.33percent"
+        )
+        AppShortcut(
+            intent: TorusToggleNightShiftIntent(),
+            phrases: [
+                "切换 \(.applicationName) 夜览模式",
+                "Toggle Night Shift with \(.applicationName)"
+            ],
+            shortTitle: "切换夜览",
+            systemImageName: "moon.stars.fill"
+        )
+        AppShortcut(
+            intent: TorusStartScreenCleaningIntent(),
+            phrases: [
+                "用 \(.applicationName) 清洁屏幕",
+                "Start screen cleaning with \(.applicationName)"
+            ],
+            shortTitle: "清洁屏幕",
+            systemImageName: "sparkles.rectangle.stack.fill"
+        )
+        AppShortcut(
+            intent: TorusHardwareAIDiagnosisIntent(),
+            phrases: [
+                "用 \(.applicationName) 诊断性能耗电",
+                "Diagnose Mac performance with \(.applicationName)"
+            ],
+            shortTitle: "硬件智能诊断",
+            systemImageName: "sparkles"
+        )
+        AppShortcut(
+            intent: TorusSummarizeClipboardIntent(),
+            phrases: [
+                "用 \(.applicationName) 摘要最新剪贴板",
+                "Summarize clipboard with \(.applicationName)"
+            ],
+            shortTitle: "剪贴板摘要",
+            systemImageName: "doc.text.magnifyingglass"
         )
     }
 }

@@ -25,6 +25,7 @@ public enum OmniCommandAction: Sendable, Equatable, Hashable {
     case engageAwake(mode: OmniAwakeMode, durationSeconds: Int?)
     case disengageAwake
     case setDisplayBrightness(displayID: UInt32, brightness: Double)
+    case setDisplayInputSource(displayID: UInt32, inputSource: OmniDDCInputSource)
     case applySceneProfile(OmniSceneProfile)
     case applyDeskProfile(id: UUID)
     case toggleCapsule(OmniMenuBarCapsuleKind)
@@ -224,7 +225,7 @@ public enum OmniCommandPaletteEngine: Sendable {
             ))
         }
 
-        // 5. 外接显示器 DDC/CI 亮度快捷调节
+        // 5. 外接显示器 DDC/CI 亮度与输入源快捷调节
         let hiddenDisplays = Set(scene.hiddenDisplayIDs)
         for display in scene.ddcDisplays where display.isControlSupported && !hiddenDisplays.contains(display.id) {
             for targetPercent in [30, 50, 70, 100] {
@@ -237,6 +238,20 @@ public enum OmniCommandPaletteEngine: Sendable {
                     symbolName: "sun.min.fill",
                     action: .setDisplayBrightness(displayID: display.id, brightness: Double(targetPercent) / 100.0)
                 ))
+            }
+            if !display.isSoftwareDimming {
+                let quickSources: [OmniDDCInputSource] = [.hdmi1, .hdmi2, .displayPort1, .usbC1]
+                for src in quickSources {
+                    items.append(OmniCommandItem(
+                        id: "ddc.input.\(display.id).\(src.rawValue)",
+                        title: "\(display.name) 输入源切至 \(src.displayName)",
+                        subtitle: "硬件 DDC/CI VCP 0x60 切换信号源",
+                        category: .display,
+                        keywords: ["display", "input", "source", "ddc", "hdmi", "dp", "usbc", "输入源", "信号源", display.name, src.displayName],
+                        symbolName: "cable.connector",
+                        action: .setDisplayInputSource(displayID: display.id, inputSource: src)
+                    ))
+                }
             }
         }
 
@@ -455,7 +470,7 @@ public enum OmniCommandPaletteEngine: Sendable {
             actions.append(.engageAwake(mode: mode, durationSeconds: duration))
         }
 
-        // 外接显示器亮度精确或相对调节
+        // 外接显示器亮度与输入源快捷调节
         let hiddenDisplays = Set(scene.hiddenDisplayIDs)
         if let display = scene.ddcDisplays.first(where: { $0.isControlSupported && !hiddenDisplays.contains($0.id) }) {
             if lower.contains("亮度") || lower.contains("brightness") || lower.contains("调亮") || lower.contains("调暗") {
@@ -470,6 +485,19 @@ public enum OmniCommandPaletteEngine: Sendable {
                     actions.append(.setDisplayBrightness(displayID: display.id, brightness: next))
                 }
             }
+            if !display.isSoftwareDimming && (lower.contains("输入源") || lower.contains("信号源") || lower.contains("切到") || lower.contains("switch input")) {
+                if lower.contains("hdmi 2") || lower.contains("hdmi2") {
+                    actions.append(.setDisplayInputSource(displayID: display.id, inputSource: .hdmi2))
+                } else if lower.contains("hdmi") {
+                    actions.append(.setDisplayInputSource(displayID: display.id, inputSource: .hdmi1))
+                } else if lower.contains("dp 2") || lower.contains("dp2") || lower.contains("displayport 2") {
+                    actions.append(.setDisplayInputSource(displayID: display.id, inputSource: .displayPort2))
+                } else if lower.contains("dp") || lower.contains("displayport") {
+                    actions.append(.setDisplayInputSource(displayID: display.id, inputSource: .displayPort1))
+                } else if lower.contains("usb-c") || lower.contains("type-c") || lower.contains("usbc") {
+                    actions.append(.setDisplayInputSource(displayID: display.id, inputSource: .usbC1))
+                }
+            }
         }
 
         // 匹配音频输出设备切换（如 AirPods / 扬声器 / 设备原名）
@@ -481,6 +509,18 @@ public enum OmniCommandPaletteEngine: Sendable {
                 ?? ((lower.contains("扬声器") || lower.contains("外放")) ? candidates.first(where: { $0.name.lowercased().contains("speaker") || $0.name.contains("扬声器") }) : nil) {
                 actions.append(.selectOutputDevice(matched.id))
             }
+        }
+
+        if lower.contains("夜览") || lower.contains("护眼") || lower.contains("night shift") || lower.contains("nightshift") {
+            actions.append(.toggleNightShift)
+        }
+
+        if lower.contains("深色模式") || lower.contains("暗黑模式") || lower.contains("浅色模式") || lower.contains("夜间模式") || lower.contains("dark mode") || lower.contains("light mode") {
+            actions.append(.toggleSystemDarkMode)
+        }
+
+        if lower.contains("清洁屏幕") || lower.contains("擦屏幕") || lower.contains("clean screen") {
+            actions.append(.startScreenCleaning)
         }
 
         if lower.contains("诊断") || lower.contains("卡顿") || lower.contains("为什么这么慢") || lower.contains("diagnose") {

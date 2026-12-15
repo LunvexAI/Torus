@@ -1200,7 +1200,7 @@ public struct OmniSettingsTransferDocument: Codable, Equatable, Sendable {
     public init(
         preferences: OmniPreferencesStore.Preferences,
         exportedAt: Date = Date(),
-        appVersion: String = "1.0.2"
+        appVersion: String = "1.0.3"
     ) {
         self.schemaVersion = Self.currentSchemaVersion
         self.exportedAt = exportedAt

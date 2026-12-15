@@ -86,6 +86,9 @@ public struct OmniClipboardLargeTextView: NSViewRepresentable {
         textView.autoresizingMask = [.width]
         textView.textContainer?.widthTracksTextView = true
         textView.string = text
+        if #available(macOS 15.1, *) {
+            textView.writingToolsBehavior = isEditable ? .complete : .limited
+        }
 
         scrollView.documentView = textView
         return scrollView
@@ -99,6 +102,9 @@ public struct OmniClipboardLargeTextView: NSViewRepresentable {
         textView.isEditable = isEditable
         textView.font = font
         textView.textContainerInset = contentInset
+        if #available(macOS 15.1, *) {
+            textView.writingToolsBehavior = isEditable ? .complete : .limited
+        }
     }
 
     public final class Coordinator: NSObject, NSTextViewDelegate {

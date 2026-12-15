@@ -990,6 +990,7 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
         }
         controller.onOpenSettingsRequested = { [weak self] in
             self?.viewModel.appleIntelligenceStatus = OmniAppleIntelligenceService.currentAvailability()
+            self?.triggerAutoAppleIntelligenceProbeIfNeeded()
             self?.settingsWindowController?.showSettings(initialTab: nil)
         }
         controller.onOpenIconGuideRequested = { [weak self] in
@@ -1026,7 +1027,7 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
         refreshUI()
 
         _ = presentOnboardingIfNeeded()
-        NSLog("Torus (环枢状态台) v1.0.2 已就绪")
+        NSLog("Torus (环枢状态台) v1.0.3 已就绪")
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -1135,6 +1136,8 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func handleDockMenuOpenSettings() {
+        viewModel.appleIntelligenceStatus = OmniAppleIntelligenceService.currentAvailability()
+        triggerAutoAppleIntelligenceProbeIfNeeded()
         settingsWindowController?.showSettings(initialTab: nil)
     }
 
@@ -1443,6 +1446,8 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openSettingsFromMainMenu(_ sender: Any?) {
+        viewModel.appleIntelligenceStatus = OmniAppleIntelligenceService.currentAvailability()
+        triggerAutoAppleIntelligenceProbeIfNeeded()
         settingsWindowController?.showSettings(initialTab: nil)
     }
 

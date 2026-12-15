@@ -4,6 +4,40 @@ All notable releases and engineering updates of **Torus** are documented in this
 
 本文档记录 **Torus（环枢）** 的版本发布与能力演进（英文在上，中文在下）。官方网站：[torus.lunvexai.com](https://torus.lunvexai.com)。
 
+## [1.0.3] - 2026-12-16
+
+### English
+
+Feature & stability update **Torus v1.0.3** (Version `1.0.3`, Build `103`), resolving the Apple Intelligence self-test state lock and eligibility false negatives while expanding on-device `FoundationModels`, native Apple Writing Tools, and `AppIntents` workflows.
+
+#### Apple Intelligence Reliability & Diagnostics Fixes
+- **Eliminate Self-Test Hanging & State Lock**: Adds a read-only probe gate (`shouldRunAutoProbe(force:)`) and resets or restores UI state deterministically when skipping duplicate probes; clears runtime caches (`resetRuntimeProbeCache()`) when clicking Refresh, and auto-refreshes availability from Settings `.onAppear`, menu bar right-click Settings, and app menu hooks.
+- **Multi-Instance Probe & Guardrail-Safe Self-Test**: Checks both `SystemLanguageModel.default` and fresh `SystemLanguageModel(useCase: .general, guardrails: .permissiveContentTransformations)` instances, replaces the trigger-prone probe prompt with a benign summarization prompt, and enforces a 12-second timeout guard (`timedOut`). Diagnostic lines now include `permissive:`, `tagging:`, and `lastErr:`.
+
+#### Expanded On-Device AI, Writing Tools & AppIntents
+- **Clipboard Translation, Formatting Cleanup & Content Tagging**: Adds offline bidirectional Chinese/English translation (`translateBilingual`), log/text formatting restoration (`cleanFormat`), and clickable topic tag extraction backed by `SystemLanguageModel(useCase: .contentTagging)` (with general-model fallback) inside the clipboard slideout preview.
+- **Native Apple Writing Tools**: Enables macOS 15.1+ `NSTextView.writingToolsBehavior` (`.complete` in editor, `.limited` in read-only preview) across clipboard text views.
+- **Streaming Hardware Diagnostics (`prewarm` + `streamResponse`)**: Upgrades hardware power and thermal diagnosis in the System Vitals drilldown to stream incremental on-device analysis.
+- **Extended `⌘K` Controls & 4 New `AppIntents`**: Adds external display DDC/CI input switching (`setDisplayInputSource`), Night Shift, appearance toggle, and Clean Screen intents to `⌘K`, alongside 4 new Siri / Spotlight / Shortcuts intents (`TorusToggleNightShiftIntent`, `TorusStartScreenCleaningIntent`, `TorusHardwareAIDiagnosisIntent`, and `TorusSummarizeClipboardIntent`).
+
+---
+
+### 简体中文
+
+**Torus（环枢）v1.0.3**（版本号 `1.0.3`，构建号 `103`）重点修复 Apple Intelligence「当前未满足资格」与「正在测试端侧 FoundationModels 模型响应...」状态卡死问题，并全面拓展 `FoundationModels` 端侧能力、原生 Writing Tools 与 `AppIntents` 集成。
+
+#### Apple Intelligence 可用性检测与自检修复
+- **根除端侧自检永久卡死**：新增只读探针门禁 `shouldRunAutoProbe(force:)` 与跳过时状态恢复机制；手动点击「重新检测」时通过 `resetRuntimeProbeCache()` 重置缓存，并在设置卡片 `.onAppear`、菜单栏右键设置及主菜单入口同步触发自动复核。
+- **多通道探测与护栏防误拒超时保护**：同时检测 `SystemLanguageModel.default` 与 `.permissiveContentTransformations` 实例状态，将易触发系统护栏拒答的旧自检提示替换为中性端侧摘要提示，并接入 12 秒超时熔断保护（`.timedOut`）；诊断行新增 `permissive`、`tagging` 与 `lastErr` 字段。
+
+#### 端侧能力拓展、原生 Writing Tools 与 AppIntents
+- **剪贴板中英互译、排版整理与 `.contentTagging` 标签提取**：端侧工具栏新增离线中英自动互译、日志/文本排版整理，以及基于专用 `SystemLanguageModel(useCase: .contentTagging)` 适配器的可点击标签提取（点击标签即可筛选历史）。
+- **编辑器原生 Apple Writing Tools**：在剪贴板大文本预览与编辑框中启用 macOS 15.1+ `writingToolsBehavior`，支持系统级重写、校对与总结。
+- **流式硬件功耗诊断**：系统负载钻取页升级使用 `session.prewarm()` 与 `session.streamResponse(to:)` 实时流式输出排查建议。
+- **拓展 `⌘K` 自然语言控制与 4 项新 `AppIntents`**：`⌘K` 支持外接屏 DDC/CI 输入源切换、夜览护眼、深浅外观切换与清洁屏幕；Siri / Spotlight / 快捷指令新增切换夜览、清洁屏幕、硬件 AI 诊断与最新剪贴板摘要动作。
+
+---
+
 ## [1.0.2] - 2026-12-16
 
 ### English

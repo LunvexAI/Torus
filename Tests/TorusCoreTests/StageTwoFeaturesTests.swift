@@ -358,8 +358,81 @@ final class StageTwoFeaturesTests: XCTestCase {
         XCTAssertFalse(diag.cpuArchitecture.isEmpty)
         XCTAssertFalse(diag.localeIdentifier.isEmpty)
         XCTAssertFalse(diag.rawAvailability.isEmpty)
+        XCTAssertFalse(diag.permissiveAvailability.isEmpty)
         XCTAssertTrue(diag.summaryLine.contains("macOS "))
         XCTAssertTrue(diag.summaryLine.contains("localeOK:"))
         XCTAssertTrue(diag.summaryLine.contains("raw:"))
+        XCTAssertTrue(diag.summaryLine.contains("permissive:"))
+        XCTAssertTrue(diag.summaryLine.contains("tagging:"))
+    }
+
+    func testAppleIntelligenceAutoProbeGateAndReset() {
+        OmniAppleIntelligenceService.resetRuntimeProbeCache()
+        let status = OmniAppleIntelligenceService.currentAvailability()
+        if status == .available || status == .requiresMacOS26 {
+            XCTAssertFalse(OmniAppleIntelligenceService.shouldRunAutoProbe(force: false))
+            XCTAssertFalse(OmniAppleIntelligenceService.shouldRunAutoProbe(force: true))
+        } else {
+            XCTAssertTrue(OmniAppleIntelligenceService.shouldRunAutoProbe(force: false))
+            XCTAssertTrue(OmniAppleIntelligenceService.shouldRunAutoProbe(force: true))
+        }
+    }
+
+    func testAppleIntelligenceBilingualDirectionDetection() {
+        XCTAssertTrue(OmniAppleIntelligenceService.shouldTranslateToEnglish("这是一段用来测试端侧中英互译功能的简体中文文本"))
+        XCTAssertFalse(OmniAppleIntelligenceService.shouldTranslateToEnglish("Adaptive DDC/CI display control with hardware fallback."))
+        XCTAssertFalse(OmniAppleIntelligenceService.shouldTranslateToEnglish("git commit -m 'fix: multi-screen status icon scaling'"))
+    }
+
+    func testAppleIntelligenceTagNormalization() {
+        let raw = ["#SSH", " ssh ", "Docker Compose", "会议纪要，", "a", "Docker Compose", "   #API接口  ", "第5个超出截断标签"]
+        let normalized = OmniAppleIntelligenceService.normalizeExtractedTags(raw, maxCount: 4)
+        XCTAssertEqual(normalized, ["SSH", "Docker Compose", "会议纪要", "API接口"])
+    }
+
+    func testAICommandPlanExtendedHardwareActions() {
+        let scene = OmniSceneState(
+            masterVolume: 0.5,
+            isMuted: false,
+            isInputMuted: false,
+            isAwakeEngaged: false,
+            ddcDisplays: [
+                OmniDDCDisplayInfo(
+                    id: 202,
+                    name: "Dell U2723QE",
+                    brightness: 0.6,
+                    isControlSupported: true,
+                    isSoftwareDimming: false
+                )
+            ]
+        )
+
+        let plan = OmniAICommandIntentPlan(
+            toggleNightShift: true,
+            toggleDarkMode: true,
+            startScreenCleaning: true,
+            targetInputSource: .usbC1,
+            summary: "已切换输入源与显示设置"
+        )
+        let actions = plan.toCommandActions(scene: scene)
+        XCTAssertTrue(actions.contains(.setDisplayInputSource(displayID: 202, inputSource: .usbC1)))
+        XCTAssertTrue(actions.contains(.toggleNightShift))
+        XCTAssertTrue(actions.contains(.toggleSystemDarkMode))
+        XCTAssertTrue(actions.contains(.startScreenCleaning))
+
+        let fallback = OmniCommandPaletteEngine.parseNaturalLanguageFallback(
+            query: "开启夜览模式并切换深色模式，输入源切到 HDMI 2，然后清洁屏幕",
+            scene: scene
+        )
+        XCTAssertTrue(fallback.contains(.toggleNightShift))
+        XCTAssertTrue(fallback.contains(.toggleSystemDarkMode))
+        XCTAssertTrue(fallback.contains(.setDisplayInputSource(displayID: 202, inputSource: .hdmi2)))
+        XCTAssertTrue(fallback.contains(.startScreenCleaning))
+
+        let catalog = OmniCommandPaletteEngine.buildCatalog(scene: scene, snippets: [], aiAvailable: true)
+        XCTAssertTrue(catalog.contains(where: {
+            if case .setDisplayInputSource(202, .hdmi1) = $0.action { return true }
+            return false
+        }))
     }
 }

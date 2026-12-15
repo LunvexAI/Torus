@@ -985,7 +985,7 @@ extension OmniAppDelegate {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         Task {
             let prefs = await preferencesStore.currentPreferences()
-            let bundleVer = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.2"
+            let bundleVer = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.3"
             let document = OmniSettingsTransferDocument(preferences: prefs, appVersion: bundleVer)
             do {
                 let data = try OmniSettingsTransferDocument.encode(document)
@@ -1305,6 +1305,54 @@ extension OmniAppDelegate {
             let watts = self.currentScene.wattage.map { String(format: "%.1fW", $0) } ?? "--"
             return OmniL10n.trFormat("appIntents.summaryFormat", bat, watts, cpu, mem)
         }
+        OmniAppIntentsBridge.shared.onToggleNightShift = { [weak self] in
+            guard let self else { return OmniL10n.tr("appIntents.notReady") }
+            self.viewModel.onToggleNightShift()
+            return OmniL10n.tr("appIntents.nightShiftToggled")
+        }
+        OmniAppIntentsBridge.shared.onStartScreenCleaning = { [weak self] in
+            guard let self else { return OmniL10n.tr("appIntents.notReady") }
+            self.viewModel.onStartScreenCleaning()
+            return OmniL10n.tr("appIntents.screenCleaningStarted")
+        }
+        OmniAppIntentsBridge.shared.onRunHardwareAIDiagnosis = { [weak self] in
+            guard let self else { return OmniL10n.tr("appIntents.notReady") }
+            let status = OmniAppleIntelligenceService.currentAvailability()
+            self.viewModel.appleIntelligenceStatus = status
+            guard status.isAvailable else {
+                return OmniL10n.tr("appIntents.aiUnavailable")
+            }
+            do {
+                let advice = try await OmniAppleIntelligenceService.diagnoseSystemHealth(scene: self.currentScene)
+                self.viewModel.hardwareAIDiagnosisText = advice
+                return advice
+            } catch let aiError as OmniAppleIntelligenceError {
+                return Self.diagnosticMessage(for: aiError)
+            } catch {
+                return OmniL10n.trFormat("settings.ai.error.generationFailedFormat", error.localizedDescription)
+            }
+        }
+        OmniAppIntentsBridge.shared.onSummarizeLatestClipboard = { [weak self] in
+            guard let self else { return OmniL10n.tr("appIntents.notReady") }
+            let status = OmniAppleIntelligenceService.currentAvailability()
+            self.viewModel.appleIntelligenceStatus = status
+            guard status.isAvailable else {
+                return OmniL10n.tr("appIntents.aiUnavailable")
+            }
+            guard let latestEntry = self.viewModel.clipboardEntries.first(where: {
+                !$0.plainTextRepresentation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }) else {
+                return OmniL10n.tr("appIntents.clipboardEmpty")
+            }
+            let rawText = self.viewModel.onLoadClipboardFullText(latestEntry)
+            do {
+                return try await OmniAppleIntelligenceService.transformClipboardText(rawText, mode: .summarize)
+            } catch let aiError as OmniAppleIntelligenceError {
+                return Self.diagnosticMessage(for: aiError)
+            } catch {
+                return OmniL10n.trFormat("settings.ai.error.generationFailedFormat", error.localizedDescription)
+            }
+        }
     }
 
     func bindStageTwoCallbacks() {
@@ -1356,9 +1404,20 @@ extension OmniAppDelegate {
 
         viewModel.onRefreshAppleIntelligenceStatus = { [weak self] in
             guard let self else { return }
-            self.viewModel.appleIntelligenceStatus = OmniAppleIntelligenceService.currentAvailability()
+            OmniAppleIntelligenceService.resetRuntimeProbeCache()
+            let status = OmniAppleIntelligenceService.currentAvailability()
+            self.viewModel.appleIntelligenceStatus = status
             self.viewModel.aiSelfTestMessage = nil
-            self.triggerAutoAppleIntelligenceProbeIfNeeded(force: true)
+            if !status.isAvailable {
+                self.triggerAutoAppleIntelligenceProbeIfNeeded(force: true)
+            }
+        }
+
+        viewModel.onAppearAppleIntelligenceSection = { [weak self] in
+            guard let self else { return }
+            let status = OmniAppleIntelligenceService.currentAvailability()
+            self.viewModel.appleIntelligenceStatus = status
+            self.triggerAutoAppleIntelligenceProbeIfNeeded(force: false)
         }
 
         viewModel.onRunAppleIntelligenceSelfTest = { [weak self] in
@@ -1413,6 +1472,19 @@ extension OmniAppDelegate {
             }
         }
 
+        viewModel.onExtractClipboardTagsWithAI = { [weak self] entry in
+            guard let self else { return .failure(.emptyInput) }
+            let rawText = self.viewModel.onLoadClipboardFullText(entry)
+            do {
+                let tags = try await OmniAppleIntelligenceService.extractClipboardTags(for: rawText)
+                return .success(tags)
+            } catch let error as OmniAppleIntelligenceError {
+                return .failure(error)
+            } catch {
+                return .failure(.generationFailed(error.localizedDescription))
+            }
+        }
+
         viewModel.onSmartSaveEntryAsSnippetWithAI = { [weak self] entry in
             guard let self else { return nil }
             let rawText = self.viewModel.onLoadClipboardFullText(entry)
@@ -1460,6 +1532,8 @@ extension OmniAppDelegate {
             }
         case .setDisplayBrightness(let displayID, let brightness):
             viewModel.onDDCBrightnessChanged(displayID, brightness)
+        case .setDisplayInputSource(let displayID, let inputSource):
+            viewModel.onDDCInputSourceSelected(displayID, inputSource)
         case .applySceneProfile(let profile):
             applySceneProfile(profile, isAutomatic: false)
         case .applyDeskProfile(let id):
@@ -1488,9 +1562,19 @@ extension OmniAppDelegate {
         }
     }
 
-    private func triggerAutoAppleIntelligenceProbeIfNeeded(force: Bool = false) {
-        let status = viewModel.appleIntelligenceStatus
-        guard status != .available, status != .requiresMacOS26 else { return }
+    func triggerAutoAppleIntelligenceProbeIfNeeded(force: Bool = false) {
+        let status = OmniAppleIntelligenceService.currentAvailability()
+        viewModel.appleIntelligenceStatus = status
+        let runningLabel = OmniL10n.tr("settings.ai.selfTest.running")
+        if status.isAvailable || status == .requiresMacOS26 {
+            if viewModel.aiSelfTestMessage == runningLabel {
+                viewModel.aiSelfTestMessage = nil
+            }
+            return
+        }
+        guard OmniAppleIntelligenceService.shouldRunAutoProbe(force: force) else {
+            return
+        }
         runAppleIntelligenceProbeTask {
             await OmniAppleIntelligenceService.autoProbeIfNeeded(force: force)
         }
@@ -1500,16 +1584,23 @@ extension OmniAppDelegate {
         operation: @escaping @Sendable () async -> Result<TimeInterval, OmniAppleIntelligenceError>?
     ) {
         guard !viewModel.isRunningAISelfTest else { return }
+        let runningLabel = OmniL10n.tr("settings.ai.selfTest.running")
+        let previousMessage = viewModel.aiSelfTestMessage
         viewModel.appleIntelligenceStatus = OmniAppleIntelligenceService.currentAvailability()
         viewModel.isRunningAISelfTest = true
-        viewModel.aiSelfTestMessage = OmniL10n.tr("settings.ai.selfTest.running")
+        viewModel.aiSelfTestMessage = runningLabel
         Task { [weak self] in
             let probeResult = await operation()
             await MainActor.run { [weak self] in
                 guard let self else { return }
                 self.viewModel.isRunningAISelfTest = false
                 self.viewModel.appleIntelligenceStatus = OmniAppleIntelligenceService.currentAvailability()
-                guard let probeResult else { return }
+                guard let probeResult else {
+                    if self.viewModel.aiSelfTestMessage == runningLabel {
+                        self.viewModel.aiSelfTestMessage = (previousMessage == runningLabel) ? nil : previousMessage
+                    }
+                    return
+                }
                 switch probeResult {
                 case .success(let elapsed):
                     self.viewModel.aiSelfTestMessage = OmniL10n.trFormat("settings.ai.selfTest.passedFormat", elapsed)
@@ -1538,7 +1629,7 @@ extension OmniAppDelegate {
             case .available, .unavailable:
                 return OmniL10n.trFormat("settings.ai.error.generationFailedFormat", diagSummary)
             }
-        case .contextTooLong, .guardrailBlocked, .modelBusy, .emptyInput:
+        case .contextTooLong, .guardrailBlocked, .modelBusy, .timedOut, .emptyInput:
             return OmniL10n.tr(error.localizedDiagnosticKey)
         }
     }
@@ -1553,23 +1644,40 @@ extension OmniAppDelegate {
             return
         }
         viewModel.isRunningHardwareAIDiagnosis = true
+        viewModel.hardwareAIDiagnosisText = ""
         let sceneSnapshot = currentScene
         Task { [weak self] in
+            guard let self else { return }
             do {
-                let advice = try await OmniAppleIntelligenceService.diagnoseSystemHealth(scene: sceneSnapshot)
+                let advice = try await OmniAppleIntelligenceService.streamDiagnoseSystemHealth(
+                    scene: sceneSnapshot,
+                    onPartialText: { [weak self] partial in
+                        await MainActor.run { [weak self] in
+                            self?.viewModel.hardwareAIDiagnosisText = partial
+                        }
+                    }
+                )
                 await MainActor.run { [weak self] in
                     self?.viewModel.isRunningHardwareAIDiagnosis = false
                     self?.viewModel.hardwareAIDiagnosisText = advice
                 }
             } catch let aiError as OmniAppleIntelligenceError {
                 await MainActor.run { [weak self] in
-                    self?.viewModel.isRunningHardwareAIDiagnosis = false
-                    self?.viewModel.showToast(Self.diagnosticMessage(for: aiError))
+                    guard let self else { return }
+                    self.viewModel.isRunningHardwareAIDiagnosis = false
+                    if (self.viewModel.hardwareAIDiagnosisText ?? "").isEmpty {
+                        self.viewModel.hardwareAIDiagnosisText = nil
+                    }
+                    self.viewModel.showToast(Self.diagnosticMessage(for: aiError))
                 }
             } catch {
                 await MainActor.run { [weak self] in
-                    self?.viewModel.isRunningHardwareAIDiagnosis = false
-                    self?.viewModel.showToast(OmniL10n.trFormat("settings.ai.error.generationFailedFormat", error.localizedDescription))
+                    guard let self else { return }
+                    self.viewModel.isRunningHardwareAIDiagnosis = false
+                    if (self.viewModel.hardwareAIDiagnosisText ?? "").isEmpty {
+                        self.viewModel.hardwareAIDiagnosisText = nil
+                    }
+                    self.viewModel.showToast(OmniL10n.trFormat("settings.ai.error.generationFailedFormat", error.localizedDescription))
                 }
             }
         }

@@ -15,6 +15,9 @@ public struct OmniAppleIntelligenceDiagnostics: Sendable, Equatable, Hashable {
     public let supportsCurrentLocale: Bool
     public let rawAvailability: String
     public let runtimeProbeVerified: Bool
+    public let permissiveAvailability: String
+    public let contentTaggingAvailable: Bool
+    public let lastProbeError: String?
 
     public init(
         osVersionString: String,
@@ -25,7 +28,10 @@ public struct OmniAppleIntelligenceDiagnostics: Sendable, Equatable, Hashable {
         localeIdentifier: String,
         supportsCurrentLocale: Bool = false,
         rawAvailability: String,
-        runtimeProbeVerified: Bool
+        runtimeProbeVerified: Bool,
+        permissiveAvailability: String = "unknown",
+        contentTaggingAvailable: Bool = false,
+        lastProbeError: String? = nil
     ) {
         self.osVersionString = osVersionString
         self.hardwareModel = hardwareModel
@@ -36,13 +42,17 @@ public struct OmniAppleIntelligenceDiagnostics: Sendable, Equatable, Hashable {
         self.supportsCurrentLocale = supportsCurrentLocale
         self.rawAvailability = rawAvailability
         self.runtimeProbeVerified = runtimeProbeVerified
+        self.permissiveAvailability = permissiveAvailability
+        self.contentTaggingAvailable = contentTaggingAvailable
+        self.lastProbeError = lastProbeError
     }
 
     public var summaryLine: String {
         let archDisplay = isRosettaTranslated ? "\(cpuArchitecture)/Rosetta2" : cpuArchitecture
         let vmTag = isVirtualMachine ? " · VM" : ""
         let probeSuffix = runtimeProbeVerified ? " · probe:OK" : ""
-        return "macOS \(osVersionString) · \(hardwareModel) · \(archDisplay)\(vmTag) · \(localeIdentifier) · localeOK:\(supportsCurrentLocale) · raw:\(rawAvailability)\(probeSuffix)"
+        let errSuffix = lastProbeError.flatMap { $0.isEmpty ? nil : " · lastErr:\($0)" } ?? ""
+        return "macOS \(osVersionString) · \(hardwareModel) · \(archDisplay)\(vmTag) · \(localeIdentifier) · localeOK:\(supportsCurrentLocale) · raw:\(rawAvailability) · permissive:\(permissiveAvailability) · tagging:\(contentTaggingAvailable)\(probeSuffix)\(errSuffix)"
     }
 }
 
@@ -67,6 +77,7 @@ public enum OmniAppleIntelligenceError: Error, Sendable, Equatable {
     case contextTooLong
     case guardrailBlocked
     case modelBusy
+    case timedOut
     case generationFailed(String)
 
     public var localizedDiagnosticKey: String {
@@ -79,6 +90,8 @@ public enum OmniAppleIntelligenceError: Error, Sendable, Equatable {
             return "settings.ai.error.guardrailBlocked"
         case .modelBusy:
             return "settings.ai.status.modelNotReady"
+        case .timedOut:
+            return "settings.ai.selfTest.timeout"
         case .generationFailed:
             return "settings.ai.error.generationFailedFormat"
         }
@@ -96,6 +109,10 @@ public struct OmniAICommandIntentPlan: Sendable, Equatable, Hashable {
     public let targetAudioKeyword: String?
     public let brightnessPercent: Int?
     public let runHardwareDiagnosis: Bool
+    public let toggleNightShift: Bool
+    public let toggleDarkMode: Bool
+    public let startScreenCleaning: Bool
+    public let targetInputSource: OmniDDCInputSource?
     public let summary: String
 
     public init(
@@ -108,6 +125,10 @@ public struct OmniAICommandIntentPlan: Sendable, Equatable, Hashable {
         targetAudioKeyword: String? = nil,
         brightnessPercent: Int? = nil,
         runHardwareDiagnosis: Bool = false,
+        toggleNightShift: Bool = false,
+        toggleDarkMode: Bool = false,
+        startScreenCleaning: Bool = false,
+        targetInputSource: OmniDDCInputSource? = nil,
         summary: String = ""
     ) {
         self.profile = profile
@@ -119,6 +140,10 @@ public struct OmniAICommandIntentPlan: Sendable, Equatable, Hashable {
         self.targetAudioKeyword = targetAudioKeyword
         self.brightnessPercent = brightnessPercent
         self.runHardwareDiagnosis = runHardwareDiagnosis
+        self.toggleNightShift = toggleNightShift
+        self.toggleDarkMode = toggleDarkMode
+        self.startScreenCleaning = startScreenCleaning
+        self.targetInputSource = targetInputSource
         self.summary = summary
     }
 
@@ -158,6 +183,21 @@ public struct OmniAICommandIntentPlan: Sendable, Equatable, Hashable {
                 resolved.append(.setDisplayBrightness(displayID: display.id, brightness: Double(clamped) / 100.0))
             }
         }
+        if let targetInputSource {
+            let hiddenDisplays = Set(scene.hiddenDisplayIDs)
+            if let display = scene.ddcDisplays.first(where: { $0.isControlSupported && !$0.isSoftwareDimming && !hiddenDisplays.contains($0.id) }) {
+                resolved.append(.setDisplayInputSource(displayID: display.id, inputSource: targetInputSource))
+            }
+        }
+        if toggleNightShift {
+            resolved.append(.toggleNightShift)
+        }
+        if toggleDarkMode {
+            resolved.append(.toggleSystemDarkMode)
+        }
+        if startScreenCleaning {
+            resolved.append(.startScreenCleaning)
+        }
         if runHardwareDiagnosis {
             resolved.append(.runHardwareAIDiagnosis)
         }
@@ -168,6 +208,7 @@ public struct OmniAICommandIntentPlan: Sendable, Equatable, Hashable {
 /// 剪贴板文本端侧智能处理模式
 public enum OmniAIClipboardTransformMode: String, Sendable, Equatable, Hashable, CaseIterable {
     case summarize
+    case translateBilingual
     case redactSecrets
     case cleanFormat
 }
@@ -260,6 +301,7 @@ public enum OmniAppleIntelligenceService: Sendable {
         private let lock = NSLock()
         private var verified = false
         private var hasAutoProbed = false
+        private var lastError: String? = nil
 
         func isVerified() -> Bool {
             lock.lock()
@@ -273,6 +315,24 @@ public enum OmniAppleIntelligenceService: Sendable {
             lock.unlock()
         }
 
+        func lastErrorSummary() -> String? {
+            lock.lock()
+            defer { lock.unlock() }
+            return lastError
+        }
+
+        func setLastError(_ summary: String?) {
+            lock.lock()
+            lastError = summary
+            lock.unlock()
+        }
+
+        func canRunAutoProbe(force: Bool = false) -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return force || !hasAutoProbed
+        }
+
         func claimAutoProbe(force: Bool = false) -> Bool {
             lock.lock()
             defer { lock.unlock() }
@@ -283,6 +343,14 @@ public enum OmniAppleIntelligenceService: Sendable {
             guard !hasAutoProbed else { return false }
             hasAutoProbed = true
             return true
+        }
+
+        func reset() {
+            lock.lock()
+            verified = false
+            hasAutoProbed = false
+            lastError = nil
+            lock.unlock()
         }
     }
 
@@ -311,14 +379,19 @@ public enum OmniAppleIntelligenceService: Sendable {
     public static func currentAvailability() -> OmniAppleIntelligenceStatus {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
-            let model = SystemLanguageModel.default
-            if model.isAvailable {
+            let defaultModel = SystemLanguageModel.default
+            if defaultModel.isAvailable {
+                return .available
+            }
+            // 重新构造实例检查，避免静态 `.default` 在系统开关刚切换或主应用进程中残留旧资格缓存
+            let permissiveModel = SystemLanguageModel(useCase: .general, guardrails: .permissiveContentTransformations)
+            if permissiveModel.isAvailable {
                 return .available
             }
             if RuntimeProbeState.shared.isVerified() {
                 return .available
             }
-            switch model.availability {
+            switch defaultModel.availability {
             case .available:
                 return .available
             case .unavailable(let reason):
@@ -341,7 +414,21 @@ public enum OmniAppleIntelligenceService: Sendable {
         #endif
     }
 
-    /// 采集真实运行期环境与模型资格诊断信息（OS 版本、机型、原生/Rosetta/VM、Locale 支持、底层 availability 与探针状态）
+    /// 只读判断当前进程是否需要触发一次自动端侧探针（调用方据此决定是否进入 UI「检测中」状态，避免门禁拒绝时 UI 永远挂起）
+    public static func shouldRunAutoProbe(force: Bool = false) -> Bool {
+        let status = currentAvailability()
+        guard status != .available, status != .requiresMacOS26 else {
+            return false
+        }
+        return RuntimeProbeState.shared.canRunAutoProbe(force: force)
+    }
+
+    /// 重置当前进程的端侧探针与错误缓存，供用户手动点击「重新检测」时立即重新评估系统真实状态
+    public static func resetRuntimeProbeCache() {
+        RuntimeProbeState.shared.reset()
+    }
+
+    /// 采集真实运行期环境与模型资格诊断信息（OS 版本、机型、原生/Rosetta/VM、Locale 支持、多 UseCase 可用性与探针状态）
     public static func runtimeDiagnostics() -> OmniAppleIntelligenceDiagnostics {
         let v = ProcessInfo.processInfo.operatingSystemVersion
         let osVersion = "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"
@@ -361,7 +448,10 @@ public enum OmniAppleIntelligenceService: Sendable {
             localeIdentifier: Locale.current.identifier,
             supportsCurrentLocale: detectLocaleSupported(),
             rawAvailability: rawAvailabilityLabel(),
-            runtimeProbeVerified: RuntimeProbeState.shared.isVerified()
+            runtimeProbeVerified: RuntimeProbeState.shared.isVerified(),
+            permissiveAvailability: rawPermissiveAvailabilityLabel(),
+            contentTaggingAvailable: detectContentTaggingAvailable(),
+            lastProbeError: RuntimeProbeState.shared.lastErrorSummary()
         )
     }
 
@@ -401,24 +491,31 @@ public enum OmniAppleIntelligenceService: Sendable {
         return false
     }
 
+    #if canImport(FoundationModels)
+    @available(macOS 26.0, *)
+    private static func formatAvailabilityLabel(_ availability: SystemLanguageModel.Availability) -> String {
+        switch availability {
+        case .available:
+            return "available"
+        case .unavailable(let reason):
+            switch reason {
+            case .deviceNotEligible:
+                return "deviceNotEligible"
+            case .appleIntelligenceNotEnabled:
+                return "appleIntelligenceNotEnabled"
+            case .modelNotReady:
+                return "modelNotReady"
+            @unknown default:
+                return "unknown(\(reason))"
+            }
+        }
+    }
+    #endif
+
     private static func rawAvailabilityLabel() -> String {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
-            switch SystemLanguageModel.default.availability {
-            case .available:
-                return "available"
-            case .unavailable(let reason):
-                switch reason {
-                case .deviceNotEligible:
-                    return "deviceNotEligible"
-                case .appleIntelligenceNotEnabled:
-                    return "appleIntelligenceNotEnabled"
-                case .modelNotReady:
-                    return "modelNotReady"
-                @unknown default:
-                    return "unknown(\(reason))"
-                }
-            }
+            return formatAvailabilityLabel(SystemLanguageModel.default.availability)
         } else {
             return "requiresMacOS26"
         }
@@ -427,26 +524,79 @@ public enum OmniAppleIntelligenceService: Sendable {
         #endif
     }
 
-    /// 端侧自检：在 macOS 26+ 上直接发送极简本地推理探针验证 `FoundationModels` 实际连通性与耗时
-    /// 即使 availability 初次报告异常，若真实端侧推理通过也会在本会话解锁状态；失败则返回真实系统错误。
-    public static func runSelfTest() async -> Result<TimeInterval, OmniAppleIntelligenceError> {
+    private static func rawPermissiveAvailabilityLabel() -> String {
+        #if canImport(FoundationModels)
+        if #available(macOS 26.0, *) {
+            let permissive = SystemLanguageModel(useCase: .general, guardrails: .permissiveContentTransformations)
+            return formatAvailabilityLabel(permissive.availability)
+        } else {
+            return "requiresMacOS26"
+        }
+        #else
+        return "noFoundationModels"
+        #endif
+    }
+
+    private static func detectContentTaggingAvailable() -> Bool {
+        #if canImport(FoundationModels)
+        if #available(macOS 26.0, *) {
+            return SystemLanguageModel(useCase: .contentTagging).isAvailable
+        }
+        #endif
+        return false
+    }
+
+    /// 端侧自检：在 macOS 26+ 上直接发送温和摘要推理探针验证 `FoundationModels` 实际连通性（带超时保护）
+    /// 采用 `.permissiveContentTransformations` 与中性日常语料，避免触发 Apple 安全护栏误拒；超时自动中止防界面卡死。
+    public static func runSelfTest(timeoutSeconds: TimeInterval = 12.0) async -> Result<TimeInterval, OmniAppleIntelligenceError> {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             let start = Date()
+            let boundedTimeout = max(1.0, timeoutSeconds)
             do {
-                let session = LanguageModelSession(
-                    instructions: "你是 macOS 状态监测助手，只需用简体中文回复“就绪”两个字。"
-                )
-                _ = try await session.respond(to: "状态自检")
+                let output = try await withThrowingTaskGroup(of: String.self) { group in
+                    group.addTask {
+                        let model = SystemLanguageModel(useCase: .general, guardrails: .permissiveContentTransformations)
+                        let session = LanguageModelSession(
+                            model: model,
+                            instructions: "用不超过12个字的简体中文提炼一句要点。"
+                        )
+                        let response = try await session.respond(to: "今天晴空万里，适合外出散步与阅读。")
+                        return response.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                    }
+                    group.addTask {
+                        try await Task.sleep(nanoseconds: UInt64(boundedTimeout * 1_000_000_000))
+                        throw OmniAppleIntelligenceError.timedOut
+                    }
+                    guard let first = try await group.next() else {
+                        throw OmniAppleIntelligenceError.generationFailed("empty")
+                    }
+                    group.cancelAll()
+                    return first
+                }
+                if output.isEmpty || isModelRefusalText(output) {
+                    RuntimeProbeState.shared.setVerified(false)
+                    RuntimeProbeState.shared.setLastError("guardrailBlocked")
+                    return .failure(.guardrailBlocked)
+                }
                 RuntimeProbeState.shared.setVerified(true)
+                RuntimeProbeState.shared.setLastError(nil)
                 return .success(max(0.01, Date().timeIntervalSince(start)))
+            } catch let aiError as OmniAppleIntelligenceError {
+                RuntimeProbeState.shared.setVerified(false)
+                RuntimeProbeState.shared.setLastError("\(aiError)")
+                return .failure(aiError)
             } catch {
                 RuntimeProbeState.shared.setVerified(false)
-                return .failure(mapGenerationError(error))
+                let mapped = mapGenerationError(error)
+                RuntimeProbeState.shared.setLastError("\(mapped)")
+                return .failure(mapped)
             }
         }
         #endif
-        return .failure(.unavailable(currentAvailability()))
+        let fallbackStatus = currentAvailability()
+        RuntimeProbeState.shared.setLastError("\(fallbackStatus)")
+        return .failure(.unavailable(fallbackStatus))
     }
 
     /// 若系统 availability 报告异常，每进程生命周期自动执行一次真实端侧探针（或通过 force 强制重测），避免误判阻塞用户
@@ -483,8 +633,9 @@ public enum OmniAppleIntelligenceService: Sendable {
                     3. 当用户说开启防休眠/常亮时：仅屏幕常亮填 "keep_display"，普通防休眠/锁屏保活填 "keep_lock"，并在 awakeHours 填 1 到 8（未指定时长则填 1）。
                     4. 当用户说“静音”或“打开静音”时 outputMuteAction="mute"；“闭麦/静音麦克风”时 micMuteAction="mute"。
                     5. audioDeviceKeyword 只能取自可用音频列表，未要求切换设备时填空字符串 ""。
-                    6. 例如：“开启防休眠2小时并静音” -> awakeAction="keep_lock", awakeHours=2, outputMuteAction="mute", micMuteAction="none", sceneProfile="none", displayBrightnessPercent=nil, diagnoseHardware=false。
-                    7. summary 使用简短的简体中文描述。
+                    6. toggleNightShift 仅在用户要求切换/开启/关闭夜览或护眼模式时为 true；toggleDarkMode 仅在切换深色/浅色外观时为 true；startScreenCleaning 仅在要求清洁屏幕/锁屏擦屏时为 true。
+                    7. displayInputSource 仅在要求切换外接屏信号输入源时填写（hdmi1/hdmi2/dp1/dp2/usbc），其余一律填 "none"。
+                    8. summary 使用简短的简体中文描述。
                     """
                 )
                 let audioList = availableAudioNames.isEmpty ? "无" : availableAudioNames.joined(separator: ", ")
@@ -510,36 +661,63 @@ public enum OmniAppleIntelligenceService: Sendable {
         throw OmniAppleIntelligenceError.unavailable(status)
     }
 
+    private static func buildTelemetrySummary(scene: OmniSceneState) -> String {
+        let vitals = scene.systemVitals
+        let topApps = scene.highEnergyApps.prefix(5).map { app in
+            String(format: "%@(CPU %.0f%%)", app.name, app.cpuPercent)
+        }.joined(separator: ", ")
+        let tempDesc = vitals.primaryTemperatureCelsius.map { String(format: "%.0f°C", $0) } ?? "暂无"
+        let gpuDesc = vitals.gpuUsagePercent.map { String(format: "%.0f%%", $0) } ?? "暂无"
+        let wattDesc = scene.wattage.map { String(format: "%.1fW", $0) } ?? "暂无"
+        return """
+        CPU 占用：\(Int(vitals.cpuUsagePercent.rounded()))%，1分钟负载：\(String(format: "%.2f", vitals.loadAverage1m))
+        内存已用：\(Int((vitals.memoryUsedFraction * 100.0).rounded()))%（压力：\(vitals.memoryPressure.rawValue)）
+        GPU：\(gpuDesc)，温度：\(tempDesc)，整机功耗：\(wattDesc)，插电：\(scene.isPluggedIn ? "是" : "否")，电量：\(Int((scene.batteryLevel * 100.0).rounded()))%
+        高耗能进程：\(topApps.isEmpty ? "暂无明显高耗能应用" : topApps)
+        """
+    }
+
+    private static let systemHealthDiagnosisInstructions = """
+    你是 macOS 性能与功耗顾问。请严格依据提供的本机真实遥测，用简体中文给出最多 3 条极简可执行的排查建议（总字数不超过 160 字）。
+    严禁编造输入中不存在的软件名或 Windows 工具（如 Task Manager / 优化版），仅使用 macOS 原生工具（如活动监视器、系统设置）。
+    """
+
     /// 端侧离线分析当前硬件负载与高耗能进程并给出 3 条简洁中文排查建议
     public static func diagnoseSystemHealth(scene: OmniSceneState) async throws -> String {
+        try await streamDiagnoseSystemHealth(scene: scene, onPartialText: { _ in })
+    }
+
+    /// 流式端侧离线分析当前硬件负载与高耗能进程（使用 prewarm 预热与 streamResponse 实时吐字）
+    public static func streamDiagnoseSystemHealth(
+        scene: OmniSceneState,
+        onPartialText: @escaping @Sendable (String) async -> Void
+    ) async throws -> String {
         let status = currentAvailability()
         guard status.isAvailable else { throw OmniAppleIntelligenceError.unavailable(status) }
 
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
-            let vitals = scene.systemVitals
-            let topApps = scene.highEnergyApps.prefix(5).map { app in
-                String(format: "%@(CPU %.0f%%)", app.name, app.cpuPercent)
-            }.joined(separator: ", ")
-            let tempDesc = vitals.primaryTemperatureCelsius.map { String(format: "%.0f°C", $0) } ?? "暂无"
-            let gpuDesc = vitals.gpuUsagePercent.map { String(format: "%.0f%%", $0) } ?? "暂无"
-            let wattDesc = scene.wattage.map { String(format: "%.1fW", $0) } ?? "暂无"
-
-            let telemetrySummary = """
-            CPU 占用：\(Int(vitals.cpuUsagePercent.rounded()))%，1分钟负载：\(String(format: "%.2f", vitals.loadAverage1m))
-            内存已用：\(Int((vitals.memoryUsedFraction * 100.0).rounded()))%（压力：\(vitals.memoryPressure.rawValue)）
-            GPU：\(gpuDesc)，温度：\(tempDesc)，整机功耗：\(wattDesc)，插电：\(scene.isPluggedIn ? "是" : "否")，电量：\(Int((scene.batteryLevel * 100.0).rounded()))%
-            高耗能进程：\(topApps.isEmpty ? "暂无明显高耗能应用" : topApps)
-            """
+            let telemetrySummary = buildTelemetrySummary(scene: scene)
             do {
+                let model = SystemLanguageModel(useCase: .general, guardrails: .permissiveContentTransformations)
                 let session = LanguageModelSession(
-                    instructions: """
-                    你是 macOS 性能与功耗顾问。请严格依据提供的本机真实遥测，用简体中文给出最多 3 条极简可执行的排查建议（总字数不超过 160 字）。
-                    严禁编造输入中不存在的软件名或 Windows 工具（如 Task Manager / 优化版），仅使用 macOS 原生工具（如活动监视器、系统设置）。
-                    """
+                    model: model,
+                    instructions: systemHealthDiagnosisInstructions
                 )
-                let response = try await session.respond(to: telemetrySummary)
-                return response.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                session.prewarm()
+                var latest = ""
+                for try await snapshot in session.streamResponse(to: telemetrySummary) {
+                    let text = snapshot.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !text.isEmpty && text != latest {
+                        latest = text
+                        await onPartialText(latest)
+                    }
+                }
+                if !latest.isEmpty {
+                    return latest
+                }
+                let fallback = try await session.respond(to: telemetrySummary)
+                return fallback.content.trimmingCharacters(in: .whitespacesAndNewlines)
             } catch {
                 throw mapGenerationError(error)
             }
@@ -548,7 +726,73 @@ public enum OmniAppleIntelligenceService: Sendable {
         throw OmniAppleIntelligenceError.unavailable(status)
     }
 
-    /// 端侧处理剪贴板文本（摘要 / 敏感凭据脱敏 / 整理排版）
+    /// 判断待翻译文本是否应由中文翻译为英文（依据 CJK 统一表意文字占比，大于 20% 时译为英文，否则译为简体中文）
+    public static func shouldTranslateToEnglish(_ text: String) -> Bool {
+        var cjkCount = 0
+        var nonSpaceCount = 0
+        for scalar in text.unicodeScalars {
+            if CharacterSet.whitespacesAndNewlines.contains(scalar) {
+                continue
+            }
+            nonSpaceCount += 1
+            if (0x4E00...0x9FFF).contains(scalar.value) || (0x3400...0x4DBF).contains(scalar.value) {
+                cjkCount += 1
+            }
+        }
+        guard nonSpaceCount > 0 else { return false }
+        return Double(cjkCount) / Double(nonSpaceCount) > 0.20
+    }
+
+    /// 规范化端侧提取的剪贴板语义标签（去除 `#`、空白与标点，截断过长文本，大小写无关去重并限制数量）
+    public static func normalizeExtractedTags(_ raw: [String], maxCount: Int = 4) -> [String] {
+        let limit = max(1, maxCount)
+        let trimSet = CharacterSet.whitespacesAndNewlines
+            .union(CharacterSet(charactersIn: "#·,，、.;；:：\"'“”‘’[]()（）【】"))
+        var result: [String] = []
+        var seen = Set<String>()
+        for item in raw {
+            let cleaned = String(item.trimmingCharacters(in: trimSet).prefix(14))
+                .trimmingCharacters(in: trimSet)
+            guard cleaned.count >= 2 else { continue }
+            let dedupKey = cleaned.lowercased()
+            guard seen.insert(dedupKey).inserted else { continue }
+            result.append(cleaned)
+            if result.count >= limit {
+                break
+            }
+        }
+        return result
+    }
+
+    /// 端侧使用 `SystemLanguageModel(useCase: .contentTagging)` 提取剪贴板文本语义标签（支持通用模型降级）
+    public static func extractClipboardTags(for text: String) async throws -> [String] {
+        let clipped = String(text.prefix(1200)).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clipped.isEmpty else { throw OmniAppleIntelligenceError.emptyInput }
+        let status = currentAvailability()
+        guard status.isAvailable else { throw OmniAppleIntelligenceError.unavailable(status) }
+
+        #if canImport(FoundationModels)
+        if #available(macOS 26.0, *) {
+            do {
+                let taggingModel = SystemLanguageModel(useCase: .contentTagging)
+                let model = taggingModel.isAvailable
+                    ? taggingModel
+                    : SystemLanguageModel(useCase: .general, guardrails: .permissiveContentTransformations)
+                let session = LanguageModelSession(
+                    model: model,
+                    instructions: "为下面这段文本提取 2 到 4 个简短精准的分类主题标签（例如：SSH、Docker、会议纪要、账单、代码、链接），每个标签不超过 10 个字。"
+                )
+                let response = try await session.respond(to: clipped, generating: GeneratedClipboardTags.self)
+                return normalizeExtractedTags(response.content.tags, maxCount: 4)
+            } catch {
+                throw mapGenerationError(error)
+            }
+        }
+        #endif
+        throw OmniAppleIntelligenceError.unavailable(status)
+    }
+
+    /// 端侧处理剪贴板文本（摘要 / 中英互译 / 敏感凭据脱敏 / 整理排版）
     public static func transformClipboardText(
         _ text: String,
         mode: OmniAIClipboardTransformMode
@@ -589,10 +833,17 @@ public enum OmniAppleIntelligenceService: Sendable {
 
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
+            let clipped = String(trimmed.prefix(maxTransformInputChars))
             let instructions: String = {
                 switch mode {
                 case .summarize:
                     return "用简体中文提炼以下剪贴板内容的 3 条核心要点，直接输出精炼条目，不加寒暄。"
+                case .translateBilingual:
+                    if shouldTranslateToEnglish(clipped) {
+                        return "将下面文本准确翻译为自然流畅的英文，保留代码标识符、URL 与专有名词，直接输出译文，不加任何解释或寒暄。"
+                    } else {
+                        return "将下面文本准确翻译为自然流畅的简体中文，保留代码标识符、URL 与专有名词，直接输出译文，不加任何解释或寒暄。"
+                    }
                 case .redactSecrets:
                     return ""
                 case .cleanFormat:
@@ -600,7 +851,6 @@ public enum OmniAppleIntelligenceService: Sendable {
                 }
             }()
 
-            let clipped = String(trimmed.prefix(maxTransformInputChars))
             do {
                 let model = SystemLanguageModel(useCase: .general, guardrails: .permissiveContentTransformations)
                 let session = LanguageModelSession(model: model, instructions: instructions)
@@ -731,6 +981,38 @@ public enum OmniAppleIntelligenceService: Sendable {
             || lowerQuery.contains("diagnos")
             || lowerQuery.contains("cpu")
             || lowerQuery.contains("heat")
+        let mentionsNightShift = lowerQuery.contains("夜览")
+            || lowerQuery.contains("护眼")
+            || lowerQuery.contains("night shift")
+            || lowerQuery.contains("nightshift")
+        let mentionsDarkMode = lowerQuery.contains("深色")
+            || lowerQuery.contains("暗黑")
+            || lowerQuery.contains("浅色")
+            || lowerQuery.contains("夜间模式")
+            || lowerQuery.contains("dark mode")
+            || lowerQuery.contains("light mode")
+        let mentionsCleanScreen = lowerQuery.contains("清洁")
+            || lowerQuery.contains("擦屏")
+            || lowerQuery.contains("擦拭")
+            || lowerQuery.contains("clean screen")
+        let mentionsInputSource = lowerQuery.contains("输入源")
+            || lowerQuery.contains("信号源")
+            || lowerQuery.contains("hdmi")
+            || lowerQuery.contains("displayport")
+            || lowerQuery.contains("usb-c")
+            || lowerQuery.contains("usbc")
+            || lowerQuery.contains("dp")
+        let resolvedInputSource: OmniDDCInputSource? = {
+            guard mentionsInputSource, !availableDisplayNames.isEmpty else { return nil }
+            switch g.displayInputSource.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+            case "hdmi1": return .hdmi1
+            case "hdmi2": return .hdmi2
+            case "dp1": return .displayPort1
+            case "dp2": return .displayPort2
+            case "usbc", "usbc1", "usb_c": return .usbC1
+            default: return nil
+            }
+        }()
 
         return OmniAICommandIntentPlan(
             profile: normalizedProfile,
@@ -742,6 +1024,10 @@ public enum OmniAppleIntelligenceService: Sendable {
             targetAudioKeyword: resolvedAudioKw,
             brightnessPercent: brightness,
             runHardwareDiagnosis: g.diagnoseHardware && mentionsDiagnosis,
+            toggleNightShift: g.toggleNightShift && mentionsNightShift,
+            toggleDarkMode: g.toggleDarkMode && mentionsDarkMode,
+            startScreenCleaning: g.startScreenCleaning && mentionsCleanScreen,
+            targetInputSource: resolvedInputSource,
             summary: g.summary.trimmingCharacters(in: .whitespacesAndNewlines)
         )
     }
@@ -789,6 +1075,14 @@ private struct GeneratedCommandPlan {
     var displayBrightnessPercent: Int?
     @Guide(description: "True only when user explicitly asks to diagnose lag, heat, power drain, or CPU usage.")
     var diagnoseHardware: Bool
+    @Guide(description: "True only when user explicitly asks to toggle Night Shift / eye comfort mode.")
+    var toggleNightShift: Bool
+    @Guide(description: "True only when user explicitly asks to toggle Dark or Light appearance.")
+    var toggleDarkMode: Bool
+    @Guide(description: "True only when user explicitly asks to start screen cleaning lock mode.")
+    var startScreenCleaning: Bool
+    @Guide(description: "Allowed values: none, hdmi1, hdmi2, dp1, dp2, usbc.")
+    var displayInputSource: String
     @Guide(description: "Short Simplified Chinese confirmation summary.")
     var summary: String
 }
@@ -800,5 +1094,12 @@ private struct GeneratedSnippetSuggestion {
     var title: String
     @Guide(description: "Short ASCII slash trigger keyword like /ssh or /mail")
     var keyword: String
+}
+
+@available(macOS 26.0, *)
+@Generable
+private struct GeneratedClipboardTags {
+    @Guide(description: "2 to 4 concise Simplified Chinese or technical topic tags")
+    var tags: [String]
 }
 #endif

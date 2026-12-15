@@ -151,6 +151,8 @@ public struct OmniClipboardSlideoutPreviewView: View {
     public let onRerunOCR: @MainActor (UUID) -> Void
     public let onSaveAsSnippet: @MainActor (OmniClipboardEntry) -> Void
     public let onTransformWithAI: @MainActor (OmniClipboardEntry, OmniAIClipboardTransformMode) async -> Result<String, OmniAppleIntelligenceError>
+    public let onExtractTagsWithAI: @MainActor (OmniClipboardEntry) async -> Result<[String], OmniAppleIntelligenceError>
+    public let onSearchByTag: @MainActor (String) -> Void
     public let onSmartSaveSnippetWithAI: @MainActor (OmniClipboardEntry) async -> OmniAISnippetSuggestion?
     public let onPinToScreen: @MainActor (OmniClipboardEntry) -> Void
     public let onTogglePin: @MainActor (OmniClipboardEntry) -> Void
@@ -174,6 +176,7 @@ public struct OmniClipboardSlideoutPreviewView: View {
     @State private var detectedQRCodeText: String? = nil
     @State private var qrScanTask: Task<Void, Never>? = nil
     @State private var aiResultText: String? = nil
+    @State private var aiExtractedTags: [String] = []
     @State private var aiErrorText: String? = nil
     @State private var isRunningAIAction: Bool = false
 
@@ -193,6 +196,8 @@ public struct OmniClipboardSlideoutPreviewView: View {
         onRerunOCR: @escaping @MainActor (UUID) -> Void = { _ in },
         onSaveAsSnippet: @escaping @MainActor (OmniClipboardEntry) -> Void = { _ in },
         onTransformWithAI: @escaping @MainActor (OmniClipboardEntry, OmniAIClipboardTransformMode) async -> Result<String, OmniAppleIntelligenceError> = { _, _ in .failure(.emptyInput) },
+        onExtractTagsWithAI: @escaping @MainActor (OmniClipboardEntry) async -> Result<[String], OmniAppleIntelligenceError> = { _ in .failure(.emptyInput) },
+        onSearchByTag: @escaping @MainActor (String) -> Void = { _ in },
         onSmartSaveSnippetWithAI: @escaping @MainActor (OmniClipboardEntry) async -> OmniAISnippetSuggestion? = { _ in nil },
         onPinToScreen: @escaping @MainActor (OmniClipboardEntry) -> Void = { _ in },
         onTogglePin: @escaping @MainActor (OmniClipboardEntry) -> Void,
@@ -215,6 +220,8 @@ public struct OmniClipboardSlideoutPreviewView: View {
         self.onRerunOCR = onRerunOCR
         self.onSaveAsSnippet = onSaveAsSnippet
         self.onTransformWithAI = onTransformWithAI
+        self.onExtractTagsWithAI = onExtractTagsWithAI
+        self.onSearchByTag = onSearchByTag
         self.onSmartSaveSnippetWithAI = onSmartSaveSnippetWithAI
         self.onPinToScreen = onPinToScreen
         self.onTogglePin = onTogglePin
@@ -271,6 +278,7 @@ public struct OmniClipboardSlideoutPreviewView: View {
         qrScanTask = nil
         detectedQRCodeText = nil
         aiResultText = nil
+        aiExtractedTags = []
         aiErrorText = nil
         isRunningAIAction = false
         isZoomed = false
@@ -693,13 +701,53 @@ public struct OmniClipboardSlideoutPreviewView: View {
                 aiPillButton(titleKey: "clipboard.ai.summarize") {
                     runAITransform(entry: entry, mode: .summarize)
                 }
+                aiPillButton(titleKey: "clipboard.ai.translate") {
+                    runAITransform(entry: entry, mode: .translateBilingual)
+                }
+                aiPillButton(titleKey: "clipboard.ai.cleanFormat") {
+                    runAITransform(entry: entry, mode: .cleanFormat)
+                }
+            }
+
+            HStack(spacing: 5) {
+                Spacer(minLength: 0)
                 aiPillButton(titleKey: "clipboard.ai.redact") {
                     runAITransform(entry: entry, mode: .redactSecrets)
+                }
+                aiPillButton(titleKey: "clipboard.ai.tags") {
+                    runAIExtractTags(entry: entry)
                 }
                 aiPillButton(titleKey: "clipboard.ai.smartSnippet") {
                     runAISmartSnippet(entry: entry)
                 }
             }
+
+            if !aiExtractedTags.isEmpty {
+                HStack(spacing: 5) {
+                    Text(OmniL10n.tr("clipboard.ai.tagsTitle"))
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 5) {
+                            ForEach(aiExtractedTags, id: \.self) { tag in
+                                Button {
+                                    onSearchByTag(tag)
+                                } label: {
+                                    Text("#\(tag)")
+                                        .font(.system(size: 10, weight: .medium))
+                                        .foregroundStyle(brandAccent)
+                                        .padding(.horizontal, 7)
+                                        .padding(.vertical, 2.5)
+                                        .background(brandAccent.opacity(0.11))
+                                        .clipShape(Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+            }
+
             if isRunningAIAction {
                 HStack(spacing: 6) {
                     ProgressView()
@@ -784,7 +832,30 @@ public struct OmniClipboardSlideoutPreviewView: View {
                 switch error {
                 case .generationFailed(let detail):
                     aiErrorText = OmniL10n.trFormat(error.localizedDiagnosticKey, detail)
-                case .contextTooLong, .guardrailBlocked, .modelBusy, .unavailable, .emptyInput:
+                case .contextTooLong, .guardrailBlocked, .modelBusy, .timedOut, .unavailable, .emptyInput:
+                    aiErrorText = OmniL10n.tr(error.localizedDiagnosticKey)
+                }
+            }
+        }
+    }
+
+    private func runAIExtractTags(entry: OmniClipboardEntry) {
+        guard !isRunningAIAction else { return }
+        isRunningAIAction = true
+        aiErrorText = nil
+        let targetID = entry.id
+        Task { @MainActor in
+            let res = await onExtractTagsWithAI(entry)
+            guard selectedEntry?.id == targetID else { return }
+            isRunningAIAction = false
+            switch res {
+            case .success(let tags):
+                aiExtractedTags = tags
+            case .failure(let error):
+                switch error {
+                case .generationFailed(let detail):
+                    aiErrorText = OmniL10n.trFormat(error.localizedDiagnosticKey, detail)
+                case .contextTooLong, .guardrailBlocked, .modelBusy, .timedOut, .unavailable, .emptyInput:
                     aiErrorText = OmniL10n.tr(error.localizedDiagnosticKey)
                 }
             }
