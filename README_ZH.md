@@ -28,7 +28,7 @@
 
 <p>
   <strong><a href="https://torus.lunvexai.com">官方网站（在线交互演示）</a></strong> &nbsp;·&nbsp;
-  <strong><a href="https://github.com/LunvexAI/Torus/releases/latest">下载 v1.0.3 DMG 安装包</a></strong> &nbsp;·&nbsp;
+  <strong><a href="https://github.com/LunvexAI/Torus/releases/latest">下载 v1.1.0 DMG 安装包</a></strong> &nbsp;·&nbsp;
   <a href="docs/zh-Hans/INSTALL_GUIDE.md">安装与自签名指南</a> &nbsp;·&nbsp;
   <a href="#实机预览">实机预览</a> &nbsp;·&nbsp;
   <a href="#11-大模块与-13-类可选胶囊">功能矩阵</a> &nbsp;·&nbsp;
@@ -238,7 +238,7 @@
 
 ### 1. 下载 DMG 安装
 
-1. 前往 [GitHub Releases](https://github.com/LunvexAI/Torus/releases/latest) 下载 `Torus-1.0.3.dmg`（及可选 `Torus-1.0.3.dmg.sha256`）。
+1. 前往 [GitHub Releases](https://github.com/LunvexAI/Torus/releases/latest) 下载 `Torus-1.1.0.dmg`（及可选 `Torus-1.1.0.dmg.sha256`）。
 2. 双击挂载 `.dmg`，将 **Torus.app** 拖入 **Applications（应用程序）**。
 3. **首次打开放行 Gatekeeper**：开源社区版采用 Ad-hoc 签名，未购买付费 Apple 公证服务。拖拽后打开「终端」执行一次（或在 **系统设置 → 隐私与安全性** 点击 **仍要打开**）：
 
@@ -267,7 +267,7 @@ bash scripts/verify-local.sh
 bash scripts/release-preflight.sh
 
 # 本地打通用二进制 .app 与 .dmg（默认纯 Ad-hoc 签名，不捕获本机开发证书）
-VERSION=1.0.3 REQUIRE_SIGNING=0 bash scripts/release.sh
+VERSION=1.1.0 REQUIRE_SIGNING=0 bash scripts/release.sh
 ```
 
 > [!NOTE]
@@ -373,7 +373,7 @@ flowchart TB
 | **服务条款与硬件免责声明** | Apache 2.0「按现状」免责声明，以及 AppleSMC 充电上限、DDC/CI、合盖防休眠与本机自签名提示 | [docs/zh-Hans/TERMS.md](docs/zh-Hans/TERMS.md) |
 | **安全策略** | 非沙盒架构安全红线、特权助手 `SecCode` 校验规则及漏洞私密报告入口（`torus@lunvexai.com`） | [docs/zh-Hans/SECURITY.md](docs/zh-Hans/SECURITY.md) |
 | **行为准则** | Contributor Covenant v2.1 开源社区协作与行为规范 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
-| **版本更新日志** | 中英文双语版本发布记录（`v1.0.3`） | [CHANGELOG.md](CHANGELOG.md) |
+| **版本更新日志** | 中英文双语版本发布记录（`v1.1.0`） | [CHANGELOG.md](CHANGELOG.md) |
 
 - **第三方商标声明**：Torus 为独立开源软件项目，与 Apple Inc. 不存在隶属、赞助或官方合作关系；文中提及的 `macOS`、`Apple Silicon`、`AirPods` 等名称均归各自权利人所有。
 - **联系我们**：`torus@lunvexai.com` · 官方网站：[https://torus.lunvexai.com](https://torus.lunvexai.com)

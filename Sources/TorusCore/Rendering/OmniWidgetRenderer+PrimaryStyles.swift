@@ -356,8 +356,10 @@ extension OmniWidgetRenderer {
             ctx.saveGState()
             defer { ctx.restoreGState() }
 
-            let s = bounds.width / OmniStatusIconGeometry.canvasWidth
-            ctx.translateBy(x: 0, y: bounds.height)
+            let s = bounds.height / OmniStatusIconGeometry.canvasHeight
+            let drawnWidth = OmniStatusIconGeometry.canvasWidth * s
+            let offsetX = (bounds.width - drawnWidth) / 2.0
+            ctx.translateBy(x: offsetX, y: bounds.height)
             ctx.scaleBy(x: s, y: -s)
             ctx.setLineCap(.round)
             ctx.setLineJoin(.round)
@@ -412,8 +414,10 @@ extension OmniWidgetRenderer {
             ctx.saveGState()
             defer { ctx.restoreGState() }
 
-            let s = bounds.width / OmniStatusIconGeometry.canvasWidth
-            ctx.translateBy(x: 0, y: bounds.height)
+            let s = bounds.height / OmniStatusIconGeometry.canvasHeight
+            let drawnWidth = OmniStatusIconGeometry.canvasWidth * s
+            let offsetX = (bounds.width - drawnWidth) / 2.0
+            ctx.translateBy(x: offsetX, y: bounds.height)
             ctx.scaleBy(x: s, y: -s)
             ctx.setLineCap(.round)
             ctx.setLineJoin(.round)

@@ -68,10 +68,13 @@ let package = Package(
                 .linkedFramework("AppKit", .when(platforms: [.macOS])),
                 .linkedFramework("CoreAudio", .when(platforms: [.macOS])),
                 .linkedFramework("AudioToolbox", .when(platforms: [.macOS])),
+                .linkedFramework("CoreMediaIO", .when(platforms: [.macOS])),
                 .linkedFramework("CoreGraphics", .when(platforms: [.macOS])),
                 .linkedFramework("CoreWLAN", .when(platforms: [.macOS])),
                 .linkedFramework("IOBluetooth", .when(platforms: [.macOS])),
                 .linkedFramework("Carbon", .when(platforms: [.macOS])),
+                .linkedFramework("EventKit", .when(platforms: [.macOS])),
+                .linkedFramework("Security", .when(platforms: [.macOS])),
                 .linkedFramework("SystemConfiguration", .when(platforms: [.macOS])),
                 .linkedFramework("ServiceManagement", .when(platforms: [.macOS])),
                 // macOS 14+ CoreWLAN 扫描结果受定位授权保护，需要 CoreLocation 查询/请求授权

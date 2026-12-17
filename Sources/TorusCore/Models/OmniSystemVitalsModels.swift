@@ -202,6 +202,10 @@ public struct OmniMountedVolumeInfo: Identifiable, Sendable, Equatable, Hashable
         guard totalBytes > 0 else { return 0 }
         return max(0, min(1, Double(usedBytes) / Double(totalBytes)))
     }
+
+    public var isEjectable: Bool {
+        !isRootVolume && (isRemovable || !isInternal) && mountPath.hasPrefix("/Volumes/")
+    }
 }
 
 /// CPU / 内存 / GPU / 网络高占用进程条目
@@ -450,6 +454,10 @@ public struct OmniSystemVitalsSnapshot: Sendable, Equatable, Hashable {
     public var cpuUserPercent: Double       // 0 ~ 100
     public var cpuSystemPercent: Double     // 0 ~ 100
     public var cpuCoreCount: Int
+    public var performanceCoreCount: Int
+    public var efficiencyCoreCount: Int
+    public var performanceCoreUsagePercent: Double?
+    public var efficiencyCoreUsagePercent: Double?
     public var chipModelName: String?
     public var estimatedCPUFrequencyGHz: Double?
     public var loadAverage1m: Double
@@ -463,6 +471,7 @@ public struct OmniSystemVitalsSnapshot: Sendable, Equatable, Hashable {
     public var memoryWiredBytes: UInt64
     public var memoryCompressedBytes: UInt64
     public var memoryUsedBytes: UInt64
+    public var memoryPurgeableBytes: UInt64
     public var memoryCachedBytes: UInt64
     public var memoryFreeBytes: UInt64
     public var swapUsedBytes: UInt64
@@ -480,6 +489,7 @@ public struct OmniSystemVitalsSnapshot: Sendable, Equatable, Hashable {
 
     // 温度与风扇（读不到保持 nil，绝不捏造）
     public var cpuTemperatureCelsius: Double?
+    public var cpuMaxTemperatureCelsius: Double?
     public var gpuTemperatureCelsius: Double?
     public var socTemperatureCelsius: Double?
     public var fanRPMs: [Double]
@@ -508,6 +518,10 @@ public struct OmniSystemVitalsSnapshot: Sendable, Equatable, Hashable {
         cpuUserPercent: Double = 0,
         cpuSystemPercent: Double = 0,
         cpuCoreCount: Int = 0,
+        performanceCoreCount: Int = 0,
+        efficiencyCoreCount: Int = 0,
+        performanceCoreUsagePercent: Double? = nil,
+        efficiencyCoreUsagePercent: Double? = nil,
         chipModelName: String? = nil,
         estimatedCPUFrequencyGHz: Double? = nil,
         loadAverage1m: Double = 0,
@@ -519,6 +533,7 @@ public struct OmniSystemVitalsSnapshot: Sendable, Equatable, Hashable {
         memoryWiredBytes: UInt64 = 0,
         memoryCompressedBytes: UInt64 = 0,
         memoryUsedBytes: UInt64 = 0,
+        memoryPurgeableBytes: UInt64 = 0,
         memoryCachedBytes: UInt64 = 0,
         memoryFreeBytes: UInt64 = 0,
         swapUsedBytes: UInt64 = 0,
@@ -532,6 +547,7 @@ public struct OmniSystemVitalsSnapshot: Sendable, Equatable, Hashable {
         fpsHistory: [Double] = Array(repeating: 0, count: 24),
         isDisplayFPSSupported: Bool = false,
         cpuTemperatureCelsius: Double? = nil,
+        cpuMaxTemperatureCelsius: Double? = nil,
         gpuTemperatureCelsius: Double? = nil,
         socTemperatureCelsius: Double? = nil,
         fanRPMs: [Double] = [],
@@ -556,6 +572,10 @@ public struct OmniSystemVitalsSnapshot: Sendable, Equatable, Hashable {
         self.cpuUserPercent = max(0, min(100, cpuUserPercent))
         self.cpuSystemPercent = max(0, min(100, cpuSystemPercent))
         self.cpuCoreCount = max(0, cpuCoreCount)
+        self.performanceCoreCount = max(0, performanceCoreCount)
+        self.efficiencyCoreCount = max(0, efficiencyCoreCount)
+        self.performanceCoreUsagePercent = performanceCoreUsagePercent.map { max(0, min(100, $0)) }
+        self.efficiencyCoreUsagePercent = efficiencyCoreUsagePercent.map { max(0, min(100, $0)) }
         self.chipModelName = chipModelName
         self.estimatedCPUFrequencyGHz = estimatedCPUFrequencyGHz
         self.loadAverage1m = loadAverage1m
@@ -567,6 +587,7 @@ public struct OmniSystemVitalsSnapshot: Sendable, Equatable, Hashable {
         self.memoryWiredBytes = memoryWiredBytes
         self.memoryCompressedBytes = memoryCompressedBytes
         self.memoryUsedBytes = memoryUsedBytes
+        self.memoryPurgeableBytes = memoryPurgeableBytes
         self.memoryCachedBytes = memoryCachedBytes
         self.memoryFreeBytes = memoryFreeBytes
         self.swapUsedBytes = swapUsedBytes
@@ -580,6 +601,7 @@ public struct OmniSystemVitalsSnapshot: Sendable, Equatable, Hashable {
         self.fpsHistory = fpsHistory
         self.isDisplayFPSSupported = isDisplayFPSSupported
         self.cpuTemperatureCelsius = cpuTemperatureCelsius
+        self.cpuMaxTemperatureCelsius = cpuMaxTemperatureCelsius
         self.gpuTemperatureCelsius = gpuTemperatureCelsius
         self.socTemperatureCelsius = socTemperatureCelsius
         self.fanRPMs = fanRPMs
@@ -599,6 +621,26 @@ public struct OmniSystemVitalsSnapshot: Sendable, Equatable, Hashable {
         self.lastProcessSampleAt = lastProcessSampleAt
         self.lastSampledAt = lastSampledAt
         self.isSupported = isSupported
+    }
+
+    /// Apple Silicon 核心组成文本（如 `4P + 6E`）
+    public var coreCompositionSummary: String? {
+        guard performanceCoreCount > 0, efficiencyCoreCount > 0 else { return nil }
+        return "\(performanceCoreCount)P + \(efficiencyCoreCount)E"
+    }
+
+    /// 按需包含可清除内存 (Purgeable) 的已用内存字节数
+    public func effectiveMemoryUsedBytes(includingPurgeable: Bool) -> UInt64 {
+        guard includingPurgeable else { return memoryUsedBytes }
+        let combined = memoryUsedBytes &+ memoryPurgeableBytes
+        return memoryTotalBytes > 0 ? min(memoryTotalBytes, combined) : combined
+    }
+
+    /// 按需包含可清除内存 (Purgeable) 的已用内存占比（0.0 ~ 1.0）
+    public func effectiveMemoryUsedFraction(includingPurgeable: Bool) -> Double {
+        guard memoryTotalBytes > 0 else { return 0 }
+        let used = effectiveMemoryUsedBytes(includingPurgeable: includingPurgeable)
+        return max(0, min(1, Double(used) / Double(memoryTotalBytes)))
     }
 
     /// 已用内存比例（0.0 ~ 1.0）

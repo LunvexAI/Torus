@@ -15,6 +15,9 @@ public actor OmniSystemVitalsProvider: OmniStateProvider {
         initialValue: OmniSystemVitalsSnapshot()
     )
     private var previousCPUTicks: omni_cpu_ticks_t?
+    private var previousClusterTicks: omni_cpu_cluster_ticks_t?
+    private var lastPCoreUsage: Double?
+    private var lastECoreUsage: Double?
     private var previousDiskSnapshot: omni_disk_snapshot_t?
     private var previousSwapCounters: omni_display_swap_counters_t?
     private var previousTimestamp: Date?
@@ -136,9 +139,11 @@ public actor OmniSystemVitalsProvider: OmniStateProvider {
         // 首次采样无前序 Mach Tick 基线时，等待 180ms 采集真实双帧差值，绝不用 loadavg 伪造首帧虚高百分比
         if previousCPUTicks == nil, cpuTicks.success {
             previousCPUTicks = cpuTicks
+            previousClusterTicks = omni_read_cpu_cluster_ticks()
             try? await Task.sleep(nanoseconds: 180_000_000)
             cpuTicks = omni_read_cpu_ticks()
         }
+        let clusterTicks = omni_read_cpu_cluster_ticks()
         let memSnap = omni_read_memory_snapshot()
         let gpuSnap = omni_read_gpu_utilization()
         let slowDue = forceProcesses
@@ -172,6 +177,16 @@ public actor OmniSystemVitalsProvider: OmniStateProvider {
             )
         }
         previousCPUTicks = cpuTicks
+
+        if clusterTicks.supported, let prevCluster = previousClusterTicks {
+            var pPct = 0.0
+            var ePct = 0.0
+            if omni_compute_cpu_cluster_usage_percent(prevCluster, clusterTicks, &pPct, &ePct) {
+                lastPCoreUsage = pPct
+                lastECoreUsage = ePct
+            }
+        }
+        previousClusterTicks = clusterTicks
 
         if didComputeCPU {
             lastCPUUser = cpuUser
@@ -238,6 +253,7 @@ public actor OmniSystemVitalsProvider: OmniStateProvider {
         }
 
         let cpuTemp = (temperatureMonitoringEnabled && thermalSnap.has_cpu_celsius) ? thermalSnap.cpu_celsius : nil
+        let cpuMaxTemp = (temperatureMonitoringEnabled && thermalSnap.has_cpu_max_celsius) ? thermalSnap.cpu_max_celsius : nil
         let gpuTemp = (temperatureMonitoringEnabled && thermalSnap.has_gpu_celsius) ? thermalSnap.gpu_celsius : nil
         let socTemp = (temperatureMonitoringEnabled && thermalSnap.has_soc_celsius) ? thermalSnap.soc_celsius : nil
         if let primaryTemp = cpuTemp ?? socTemp ?? gpuTemp {
@@ -291,6 +307,10 @@ public actor OmniSystemVitalsProvider: OmniStateProvider {
             cpuUserPercent: cpuUser,
             cpuSystemPercent: cpuSys,
             cpuCoreCount: Int(cpuTicks.core_count),
+            performanceCoreCount: clusterTicks.supported ? Int(clusterTicks.p_core_count) : 0,
+            efficiencyCoreCount: clusterTicks.supported ? Int(clusterTicks.e_core_count) : 0,
+            performanceCoreUsagePercent: clusterTicks.supported ? lastPCoreUsage : nil,
+            efficiencyCoreUsagePercent: clusterTicks.supported ? lastECoreUsage : nil,
             chipModelName: cachedChipBrandString,
             estimatedCPUFrequencyGHz: estimatedFreqGHz,
             loadAverage1m: cpuTicks.load_avg_1m,
@@ -302,6 +322,7 @@ public actor OmniSystemVitalsProvider: OmniStateProvider {
             memoryWiredBytes: memSnap.wired_bytes,
             memoryCompressedBytes: memSnap.compressed_bytes,
             memoryUsedBytes: memSnap.used_bytes,
+            memoryPurgeableBytes: memSnap.purgeable_bytes,
             memoryCachedBytes: memSnap.cached_bytes,
             memoryFreeBytes: memSnap.free_bytes,
             swapUsedBytes: memSnap.swap_used_bytes,
@@ -315,6 +336,7 @@ public actor OmniSystemVitalsProvider: OmniStateProvider {
             fpsHistory: fpsHistory,
             isDisplayFPSSupported: swapCounters.supported,
             cpuTemperatureCelsius: cpuTemp,
+            cpuMaxTemperatureCelsius: cpuMaxTemp,
             gpuTemperatureCelsius: gpuTemp,
             socTemperatureCelsius: socTemp,
             fanRPMs: fans,

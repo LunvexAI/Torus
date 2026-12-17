@@ -122,10 +122,46 @@ extension OmniSettingsView {
                     theme: scene.accentTheme
                 )
                 Divider()
+                Text(OmniL10n.tr("settings.panel.openAnimation"))
+                    .font(.system(size: 12))
+                OmniSegmentedControl(
+                    selection: Binding(
+                        get: { scene.panelOpenAnimation },
+                        set: { viewModel.onUpdatePanelOpenAnimation($0) }
+                    ),
+                    options: OmniPanelOpenAnimation.allCases.map {
+                        OmniSegmentedControl.Option(value: $0, title: OmniL10n.tr("openAnim." + $0.rawValue))
+                    },
+                    theme: scene.accentTheme
+                )
+                settingsHint("settings.hint.panelOpenAnimation")
+                Divider()
                 labeledToggle("settings.panel.toggle.rememberRoute", hintKey: "settings.hint.rememberRoute", isOn: Binding(
                     get: { scene.remembersLastPanelRoute },
                     set: { viewModel.onUpdateRemembersLastPanelRoute($0) }
                 ))
+                Divider()
+                labeledToggle("settings.panel.toggle.liveHUDFeedback", hintKey: "settings.hint.liveHUDFeedback", isOn: Binding(
+                    get: { scene.showsLiveHUDFeedback },
+                    set: { viewModel.onUpdateShowsLiveHUDFeedback($0) }
+                ))
+                Divider()
+                labeledToggle("settings.panel.toggle.upcomingMeetings", hintKey: "settings.hint.upcomingMeetings", isOn: Binding(
+                    get: { scene.showsUpcomingMeetings },
+                    set: { viewModel.onUpdateShowsUpcomingMeetings($0) }
+                ))
+                if scene.showsUpcomingMeetings && viewModel.calendarAuthState != .authorized {
+                    HStack {
+                        Text(OmniL10n.tr("settings.calendar.authRequired"))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button(OmniL10n.tr("settings.calendar.grantButton")) {
+                            viewModel.onRequestCalendarPermission()
+                        }
+                        .controlSize(.mini)
+                    }
+                }
             }
 
             settingsCard(title: OmniL10n.tr("settings.panel.section.scroll")) {
@@ -184,7 +220,8 @@ extension OmniSettingsView {
                             .background(Color.primary.opacity(0.06), in: Capsule())
                     }
                     if scene.systemVitals.memoryTotalBytes > 0 {
-                        Text("RAM \(Int((scene.systemVitals.memoryUsedFraction * 100.0).rounded()))%")
+                        let memFrac = scene.systemVitals.effectiveMemoryUsedFraction(includingPurgeable: scene.includesPurgeableInUsedMemory)
+                        Text("RAM \(Int((memFrac * 100.0).rounded()))%")
                             .font(.system(size: 11, weight: .semibold).monospacedDigit())
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
@@ -1161,6 +1198,10 @@ private struct OmniAutomationRulesCardBody: View {
         case lowBattery
         case externalDisplay
         case pluggedIn
+        case dailySchedule
+        case appLaunched
+        case focusStarted
+        case focusCompleted
 
         var id: String { rawValue }
 
@@ -1171,13 +1212,17 @@ private struct OmniAutomationRulesCardBody: View {
             case .lowBattery: return "settings.automation.trigger.lowBattery"
             case .externalDisplay: return "settings.automation.trigger.externalDisplay"
             case .pluggedIn: return "settings.automation.trigger.pluggedIn"
+            case .dailySchedule: return "settings.automation.trigger.dailySchedule"
+            case .appLaunched: return "settings.automation.trigger.appLaunched"
+            case .focusStarted: return "settings.automation.trigger.focusStarted"
+            case .focusCompleted: return "settings.automation.trigger.focusCompleted"
             }
         }
 
         var requiresParameter: Bool {
             switch self {
-            case .wifi, .meeting, .lowBattery: return true
-            case .externalDisplay, .pluggedIn: return false
+            case .wifi, .meeting, .lowBattery, .dailySchedule, .appLaunched: return true
+            case .externalDisplay, .pluggedIn, .focusStarted, .focusCompleted: return false
             }
         }
     }
@@ -1191,6 +1236,9 @@ private struct OmniAutomationRulesCardBody: View {
         case batterySaver
         case deskProfile
         case powerSaverCadence
+        case delay5s
+        case darkModeOn
+        case startFocus25
 
         var id: String { rawValue }
 
@@ -1204,6 +1252,9 @@ private struct OmniAutomationRulesCardBody: View {
             case .batterySaver: return "settings.automation.action.batterySaver"
             case .deskProfile: return "settings.automation.action.deskProfile"
             case .powerSaverCadence: return "settings.automation.action.powerSaverCadence"
+            case .delay5s: return "settings.automation.action.delay5s"
+            case .darkModeOn: return "settings.automation.action.darkModeOn"
+            case .startFocus25: return "settings.automation.action.startFocus25"
             }
         }
 
@@ -1217,6 +1268,9 @@ private struct OmniAutomationRulesCardBody: View {
             case .batterySaver: return .applySceneProfile(.batterySaver)
             case .deskProfile: return .applySceneProfile(.desk)
             case .powerSaverCadence: return .setRefreshCadence(.powerSaver)
+            case .delay5s: return .delaySeconds(5)
+            case .darkModeOn: return .setDarkMode(true)
+            case .startFocus25: return .startFocusTimer(minutes: 25)
             }
         }
     }
@@ -1253,6 +1307,16 @@ private struct OmniAutomationRulesCardBody: View {
                     }
 
                     Spacer()
+
+                    Button {
+                        viewModel.onRunAutomationRuleNow(rule.id)
+                    } label: {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 10.5))
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(brandAccent)
+                    .help(OmniL10n.tr("settings.automation.runNow"))
 
                     Button(role: .destructive) {
                         viewModel.onDeleteAutomationRule(rule.id)
@@ -1362,6 +1426,17 @@ private struct OmniAutomationRulesCardBody: View {
             return .externalDisplayConnected
         case .pluggedIn:
             return .externalPowerPluggedIn
+        case .dailySchedule:
+            let parts = trimmed.split(separator: ":").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+            let hour = parts.count >= 1 ? max(0, min(23, parts[0])) : 9
+            let minute = parts.count >= 2 ? max(0, min(59, parts[1])) : 0
+            return .dailySchedule(hour: hour, minute: minute)
+        case .appLaunched:
+            return .appLaunched(trimmed.isEmpty ? "Xcode" : trimmed)
+        case .focusStarted:
+            return .focusTimerStarted
+        case .focusCompleted:
+            return .focusTimerCompleted
         }
     }
 
@@ -1410,6 +1485,14 @@ private struct OmniAutomationRulesCardBody: View {
             return OmniL10n.tr("settings.automation.trigger.externalDisplay")
         case .externalPowerPluggedIn:
             return OmniL10n.tr("settings.automation.trigger.pluggedIn")
+        case .dailySchedule(let hour, let minute):
+            return String(format: "%@ %02d:%02d", OmniL10n.tr("settings.automation.trigger.dailySchedule"), hour, minute)
+        case .appLaunched(let app):
+            return "\(OmniL10n.tr("settings.automation.trigger.appLaunched")): \(app)"
+        case .focusTimerStarted:
+            return OmniL10n.tr("settings.automation.trigger.focusStarted")
+        case .focusTimerCompleted:
+            return OmniL10n.tr("settings.automation.trigger.focusCompleted")
         }
     }
 
@@ -1431,6 +1514,20 @@ private struct OmniAutomationRulesCardBody: View {
             return OmniL10n.tr(profile == .batterySaver ? "settings.automation.action.batterySaver" : "settings.automation.action.deskProfile")
         case .setRefreshCadence:
             return OmniL10n.tr("settings.automation.action.powerSaverCadence")
+        case .delaySeconds(let seconds):
+            return OmniL10n.trFormat("settings.automation.action.delaySecondsFormat", seconds)
+        case .setDarkMode(let enabled):
+            return OmniL10n.tr(enabled ? "settings.automation.action.darkModeOn" : "settings.automation.action.darkModeOff")
+        case .setNightShift(let enabled):
+            return "\(OmniL10n.tr("console.system.nightShift")): \(enabled ? "ON" : "OFF")"
+        case .setTrueTone(let enabled):
+            return "\(OmniL10n.tr("console.system.trueTone")): \(enabled ? "ON" : "OFF")"
+        case .startFocusTimer(let minutes):
+            return OmniL10n.trFormat("console.focusTimer.startMinutes", minutes)
+        case .ejectAllExternalVolumes:
+            return OmniL10n.tr("console.drill.vitals.ejectAllExternal")
+        case .showLiveHUD(let title, _):
+            return "HUD: \(title)"
         }
     }
 }

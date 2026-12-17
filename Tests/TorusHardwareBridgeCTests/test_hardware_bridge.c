@@ -266,6 +266,29 @@ int main(void) {
         assert(input_pkt[6] == xor_sum);
     }
 
+    // 12. 验证 Apple Silicon P/E 核分簇利用率纯计算、回绕防护及本机 Purgeable 内存契约
+    {
+        omni_cpu_cluster_ticks_t c0 = {4, 6, 100, 1000, 200, 1000, true};
+        omni_cpu_cluster_ticks_t c1 = {4, 6, 500, 2000, 450, 2000, true};
+        double p_pct = 0.0, e_pct = 0.0;
+        assert(omni_compute_cpu_cluster_usage_percent(c0, c1, &p_pct, &e_pct) == true);
+        assert(p_pct > 39.9 && p_pct < 40.1);
+        assert(e_pct > 24.9 && e_pct < 25.1);
+
+        omni_cpu_cluster_ticks_t bad_wrap = {4, 6, 50, 2000, 450, 2000, true};
+        assert(omni_compute_cpu_cluster_usage_percent(c0, bad_wrap, &p_pct, &e_pct) == false);
+
+#ifdef __APPLE__
+        omni_cpu_cluster_ticks_t live_cluster = omni_read_cpu_cluster_ticks();
+        if (live_cluster.supported) {
+            assert(live_cluster.p_core_count > 0);
+            assert(live_cluster.e_core_count > 0);
+        }
+        omni_memory_snapshot_t mem_p = omni_read_memory_snapshot();
+        assert(mem_p.purgeable_bytes <= mem_p.total_bytes);
+#endif
+    }
+
     printf("[PASS] TorusHardwareBridge C Test Suite: all assertions passed.\n");
     return 0;
 }

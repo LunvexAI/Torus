@@ -190,6 +190,7 @@ public final class OmniStatusItemController: NSObject, NSViewToolTipOwner {
     public let dualLayerView: OmniDualLayerStatusView
     public let panel: OmniAnchoredPanel
     public let clipboardPanel: OmniClipboardFloatingPanel
+    private var focusTimerStatusItem: NSStatusItem?
 
     private let dockDecider = OmniDockTileUpdateDecider()
     private var currentStripLayout = OmniStatusBarStripLayout.compute(activeCapsules: [.primary], iconSizePt: 24.0, primaryIconStyle: .prismCapsule)
@@ -234,8 +235,8 @@ public final class OmniStatusItemController: NSObject, NSViewToolTipOwner {
     public init(panel: OmniAnchoredPanel, clipboardPanel: OmniClipboardFloatingPanel? = nil) {
         self.panel = panel
         self.clipboardPanel = clipboardPanel ?? OmniClipboardFloatingPanel()
-        self.statusItem = NSStatusBar.system.statusItem(withLength: 28.0)
-        self.dualLayerView = OmniDualLayerStatusView(frame: NSRect(x: 0, y: 0, width: 28, height: 22))
+        self.statusItem = NSStatusBar.system.statusItem(withLength: 22.0)
+        self.dualLayerView = OmniDualLayerStatusView(frame: NSRect(x: 0, y: 0, width: 22, height: 22))
         super.init()
 
         if let button = statusItem.button {
@@ -310,6 +311,54 @@ public final class OmniStatusItemController: NSObject, NSViewToolTipOwner {
             NSEvent.removeMonitor(monitor)
             scrollEventMonitor = nil
         }
+        if let item = focusTimerStatusItem {
+            NSStatusBar.system.removeStatusItem(item)
+            focusTimerStatusItem = nil
+        }
+    }
+
+    /// 专注计时器激活且开启上栏显示时，按需创建独立状态栏胶囊显示倒计时；空闲立即移除不占位
+    public func syncFocusTimerStatusItem(snapshot: OmniFocusTimerSnapshot, now: Date = Date()) {
+        guard let badgeText = snapshot.menuBarBadgeText(at: now),
+              statusItem.isVisible else {
+            if let existing = focusTimerStatusItem {
+                NSStatusBar.system.removeStatusItem(existing)
+                focusTimerStatusItem = nil
+            }
+            return
+        }
+        let item: NSStatusItem
+        if let existing = focusTimerStatusItem {
+            item = existing
+        } else {
+            let created = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+            if let btn = created.button {
+                btn.target = self
+                btn.action = #selector(focusTimerStatusItemClicked(_:))
+                btn.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            }
+            focusTimerStatusItem = created
+            item = created
+        }
+        guard let btn = item.button else { return }
+        let symbolName = snapshot.phase == .paused
+            ? "pause.circle.fill"
+            : (snapshot.mode == .pomodoro && snapshot.isBreakPhase ? "cup.and.saucer.fill" : "timer")
+        if let img = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil) {
+            img.isTemplate = true
+            btn.image = img
+            btn.imagePosition = .imageLeading
+        }
+        btn.title = " \(badgeText)"
+        btn.font = NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .semibold)
+    }
+
+    @objc private func focusTimerStatusItemClicked(_ sender: NSStatusBarButton) {
+        if let onShouldInterceptLeftClick, onShouldInterceptLeftClick() {
+            return
+        }
+        onPresentSummaryRequested?()
+        panel.toggle(anchoredTo: sender)
     }
 
     public func render(

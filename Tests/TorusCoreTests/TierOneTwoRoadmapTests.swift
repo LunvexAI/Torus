@@ -85,6 +85,106 @@ final class TierOneTwoRoadmapTests: XCTestCase {
         }
     }
 
+    func testStartupItemsPrintServicesParserAndScheduleFormatting() throws {
+        let printOutput = """
+        system = {
+            type = system
+            services = {
+                  766      - \tcom.apple.runningboardd
+                    0      - \tcom.apple.idlehelper
+                 4128     15 \tcom.vendor.updater
+            }
+        }
+        """
+        let parsedServices = OmniStartupItemsParser.parseLaunchctlPrintServices(printOutput)
+        XCTAssertEqual(parsedServices["com.apple.runningboardd"] ?? nil, 766)
+        XCTAssertTrue(parsedServices.keys.contains("com.apple.idlehelper"))
+        XCTAssertNil(parsedServices["com.apple.idlehelper"] ?? Int32(0))
+        XCTAssertEqual(parsedServices["com.vendor.updater"] ?? nil, 4128)
+
+        XCTAssertEqual(
+            OmniStartupItemsParser.cleanDeveloperName(from: "Developer ID Application: Docker Inc (9BNSXJN65R)"),
+            "Docker Inc"
+        )
+        XCTAssertEqual(
+            OmniStartupItemsParser.cleanDeveloperName(from: "Apple Development: John Doe (A1B2C3D4E5)"),
+            "John Doe"
+        )
+        XCTAssertEqual(
+            OmniStartupItemsParser.formatScheduleSummary(from: ["StartInterval": 3600]),
+            "每 1h"
+        )
+        XCTAssertEqual(
+            OmniStartupItemsParser.formatScheduleSummary(from: ["StartInterval": 300]),
+            "每 5m"
+        )
+        XCTAssertEqual(
+            OmniStartupItemsParser.formatScheduleSummary(from: ["StartCalendarInterval": ["Hour": 3]]),
+            "定时计划"
+        )
+    }
+
+    func testStartupItemsMasqueradingDetectionSearchByPIDAndBackup() throws {
+        let genuineApple = OmniStartupItem(
+            label: "com.apple.authentic.agent",
+            displayName: "authentic",
+            plistPath: "/System/Library/LaunchAgents/com.apple.authentic.agent.plist",
+            executablePath: "/usr/libexec/authentic",
+            domain: .globalAgent,
+            isRunning: true,
+            pid: 200,
+            isDisabled: false,
+            runAtLoad: true,
+            keepAlive: false,
+            signatureTrust: .apple,
+            signingAuthority: "Apple"
+        )
+        XCTAssertFalse(genuineApple.isMasquerading)
+        XCTAssertFalse(genuineApple.hasSecurityAlert)
+
+        let fakeApple = OmniStartupItem(
+            label: "com.apple.fakeupdater.agent",
+            displayName: "fakeupdater",
+            plistPath: "/Users/test/Library/LaunchAgents/com.apple.fakeupdater.agent.plist",
+            executablePath: "/tmp/evil",
+            domain: .userAgent,
+            isRunning: true,
+            pid: 9876,
+            isDisabled: false,
+            runAtLoad: true,
+            keepAlive: true,
+            signatureTrust: .untrustedCertificate,
+            signingAuthority: "SelfSigned Root"
+        )
+        XCTAssertTrue(fakeApple.isMasquerading, "com.apple.* 前缀但未锚定 Apple 根 CA 必须被标为疑似伪装")
+        XCTAssertTrue(fakeApple.hasSecurityAlert)
+
+        let items = [genuineApple, fakeApple]
+        let byPID = OmniStartupItemsParser.filterItems(items, query: "9876", domain: nil, mode: .all)
+        XCTAssertEqual(byPID.map(\.label), ["com.apple.fakeupdater.agent"])
+
+        let alertsOnly = OmniStartupItemsParser.filterItems(items, query: "", domain: nil, mode: .alerts)
+        XCTAssertEqual(alertsOnly.map(\.label), ["com.apple.fakeupdater.agent"])
+
+        // 二进制 plist 转可读 XML 与删前自动本地备份验证
+        let sampleDict: [String: Any] = ["Label": "com.torus.backup.sample", "StartInterval": 1800]
+        let binaryPlist = try PropertyListSerialization.data(fromPropertyList: sampleDict, format: .binary, options: 0)
+        let xml = try XCTUnwrap(OmniStartupItemsParser.renderReadablePlistXML(from: binaryPlist))
+        XCTAssertTrue(xml.contains("<key>Label</key>"))
+        XCTAssertTrue(xml.contains("com.torus.backup.sample"))
+
+        let tempRoot = FileManager.default.temporaryDirectory.appendingPathComponent("torus-startup-test-\(UUID().uuidString)", isDirectory: true)
+        let sourcePlist = tempRoot.appendingPathComponent("com.torus.sample.plist")
+        let backupRoot = tempRoot.appendingPathComponent("Backups", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+        try binaryPlist.write(to: sourcePlist)
+
+        let backedUpURL = try OmniStartupItemsProvider.backupPlist(atPath: sourcePlist.path, into: backupRoot)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: backedUpURL.path))
+        XCTAssertEqual(try Data(contentsOf: backedUpURL), binaryPlist)
+    }
+
     // MARK: - 4. Now Playing 解析边界
 
     func testNowPlayingParserValidatesPipeDelimitedOutput() {
@@ -131,21 +231,21 @@ final class TierOneTwoRoadmapTests: XCTestCase {
         XCTAssertFalse(defaultScene.clipboardPreferences.autoCollectScreenshots)
         XCTAssertFalse(defaultScene.clipboardPreferences.movesCollectedScreenshotsToTrash)
 
-        // 正在播放胶囊布局宽度与持久化往返校验（紧凑宽度 + 无元数据收缩为 1:1）
+        // 正在播放胶囊布局宽度与持久化往返校验（紧凑宽度 + 无元数据收缩为紧凑小图标）
         let activeNowPlayingW = OmniStatusBarStripLayout.slotWidth(
             for: .nowPlaying,
             iconSizePt: 18,
             nowPlayingHasMetadata: true
         )
-        XCTAssertGreaterThanOrEqual(activeNowPlayingW, 54.0)
-        XCTAssertLessThanOrEqual(activeNowPlayingW, 62.0)
+        XCTAssertGreaterThanOrEqual(activeNowPlayingW, 46.0)
+        XCTAssertLessThanOrEqual(activeNowPlayingW, 56.0)
         XCTAssertEqual(
             OmniStatusBarStripLayout.slotWidth(
                 for: .nowPlaying,
                 iconSizePt: 18,
                 nowPlayingHasMetadata: false
             ),
-            18.0,
+            16.0,
             accuracy: 0.1
         )
         XCTAssertEqual(

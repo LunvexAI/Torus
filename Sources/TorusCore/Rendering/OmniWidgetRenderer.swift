@@ -1015,8 +1015,10 @@ public enum OmniWidgetRenderer {
             defer { ctx.restoreGState() }
 
             // 将 CGContext 从 AppKit 左下角坐标系映射至 120×120 统一逻辑画幅 (translate y: size, scale (s, -s))
-            let s = bounds.width / OmniStatusIconGeometry.canvasWidth
-            ctx.translateBy(x: 0, y: bounds.height)
+            let s = bounds.height / OmniStatusIconGeometry.canvasHeight
+            let drawnWidth = OmniStatusIconGeometry.canvasWidth * s
+            let offsetX = (bounds.width - drawnWidth) / 2.0
+            ctx.translateBy(x: offsetX, y: bounds.height)
             ctx.scaleBy(x: s, y: -s)
             ctx.setLineCap(.round)
             ctx.setLineJoin(.round)
@@ -1091,8 +1093,10 @@ public enum OmniWidgetRenderer {
             ctx.saveGState()
             defer { ctx.restoreGState() }
 
-            let s = bounds.width / OmniStatusIconGeometry.canvasWidth
-            ctx.translateBy(x: 0, y: bounds.height)
+            let s = bounds.height / OmniStatusIconGeometry.canvasHeight
+            let drawnWidth = OmniStatusIconGeometry.canvasWidth * s
+            let offsetX = (bounds.width - drawnWidth) / 2.0
+            ctx.translateBy(x: offsetX, y: bounds.height)
             ctx.scaleBy(x: s, y: -s)
             ctx.setLineCap(.round)
             ctx.setLineJoin(.round)
@@ -1490,8 +1494,10 @@ public enum OmniWidgetRenderer {
             ctx.setShouldAntialias(true)
             ctx.saveGState()
             defer { ctx.restoreGState() }
-            let s = bounds.width / OmniStatusIconGeometry.canvasWidth
-            ctx.translateBy(x: 0, y: bounds.height)
+            let s = bounds.height / OmniStatusIconGeometry.canvasHeight
+            let drawnWidth = OmniStatusIconGeometry.canvasWidth * s
+            let offsetX = (bounds.width - drawnWidth) / 2.0
+            ctx.translateBy(x: offsetX, y: bounds.height)
             ctx.scaleBy(x: s, y: -s)
             ctx.setLineCap(.round)
             ctx.setLineJoin(.round)

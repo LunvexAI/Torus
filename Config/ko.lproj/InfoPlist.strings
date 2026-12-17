@@ -3,3 +3,5 @@
 "NSLocationUsageDescription" = "macOS 14부터 Apple은 Wi-Fi 네트워크 이름과 현재 SSID를 위치 데이터로 취급합니다. Torus는 네트워크 이름을 표시하기 위해서만 위치 서비스를 사용하며, 사용자 위치를 기록하거나 업로드하지 않습니다.";
 "NSLocationWhenInUseUsageDescription" = "macOS 14부터 Apple은 Wi-Fi 네트워크 이름과 현재 SSID를 위치 데이터로 취급합니다. Torus는 네트워크 이름을 표시하기 위해서만 위치 서비스를 사용하며, 사용자 위치를 기록하거나 업로드하지 않습니다.";
 "NSAppleEventsUsageDescription" = "Torus는 '지금 재생 중' 동기화가 활성화된 경우 Apple Music, Spotify 및 지원 브라우저에서 현재 트랙 정보를 읽고 재생을 제어하기 위해 자동화 권한이 필요합니다.";
+"NSCalendarsUsageDescription" = "Torus는 사용자가 일정을 켜고 권한을 허용한 경우에만 오늘 예정된 일정을 읽어 회의 알림과 원클릭 참가 버튼을 표시합니다.";
+"NSCalendarsFullAccessUsageDescription" = "Torus는 사용자가 일정을 켜고 권한을 허용한 경우에만 오늘 예정된 일정을 읽어 회의 알림과 원클릭 참가 버튼을 표시합니다.";

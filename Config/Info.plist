@@ -15,9 +15,9 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.3</string>
+    <string>1.1.0</string>
     <key>CFBundleVersion</key>
-    <string>103</string>
+    <string>110</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSArchitecturePriority</key>
@@ -45,6 +45,23 @@
     <string>Torus 需要「定位服务」权限以显示当前 Wi-Fi 网络名称（SSID）及附近网络；本应用不会记录或上传您的位置信息。</string>
     <key>NSAppleEventsUsageDescription</key>
     <string>Torus 需要「自动化」权限以读取 Apple Music、Spotify 及浏览器当前播放曲目与控制播放，仅在开启曲目读取后触发。</string>
+    <key>NSCalendarsUsageDescription</key>
+    <string>Torus 按需读取您的今日近期日程以展示下场会议提醒与一键入会入口，仅在您手动开启日程显示并授权后生效，不会上传任何日程数据。</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Torus 按需读取您的今日近期日程以展示下场会议提醒与一键入会入口，仅在您手动开启日程显示并授权后生效，不会上传任何日程数据。</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>CFBundleURLName</key>
+            <string>com.torus.url</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>torus</string>
+            </array>
+        </dict>
+    </array>
 
     <!-- Package.swift 已链接 Sparkle >= 2.6.0；为防止仓内留存假公钥，
          SUFeedURL / SUPublicEDKey / SUEnableAutomaticChecks / SUScheduledCheckInterval 仅在正式发布打包时通过

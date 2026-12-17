@@ -38,6 +38,17 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
     let screenshotWatcher = OmniScreenshotWatcher()
     let startupItemsProvider = OmniStartupItemsProvider()
     let nowPlayingProvider = OmniNowPlayingProvider()
+    let liveHUDController = OmniLiveHUDController()
+    let privacyIndicatorMonitor = OmniPrivacyIndicatorMonitor()
+    let fileShelfStore = OmniFileShelfStore()
+    let calendarProvider = OmniCalendarMeetingProvider()
+    let syncedLyricsProvider = OmniSyncedLyricsProvider()
+    var lastSyncedLyricsTrackKey: String?
+    var activeWorkflowTasks: [UUID: Task<Void, Never>] = [:]
+    var lastLaunchedAppNameForWorkflow: String?
+    var lastHUDPushDedupToken: String?
+    var lastLiveHUDVolumeDate: Date = .distantPast
+    var lastLiveHUDBrightnessDate: Date = .distantPast
     var nowPlayingTimer: Timer?
 
     let pathChangeCoalescer = OmniCoalescer<UInt64>(windowMilliseconds: 150)
@@ -107,6 +118,8 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
     var activeCustomListeningModes: [UInt32: OmniPeripheralInfo.ListeningMode] = [:]
     var isDisplayAsleep = false
     var chargingAnimationTask: Task<Void, Never>?
+    var focusTimerTask: Task<Void, Never>?
+    var lastKnownPluggedInState: Bool?
     var nowPlayingMarqueeTask: Task<Void, Never>?
     var appActivateNowPlayingTask: Task<Void, Never>?
     var panelSizeCancellables: Set<AnyCancellable> = []
@@ -125,6 +138,14 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
     /// 上一次实际渲染至状态栏胶囊的状态快照（避免把高频遥测全量推给后台未打开的主面板 viewModel）
     var lastRenderedStatusScene: OmniSceneState?
 
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            if let route = OmniURLRouteParser.parse(url) {
+                handleURLRoute(route)
+            }
+        }
+    }
+
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
         true
     }
@@ -134,6 +155,32 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
         installStandardMainMenu()
         // 绝不覆写 NSApp.appearance，保证菜单栏与 Dock 图标严格跟随 macOS 系统外观
         OmniSystemAppearance.current().apply()
+
+        privacyIndicatorMonitor.start { [weak self] nextPrivacy in
+            guard let self else { return }
+            let prev = self.currentScene.privacyState
+            self.currentScene.privacyState = nextPrivacy
+            if !prev.isCameraInUse && nextPrivacy.isCameraInUse {
+                self.presentLiveHUD(
+                    OmniLiveHUDNotice(
+                        symbolName: "video.fill",
+                        title: OmniL10n.tr("hud.privacy.cameraInUse"),
+                        detail: nextPrivacy.activeCameraName,
+                        tint: .green
+                    )
+                )
+            } else if !prev.isMicrophoneInUse && nextPrivacy.isMicrophoneInUse {
+                self.presentLiveHUD(
+                    OmniLiveHUDNotice(
+                        symbolName: "mic.fill",
+                        title: OmniL10n.tr("hud.privacy.micInUse"),
+                        detail: nextPrivacy.activeMicrophoneName,
+                        tint: .orange
+                    )
+                )
+            }
+            self.refreshUI()
+        }
 
         startPeriodicHardwareSnapshotRefresh()
 
@@ -195,6 +242,7 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.viewModel.isSystemDarkMode = OmniSystemHardwareBridge.isSystemDarkModeEnabled()
+                self.syncPanelNativeGlassBackdrop()
                 if OmniWidgetRenderer.shouldUseNativeStaticAppIcon(for: self.currentScene) {
                     NSApp.applicationIconImage = nil
                 } else {
@@ -205,6 +253,15 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
         }
 
         let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.syncPanelNativeGlassBackdrop()
+            }
+        }
         workspace.addObserver(
             forName: NSWorkspace.screensDidSleepNotification,
             object: nil,
@@ -220,6 +277,9 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
                 self.nowPlayingMarqueeTask?.cancel()
                 self.nowPlayingMarqueeTask = nil
                 self.liveNowPlayingMarqueeOffsetPt = 0
+                self.focusTimerTask?.cancel()
+                self.focusTimerTask = nil
+                self.liveHUDController.dismissImmediately()
                 self.syncChargingAnimationState()
                 let vitals = self.systemVitalsProvider
                 let coordinator = self.demandCoordinator
@@ -251,6 +311,7 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
                 self.refreshDisplayCompanionAndBuiltinBrightness()
                 self.syncChargingAnimationState()
                 self.syncNowPlayingMarqueeAnimationState()
+                self.syncFocusTimerTicker()
                 self.refreshUI()
             }
         }
@@ -313,6 +374,8 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
                 self.refreshAccessibilityTrustStatus()
                 self.viewModel.isSystemDarkMode = OmniSystemHardwareBridge.isSystemDarkModeEnabled()
                 self.viewModel.isNightShiftEnabled = OmniSystemHardwareBridge.isNightShiftEnabled()
+                self.viewModel.isTrueToneSupported = OmniSystemHardwareBridge.isTrueToneSupported()
+                self.viewModel.isTrueToneEnabled = OmniSystemHardwareBridge.isTrueToneEnabled()
                 self.currentScene.privilegedHelperStatus = OmniPrivilegedHelperManager.shared.refreshStatus()
                 self.refreshUI()
                 self.settingsWindowController?.resurfaceIfVisible()
@@ -326,16 +389,32 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
             NSWorkspace.didTerminateApplicationNotification
         ] {
             let isActivate = (name == NSWorkspace.didActivateApplicationNotification)
-            let obs = workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            let isLaunch = (name == NSWorkspace.didLaunchApplicationNotification)
+            let obs = workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] notification in
+                let activatedApp = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                let activatedBundleID = activatedApp?.bundleIdentifier
+                let activatedAppName = activatedApp?.localizedName
                 MainActor.assumeIsolated {
                     guard let self else { return }
+                    if isLaunch {
+                        self.lastLaunchedAppNameForWorkflow = activatedAppName ?? activatedBundleID
+                    }
                     self.evaluateAutomationRulesIfNeeded()
-                    if isActivate && self.activeBackgroundServices.contains(.nowPlaying) {
-                        self.appActivateNowPlayingTask?.cancel()
-                        self.appActivateNowPlayingTask = Task { @MainActor [weak self] in
-                            try? await Task.sleep(nanoseconds: 250_000_000)
-                            guard !Task.isCancelled else { return }
-                            self?.refreshNowPlayingMetadata()
+                    self.lastLaunchedAppNameForWorkflow = nil
+                    if isActivate {
+                        if let bundleID = activatedBundleID,
+                           bundleID != Bundle.main.bundleIdentifier {
+                            let appName = activatedAppName ?? bundleID
+                            self.viewModel.lastActiveExternalApp = (bundleID: bundleID, name: appName)
+                            self.applyAppInputSourceRuleIfNeeded(forBundleID: bundleID)
+                        }
+                        if self.activeBackgroundServices.contains(.nowPlaying) {
+                            self.appActivateNowPlayingTask?.cancel()
+                            self.appActivateNowPlayingTask = Task { @MainActor [weak self] in
+                                try? await Task.sleep(nanoseconds: 250_000_000)
+                                guard !Task.isCancelled else { return }
+                                self?.refreshNowPlayingMetadata()
+                            }
                         }
                     }
                 }
@@ -370,10 +449,17 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
         }
         let consoleHostingView = OmniFirstMouseHostingView(rootView: OmniConsoleView(viewModel: viewModel))
         consoleHostingView.autoresizingMask = [.width, .height]
-        anchoredPanel.contentView = consoleHostingView
+        anchoredPanel.installRootContent(consoleHostingView)
+        syncPanelNativeGlassBackdrop(for: anchoredPanel)
         anchoredPanel.syncContentSizeToDesign()
         anchoredPanel.applyRoundedContentMask()
         setupPanelRouteSizeObservers()
+
+        viewModel.fileShelfItems = fileShelfStore.items
+        viewModel.calendarAuthState = calendarProvider.currentAuthorizationState()
+        if currentScene.showsUpcomingMeetings && viewModel.calendarAuthState == .authorized {
+            currentScene.upcomingMeetings = calendarProvider.fetchUpcomingMeetings()
+        }
 
         standaloneClipboardPanel.setRootContent(OmniClipboardPanelView(viewModel: viewModel))
         standaloneClipboardPanel.onVisibilityChanged = { [weak self] isVisible in
@@ -830,6 +916,7 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
                 if self.currentScene.playsScrollWheelFeedbackSound {
                     OmniSystemHardwareBridge.playVolumeFeedbackTick()
                 }
+                self.presentVolumeLiveHUDIfNeeded(volume: snap.volume, isMuted: snap.isMuted)
                 self.refreshUI()
             }
         }
@@ -1027,7 +1114,7 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
         refreshUI()
 
         _ = presentOnboardingIfNeeded()
-        NSLog("Torus (环枢状态台) v1.0.3 已就绪")
+        NSLog("Torus (环枢状态台) v1.1.0 已就绪")
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -1162,6 +1249,11 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
         localPluginTimer = nil
         nowPlayingTimer?.invalidate()
         nowPlayingTimer = nil
+        for task in activeWorkflowTasks.values {
+            task.cancel()
+        }
+        activeWorkflowTasks.removeAll()
+        privacyIndicatorMonitor.stop()
         screenshotWatcher.stop()
         pinnedOverlayController.closeAll()
         activeScanToken &+= 1
@@ -1420,11 +1512,37 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
         }
         if statusChanged {
             lastRenderedStatusScene = currentScene
+            syncPanelNativeGlassBackdrop()
             renderStatusbarWithLiveState()
             persistAppearanceIfChanged()
             evaluateAutomationRulesIfNeeded()
             evaluateDeskProfileAutoApplyIfNeeded()
         }
+    }
+
+    func syncPanelNativeGlassBackdrop(for explicitPanel: OmniAnchoredPanel? = nil) {
+        guard let panel = explicitPanel ?? statusController?.panel else { return }
+        let profile = OmniLiquidGlassProfile.resolve(
+            backdropStyle: currentScene.panelBackdropStyle,
+            intensity: currentScene.liquidGlassIntensity,
+            isClassicTheme: currentScene.visualTheme == .classic,
+            reduceTransparency: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        )
+        let colorScheme: SwiftUI.ColorScheme = viewModel.isSystemDarkMode ? .dark : .light
+        let tintColor = profile.usesNativeGlass
+            ? OmniDesign.themeGlassNSColor(
+                for: currentScene.visualTheme,
+                colorScheme: colorScheme,
+                intensityMultiplier: profile.nativeTintAlphaMultiplier
+            )
+            : nil
+        panel.openAnimation = currentScene.panelOpenAnimation
+        panel.syncNativeGlassBackdrop(
+            usesNativeGlass: profile.usesNativeGlass,
+            prefersClearStyle: profile.prefersClearGlassStyle,
+            tintColor: tintColor,
+            cornerRadius: OmniDesign.panelCornerRadius
+        )
     }
 
     func renderStatusbarWithLiveState(skipDockUpdate: Bool = false) {
@@ -1443,6 +1561,7 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
             clipboardRecentCopyText: recentCopy,
             nowPlayingMarqueeOffsetPt: CGFloat(liveNowPlayingMarqueeOffsetPt)
         )
+        statusController?.syncFocusTimerStatusItem(snapshot: s.focusTimer)
     }
 
     @objc private func openSettingsFromMainMenu(_ sender: Any?) {

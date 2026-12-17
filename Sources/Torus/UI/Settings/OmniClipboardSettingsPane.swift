@@ -250,6 +250,17 @@ public struct OmniClipboardSettingsPane: View {
                 Text("2000 ms").tag(2000)
             }
             .frame(maxWidth: 260, alignment: .leading)
+
+            Divider()
+            toggleRow("settings.clipboard.toggle.moveReusedToTop", hintKey: "settings.clipboard.hint.moveReusedToTop", isOn: Binding(
+                get: { prefs.moveReusedToTop },
+                set: { val in updatePrefs { $0.moveReusedToTop = val } }
+            ))
+            Divider()
+            toggleRow("settings.clipboard.toggle.encryptLocalStorage", hintKey: "settings.clipboard.hint.encryptLocalStorage", isOn: Binding(
+                get: { prefs.encryptLocalStorage },
+                set: { val in updatePrefs { $0.encryptLocalStorage = val } }
+            ))
         }
     }
 

@@ -170,6 +170,9 @@ public struct OmniConsoleView: View {
                         ScrollView(.vertical, showsIndicators: true) {
                             VStack(spacing: OmniDesign.cardSpacing) {
                                 smartSceneQuickSwitchBar
+                                upcomingMeetingLiveBanner
+                                privacyHardwareLiveBanner
+                                focusTimerLiveBanner
                                 telemetryHeroStrip
                                 sectionFilterStrip
                                 bentoGridRows
@@ -295,6 +298,7 @@ public struct OmniConsoleView: View {
         .environment(\.omniVisualTheme, scene.visualTheme)
         .environment(\.omniLiquidGlassIntensity, scene.liquidGlassIntensity)
         .environment(\.omniPanelBackdropStyle, scene.panelBackdropStyle)
+        .environment(\.omniWindowHostsNativeGlass, true)
         .tint(brandAccent)
         .alert(
             OmniL10n.tr("console.drill.wifi.powerOffConfirm.title"),
@@ -369,6 +373,244 @@ public struct OmniConsoleView: View {
         case .systemControls: systemControlsCard
         case .clipboard: clipboardCard
         case .systemVitals: systemVitalsCard
+        }
+    }
+
+    @ViewBuilder
+    private var upcomingMeetingLiveBanner: some View {
+        if scene.showsUpcomingMeetings, let nextMeeting = scene.upcomingMeetings.first {
+            let now = viewModel.focusTimerNow
+            let mins = nextMeeting.minutesUntilStart(at: now)
+            let isOngoing = nextMeeting.isOngoing(at: now)
+            let timeBadge: String = {
+                if isOngoing {
+                    return OmniL10n.tr("calendar.meeting.ongoing")
+                }
+                if mins <= 0 {
+                    return OmniL10n.tr("calendar.meeting.startingNow")
+                }
+                return OmniL10n.trFormat("calendar.meeting.inMinutes", mins)
+            }()
+            HStack(spacing: 8) {
+                Image(systemName: "calendar.badge.clock")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(nextMeeting.isImminent(at: now) ? .orange : brandAccent)
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(nextMeeting.title)
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .lineLimit(1)
+                    Text("\(timeBadge) · \(nextMeeting.calendarTitle)")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 4)
+
+                if nextMeeting.meetingURL != nil {
+                    Button {
+                        viewModel.onJoinMeeting(nextMeeting)
+                    } label: {
+                        Text(OmniL10n.tr("calendar.meeting.joinNow"))
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(brandAccent, in: Capsule())
+                            .foregroundStyle(brandContrast)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .omniGlassCard(cornerRadius: 12, tint: nextMeeting.isImminent(at: now) ? .orange : brandAccent)
+        }
+    }
+
+    @ViewBuilder
+    private var privacyHardwareLiveBanner: some View {
+        let privacy = scene.privacyState
+        if privacy.isAnyActive {
+            HStack(spacing: 8) {
+                if privacy.isCameraInUse {
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(Color.green)
+                            .frame(width: 6, height: 6)
+                        Image(systemName: "video.fill")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(.green)
+                        Text(privacy.activeCameraName ?? OmniL10n.tr("privacy.cameraActive"))
+                            .font(.system(size: 11, weight: .semibold))
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(Color.green.opacity(0.12), in: Capsule())
+                }
+                if privacy.isMicrophoneInUse {
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(Color.orange)
+                            .frame(width: 6, height: 6)
+                        Image(systemName: scene.isInputMuted ? "mic.slash.fill" : "mic.fill")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(scene.isInputMuted ? .red : .orange)
+                        Text(privacy.activeMicrophoneName ?? OmniL10n.tr("privacy.micActive"))
+                            .font(.system(size: 11, weight: .semibold))
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background((scene.isInputMuted ? Color.red : Color.orange).opacity(0.12), in: Capsule())
+                }
+                Spacer(minLength: 4)
+                if privacy.isMicrophoneInUse {
+                    Button {
+                        viewModel.onToggleInputMute()
+                    } label: {
+                        Text(OmniL10n.tr(scene.isInputMuted ? "privacy.unmuteMic" : "privacy.muteMic"))
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background((scene.isInputMuted ? brandAccent : Color.red).opacity(0.14), in: Capsule())
+                            .foregroundStyle(scene.isInputMuted ? brandAccent : Color.red)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .omniGlassCard(cornerRadius: 12, tint: privacy.isCameraInUse ? .green : .orange)
+        }
+    }
+
+    @ViewBuilder
+    private var focusTimerLiveBanner: some View {
+        let timer = scene.focusTimer
+        if timer.isActive || timer.phase == .completed {
+            let now = viewModel.focusTimerNow
+            let isPaused = (timer.phase == .paused)
+            let isCompleted = (timer.phase == .completed)
+            let isBreak = (timer.mode == .pomodoro && timer.isBreakPhase)
+            let tint: Color = isCompleted ? .green : (isBreak ? .teal : (isPaused ? .orange : brandAccent))
+
+            HStack(spacing: 8) {
+                Image(systemName: isCompleted ? "checkmark.circle.fill" : (isBreak ? "cup.and.saucer.fill" : (isPaused ? "pause.circle.fill" : "timer")))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(tint)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(
+                            timer.mode == .pomodoro
+                                ? OmniL10n.tr(timer.isBreakPhase ? "console.pomodoro.breakTitle" : "console.pomodoro.workTitle")
+                                : OmniL10n.tr("console.focusTimer.title")
+                        )
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.primary)
+                        Text(isCompleted ? OmniL10n.tr("console.focusTimer.doneShort") : timer.formattedRemaining(at: now))
+                            .font(.system(size: 12.5, weight: .bold).monospacedDigit())
+                            .foregroundStyle(tint)
+                        if timer.completedSessions > 0 {
+                            Text(OmniL10n.trFormat("console.pomodoro.roundBadge", timer.completedSessions))
+                                .font(.system(size: 9.5, weight: .semibold).monospacedDigit())
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1)
+                                .background(tint.opacity(0.14), in: Capsule())
+                                .foregroundStyle(tint)
+                        }
+                        if isPaused {
+                            Text(OmniL10n.tr("console.focusTimer.pausedShort"))
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1)
+                                .background(Color.orange.opacity(0.16), in: Capsule())
+                                .foregroundStyle(.orange)
+                        }
+                    }
+
+                    ProgressView(value: timer.progress(at: now))
+                        .tint(tint)
+                        .controlSize(.mini)
+                }
+
+                Spacer(minLength: 4)
+
+                if !isCompleted {
+                    Button {
+                        viewModel.onToggleFocusTimerMenuBarBadge(!timer.showsInMenuBar)
+                    } label: {
+                        Image(systemName: timer.showsInMenuBar ? "menubar.rectangle" : "eye.slash")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(timer.showsInMenuBar ? tint : .secondary)
+                            .frame(width: 22, height: 22)
+                            .background(Color.primary.opacity(0.07), in: Circle())
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(OmniL10n.tr("console.focusTimer.menuBarBadge"))
+
+                    if timer.mode == .pomodoro {
+                        Button {
+                            viewModel.onAdvancePomodoroPhase()
+                        } label: {
+                            Image(systemName: "forward.end.fill")
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .foregroundStyle(tint)
+                                .frame(width: 22, height: 22)
+                                .background(tint.opacity(0.12), in: Circle())
+                                .contentShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(OmniL10n.tr("console.pomodoro.nextPhase"))
+                    }
+
+                    Button {
+                        viewModel.onToggleFocusTimerPause()
+                    } label: {
+                        Image(systemName: isPaused ? "play.fill" : "pause.fill")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(tint)
+                            .frame(width: 24, height: 22)
+                            .background(tint.opacity(0.14), in: Capsule())
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .help(OmniL10n.tr(isPaused ? "console.focusTimer.resume" : "console.focusTimer.pause"))
+
+                    Button {
+                        viewModel.onExtendFocusTimer(5)
+                    } label: {
+                        Text("+5m")
+                            .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(.primary)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 4)
+                            .background(Color.primary.opacity(0.07), in: Capsule())
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .help(OmniL10n.tr("console.focusTimer.extend5m"))
+                }
+
+                Button {
+                    viewModel.onStopFocusTimer()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9.5, weight: .bold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 22, height: 22)
+                        .background(Color.primary.opacity(0.07), in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help(OmniL10n.tr("console.focusTimer.stop"))
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .omniGlassCard(cornerRadius: 12, tint: tint, emphasized: isCompleted || !isPaused)
         }
     }
 

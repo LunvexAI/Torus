@@ -3,3 +3,5 @@
 "NSLocationUsageDescription" = "Since macOS 14, Apple treats Wi-Fi network names and the current SSID as location data. Torus needs Location Services only to display Wi-Fi names and never records or uploads your location.";
 "NSLocationWhenInUseUsageDescription" = "Since macOS 14, Apple treats Wi-Fi network names and the current SSID as location data. Torus needs Location Services only to display Wi-Fi names and never records or uploads your location.";
 "NSAppleEventsUsageDescription" = "Torus needs Automation access to read track metadata and control playback in Apple Music, Spotify, and supported browsers when Now Playing sync is enabled.";
+"NSCalendarsUsageDescription" = "Torus optionally reads upcoming today events to show meeting reminders and quick join links only when enabled and authorized by you.";
+"NSCalendarsFullAccessUsageDescription" = "Torus optionally reads upcoming today events to show meeting reminders and quick join links only when enabled and authorized by you.";

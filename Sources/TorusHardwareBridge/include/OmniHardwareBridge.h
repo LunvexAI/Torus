@@ -193,6 +193,7 @@ typedef struct {
     int32_t pressure_percent; // 0 ~ 100（100 - kern.memorystatus_level），读取失败时不伪造
     bool has_pressure_percent;
     bool success;
+    uint64_t purgeable_bytes;
 } omni_memory_snapshot_t;
 
 /// GPU 利用率快照（IOAccelerator PerformanceStatistics）
@@ -211,7 +212,31 @@ typedef struct {
     bool has_soc_celsius;
     int32_t fan_count;
     double fan_rpm[4];
+    double cpu_max_celsius;
+    bool has_cpu_max_celsius;
 } omni_thermal_snapshot_t;
+
+/// Apple Silicon 性能核 (P-Core) / 能效核 (E-Core) 分簇累计 Tick 快照
+typedef struct {
+    uint32_t p_core_count;
+    uint32_t e_core_count;
+    uint64_t p_active_ticks;
+    uint64_t p_total_ticks;
+    uint64_t e_active_ticks;
+    uint64_t e_total_ticks;
+    bool supported;
+} omni_cpu_cluster_ticks_t;
+
+/// 读取 Apple Silicon 性能核与能效核分簇累计 Tick 快照（非异构架构安全返回 supported = false）
+omni_cpu_cluster_ticks_t omni_read_cpu_cluster_ticks(void);
+
+/// 根据前后两次分簇 Tick 快照计算 P-Core 与 E-Core 利用率百分比（0.0 ~ 100.0）
+bool omni_compute_cpu_cluster_usage_percent(
+    omni_cpu_cluster_ticks_t prev,
+    omni_cpu_cluster_ticks_t curr,
+    double *out_p_percent,
+    double *out_e_percent
+);
 
 /// 磁盘空间与累计 I/O 字节快照（statfs 避开 CacheDelete 日志 + IOBlockStorageDriver 统计）
 typedef struct {

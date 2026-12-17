@@ -302,6 +302,11 @@ extension OmniSettingsView {
                     set: { viewModel.onUpdateShowsTemperatureMonitoring($0) }
                 ))
                 Divider()
+                labeledToggle("settings.vitals.toggle.includePurgeableMemory", hintKey: "settings.hint.includePurgeableMemory", isOn: Binding(
+                    get: { scene.includesPurgeableInUsedMemory },
+                    set: { viewModel.onUpdateIncludesPurgeableInUsedMemory($0) }
+                ))
+                Divider()
                 Picker(OmniL10n.tr("settings.vitals.label.fastRefreshInterval"), selection: Binding(
                     get: { scene.hardwareRefreshSchedule.fastMetricsIntervalSeconds },
                     set: { next in

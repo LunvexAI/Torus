@@ -9,6 +9,7 @@ public enum OmniCommandCategory: String, CaseIterable, Identifiable, Sendable, E
     case profile
     case capsule
     case snippet
+    case window
     case system
     case ai
 
@@ -35,8 +36,27 @@ public enum OmniCommandAction: Sendable, Equatable, Hashable {
     case lockScreen
     case toggleSystemDarkMode
     case toggleNightShift
+    case toggleTrueTone
+    case sleepDisplay
     case startScreenCleaning
+    case toggleKeyboardCleaning
+    case pickScreenColor
+    case toggleStageManager
+    case toggleHiddenFiles
+    case toggleDockAutoHide
+    case emptyTrash
+    case quitAllApps
+    case openStorageCleaner
     case runHardwareAIDiagnosis
+    case ejectVolume(mountPath: String, name: String)
+    case ejectAllExternalVolumes
+    case startFocusTimer(minutes: Int)
+    case toggleFocusTimerPause
+    case extendFocusTimer(minutes: Int)
+    case stopFocusTimer
+    case focusWindow(pid: Int32, title: String)
+    case applyWindowLayout(OmniWindowLayoutPreset)
+    case runAutomationRule(id: UUID)
 }
 
 /// 命令面板条目
@@ -74,7 +94,8 @@ public enum OmniCommandPaletteEngine: Sendable {
     public static func buildCatalog(
         scene: OmniSceneState,
         snippets: [OmniClipboardSnippet] = [],
-        aiAvailable: Bool = false
+        aiAvailable: Bool = false,
+        windows: [OmniSwitchableWindowItem] = []
     ) -> [OmniCommandItem] {
         var items: [OmniCommandItem] = []
 
@@ -325,13 +346,126 @@ public enum OmniCommandPaletteEngine: Sendable {
             action: .toggleNightShift
         ))
         items.append(OmniCommandItem(
+            id: "system.truetone",
+            title: "切换原彩显示 (True Tone)",
+            subtitle: "根据环境光自动校准显示器白平衡与色彩",
+            category: .system,
+            keywords: ["true", "tone", "truetone", "原彩", "显示", "护眼", "色彩"],
+            symbolName: "sun.max.trianglebadge.exclamationmark",
+            action: .toggleTrueTone
+        ))
+        items.append(OmniCommandItem(
+            id: "system.sleepdisplay",
+            title: "立即息屏",
+            subtitle: "立即关闭所有显示器背光并进入息屏状态",
+            category: .system,
+            keywords: ["sleep", "display", "screen off", "息屏", "关屏", "熄屏", "显示器"],
+            symbolName: "display.and.arrow.down",
+            action: .sleepDisplay
+        ))
+        let ejectableVolumes = OmniVolumeEjector.ejectableVolumes(from: scene.systemVitals.mountedVolumes)
+        for vol in ejectableVolumes {
+            items.append(OmniCommandItem(
+                id: "system.eject.\(vol.mountPath)",
+                title: "安全弹出外置卷：\(vol.name)",
+                subtitle: vol.mountPath,
+                category: .system,
+                keywords: ["eject", "disk", "usb", "drive", "unmount", "弹出", "卸载", "外置", "U盘", "硬盘", vol.name],
+                symbolName: "eject.fill",
+                action: .ejectVolume(mountPath: vol.mountPath, name: vol.name)
+            ))
+        }
+        if !ejectableVolumes.isEmpty {
+            items.append(OmniCommandItem(
+                id: "system.ejectAll",
+                title: "安全弹出全部外置磁盘",
+                subtitle: "当前检测到 \(ejectableVolumes.count) 个可安全卸载卷",
+                category: .system,
+                keywords: ["eject", "all", "disk", "usb", "drive", "弹出", "卸载", "全部外置", "U盘", "硬盘"],
+                symbolName: "eject.circle.fill",
+                action: .ejectAllExternalVolumes
+            ))
+        }
+        items.append(OmniCommandItem(
             id: "system.cleanscreen",
             title: "开启清洁屏幕模式",
             subtitle: "全屏黑屏遮罩并锁定误触按键，方便擦拭屏幕与键盘",
             category: .system,
-            keywords: ["clean", "screen", "keyboard", "wipe", "清洁", "擦屏", "锁键盘", "黑屏"],
+            keywords: ["clean", "screen", "wipe", "清洁", "擦屏", "黑屏"],
             symbolName: "sparkles.rectangle.stack.fill",
             action: .startScreenCleaning
+        ))
+        items.append(OmniCommandItem(
+            id: "system.cleankeyboard",
+            title: "开启 / 退出清洁键盘模式",
+            subtitle: "屏蔽常规键盘输入而保留鼠标触控与画面可见（⌃⌥⇧⌘↩ 退出）",
+            category: .system,
+            keywords: ["clean", "keyboard", "lock", "wipe", "清洁键盘", "锁键盘", "擦键盘"],
+            symbolName: "keyboard.fill",
+            action: .toggleKeyboardCleaning
+        ))
+        items.append(OmniCommandItem(
+            id: "system.colorpicker",
+            title: "屏幕取色器（复制 HEX / RGB / HSL）",
+            subtitle: "呼出系统原生放大镜吸管，取色后写入剪贴板历史",
+            category: .system,
+            keywords: ["color", "picker", "eyedropper", "hex", "rgb", "hsl", "取色", "吸管", "颜色"],
+            symbolName: "eyedropper",
+            action: .pickScreenColor
+        ))
+        items.append(OmniCommandItem(
+            id: "system.stagemanager",
+            title: "切换台前调度 (Stage Manager)",
+            subtitle: "快速开启或关闭 macOS 窗口分组台前调度",
+            category: .system,
+            keywords: ["stage", "manager", "window", "台前调度", "窗口"],
+            symbolName: "squares.leading.rectangle",
+            action: .toggleStageManager
+        ))
+        items.append(OmniCommandItem(
+            id: "system.hiddenfiles",
+            title: "切换 Finder 显示隐藏文件",
+            subtitle: "一键切换点号开头的配置文件与系统隐藏目录可见性",
+            category: .system,
+            keywords: ["hidden", "files", "finder", "dotfiles", "隐藏文件", "显示"],
+            symbolName: "eye.slash",
+            action: .toggleHiddenFiles
+        ))
+        items.append(OmniCommandItem(
+            id: "system.dockautohide",
+            title: "切换程序坞 Dock 自动隐藏",
+            subtitle: "释放屏幕底部或侧边有效工作空间",
+            category: .system,
+            keywords: ["dock", "autohide", "hide", "程序坞", "自动隐藏"],
+            symbolName: "dock.rectangle",
+            action: .toggleDockAutoHide
+        ))
+        items.append(OmniCommandItem(
+            id: "system.storagecleaner",
+            title: "空间审查与开发缓存安全清理",
+            subtitle: "扫描 Xcode / Homebrew / npm / pip 缓存与大文件并安全移入废纸篓",
+            category: .system,
+            keywords: ["storage", "clean", "cache", "xcode", "homebrew", "trash", "清理", "缓存", "空间"],
+            symbolName: "externaldrive.badge.timemachine",
+            action: .openStorageCleaner
+        ))
+        items.append(OmniCommandItem(
+            id: "system.emptytrash",
+            title: "安全清空废纸篓",
+            subtitle: "清理当前用户废纸篓条目并报告释放体积",
+            category: .system,
+            keywords: ["trash", "empty", "bin", "废纸篓", "清空", "回收站"],
+            symbolName: "trash",
+            action: .emptyTrash
+        ))
+        items.append(OmniCommandItem(
+            id: "system.quitallapps",
+            title: "一键退出所有普通前台应用",
+            subtitle: "安全终止常见常规应用，保留 Torus 与 Finder 等系统组件",
+            category: .system,
+            keywords: ["quit", "all", "apps", "exit", "退出全部", "关闭应用"],
+            symbolName: "xmark.rectangle.portrait",
+            action: .quitAllApps
         ))
         items.append(OmniCommandItem(
             id: "system.lock",
@@ -351,6 +485,95 @@ public enum OmniCommandPaletteEngine: Sendable {
             symbolName: "gearshape.fill",
             action: .openSettings
         ))
+
+        // 10. 专注计时器 / 番茄钟快捷控制
+        if scene.focusTimer.isActive {
+            let isPaused = (scene.focusTimer.phase == .paused)
+            items.append(OmniCommandItem(
+                id: "timer.togglePause",
+                title: isPaused ? "继续专注计时" : "暂停专注计时",
+                subtitle: scene.focusTimer.formattedRemaining(),
+                category: .awake,
+                keywords: ["timer", "focus", "pomodoro", "pause", "resume", "计时", "专注", "暂停", "继续"],
+                symbolName: isPaused ? "play.fill" : "pause.fill",
+                action: .toggleFocusTimerPause
+            ))
+            items.append(OmniCommandItem(
+                id: "timer.extend5m",
+                title: "专注计时续时 +5 分钟",
+                subtitle: "为当前专注倒计时增加 5 分钟",
+                category: .awake,
+                keywords: ["timer", "extend", "add", "5m", "计时", "续时", "加时间"],
+                symbolName: "plus.circle.fill",
+                action: .extendFocusTimer(minutes: 5)
+            ))
+            items.append(OmniCommandItem(
+                id: "timer.stop",
+                title: "结束专注计时器",
+                subtitle: "重置并关闭当前计时",
+                category: .awake,
+                keywords: ["timer", "stop", "cancel", "reset", "计时", "停止", "取消"],
+                symbolName: "stop.circle.fill",
+                action: .stopFocusTimer
+            ))
+        }
+        for preset in [25, 15, 5] {
+            items.append(OmniCommandItem(
+                id: "timer.preset.\(preset)",
+                title: "开启 \(preset) 分钟专注计时",
+                subtitle: preset == 25 ? "经典番茄钟专注时段" : "轻量化本地倒计时提醒",
+                category: .awake,
+                keywords: ["timer", "focus", "pomodoro", "countdown", "\(preset)m", "计时", "番茄", "专注", "倒计时"],
+                symbolName: "timer",
+                action: .startFocusTimer(minutes: preset)
+            ))
+        }
+
+        // 11. 窗口分屏与快速窗口切换
+        let layoutDefs: [(OmniWindowLayoutPreset, String, String, [String])] = [
+            (.leftHalf, "窗口靠左半屏", "macwindow.split.2x1", ["window", "left", "split", "左半屏", "分屏"]),
+            (.rightHalf, "窗口靠右半屏", "macwindow.split.2x1", ["window", "right", "split", "右半屏", "分屏"]),
+            (.topHalf, "窗口占上半屏", "rectangle.tophalf.filled", ["window", "top", "split", "上半屏", "分屏"]),
+            (.bottomHalf, "窗口占下半屏", "rectangle.bottomhalf.filled", ["window", "bottom", "split", "下半屏", "分屏"]),
+            (.center80, "窗口居中 80%", "macwindow", ["window", "center", "居中", "窗口"]),
+            (.maximize, "窗口最大化", "arrow.up.left.and.arrow.down.right", ["window", "maximize", "full", "最大化"])
+        ]
+        for (preset, title, symbol, kws) in layoutDefs {
+            items.append(OmniCommandItem(
+                id: "window.layout.\(preset.rawValue)",
+                title: title,
+                subtitle: "对当前前台窗口应用快速布局排布",
+                category: .window,
+                keywords: kws,
+                symbolName: symbol,
+                action: .applyWindowLayout(preset)
+            ))
+        }
+
+        for win in windows.prefix(16) {
+            items.append(OmniCommandItem(
+                id: "window.focus.\(win.id)",
+                title: "切换窗口：\(win.ownerName)",
+                subtitle: win.windowTitle,
+                category: .window,
+                keywords: ["switch", "window", "focus", "切换", "窗口", win.ownerName, win.windowTitle],
+                symbolName: "macwindow.on.rectangle",
+                action: .focusWindow(pid: win.pid, title: win.windowTitle)
+            ))
+        }
+
+        // 12. 自动化工作流一键手动运行
+        for rule in scene.automationRules where !rule.actions.isEmpty {
+            items.append(OmniCommandItem(
+                id: "workflow.run.\(rule.id.uuidString)",
+                title: "运行工作流：\(rule.name)",
+                subtitle: "按顺序立即执行 \(rule.actions.count) 个自动化动作",
+                category: .system,
+                keywords: ["workflow", "automation", "run", "工作流", "自动化", rule.name],
+                symbolName: "bolt.fill",
+                action: .runAutomationRule(id: rule.id)
+            ))
+        }
 
         return items
     }
@@ -515,11 +738,30 @@ public enum OmniCommandPaletteEngine: Sendable {
             actions.append(.toggleNightShift)
         }
 
+        if lower.contains("原彩") || lower.contains("truetone") || lower.contains("true tone") {
+            actions.append(.toggleTrueTone)
+        }
+
+        if lower.contains("息屏") || lower.contains("熄屏") || lower.contains("关屏") || lower.contains("sleep display") {
+            actions.append(.sleepDisplay)
+        }
+
+        if lower.contains("弹出") || lower.contains("卸载") || lower.contains("eject") {
+            let ejectables = OmniVolumeEjector.ejectableVolumes(from: scene.systemVitals.mountedVolumes)
+            if let matchedVol = ejectables.first(where: { lower.contains($0.name.lowercased()) }) {
+                actions.append(.ejectVolume(mountPath: matchedVol.mountPath, name: matchedVol.name))
+            } else if !ejectables.isEmpty {
+                actions.append(.ejectAllExternalVolumes)
+            }
+        }
+
         if lower.contains("深色模式") || lower.contains("暗黑模式") || lower.contains("浅色模式") || lower.contains("夜间模式") || lower.contains("dark mode") || lower.contains("light mode") {
             actions.append(.toggleSystemDarkMode)
         }
 
-        if lower.contains("清洁屏幕") || lower.contains("擦屏幕") || lower.contains("clean screen") {
+        if lower.contains("清洁键盘") || lower.contains("擦键盘") || lower.contains("锁键盘") || lower.contains("clean keyboard") || lower.contains("keyboard clean") {
+            actions.append(.toggleKeyboardCleaning)
+        } else if lower.contains("清洁屏幕") || lower.contains("擦屏幕") || lower.contains("clean screen") {
             actions.append(.startScreenCleaning)
         }
 
@@ -527,11 +769,65 @@ public enum OmniCommandPaletteEngine: Sendable {
             actions.append(.runHardwareAIDiagnosis)
         }
 
+        if lower.contains("取色") || lower.contains("吸管") || lower.contains("color picker") || lower.contains("eyedropper") {
+            actions.append(.pickScreenColor)
+        }
+        if lower.contains("台前调度") || lower.contains("stage manager") {
+            actions.append(.toggleStageManager)
+        }
+        if lower.contains("隐藏文件") || lower.contains("hidden files") {
+            actions.append(.toggleHiddenFiles)
+        }
+        if lower.contains("自动隐藏") && lower.contains("dock") || lower.contains("dock autohide") {
+            actions.append(.toggleDockAutoHide)
+        }
+        if lower.contains("清空废纸篓") || lower.contains("empty trash") {
+            actions.append(.emptyTrash)
+        }
+        if lower.contains("退出所有应用") || lower.contains("关闭所有应用") || lower.contains("quit all apps") {
+            actions.append(.quitAllApps)
+        }
+        if lower.contains("清理缓存") || lower.contains("空间清理") || lower.contains("xcode deriveddata") || lower.contains("clean cache") {
+            actions.append(.openStorageCleaner)
+        }
+
+        if lower.contains("左半屏") || lower.contains("left half") {
+            actions.append(.applyWindowLayout(.leftHalf))
+        } else if lower.contains("右半屏") || lower.contains("right half") {
+            actions.append(.applyWindowLayout(.rightHalf))
+        } else if lower.contains("最大化窗口") || lower.contains("maximize window") {
+            actions.append(.applyWindowLayout(.maximize))
+        } else if lower.contains("居中窗口") || lower.contains("center window") {
+            actions.append(.applyWindowLayout(.center80))
+        }
+
         if lower.contains("锁屏") && !lower.contains("别锁屏") && !lower.contains("不锁屏") && !lower.contains("锁屏保活") {
             actions.append(.lockScreen)
         }
 
+        if lower.contains("停止计时") || lower.contains("取消计时") || lower.contains("关闭计时") || lower.contains("stop timer") {
+            actions.append(.stopFocusTimer)
+        } else if lower.contains("计时") || lower.contains("番茄") || lower.contains("倒计时") || lower.contains("timer") || lower.contains("pomodoro") {
+            let minutes = extractTimerMinutes(in: lower) ?? 25
+            actions.append(.startFocusTimer(minutes: minutes))
+        }
+
         return actions
+    }
+
+    private static func extractTimerMinutes(in text: String) -> Int? {
+        guard let regex = try? NSRegularExpression(pattern: "([1-9]\\d{0,2})\\s*(分钟|分|m|min|minutes)?", options: []) else {
+            return nil
+        }
+        let range = NSRange(text.startIndex..<text.endIndex, in: text)
+        for match in regex.matches(in: text, options: [], range: range) {
+            if let r = Range(match.range(at: 1), in: text), let value = Int(text[r]) {
+                if value >= 1 && value <= 360 {
+                    return value
+                }
+            }
+        }
+        return nil
     }
 
     private static func extractFirstPercentage(in text: String) -> Int? {

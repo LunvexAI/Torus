@@ -3,3 +3,5 @@
 "NSLocationUsageDescription" = "自 macOS 14 起，Apple 將 Wi-Fi 網路名稱與目前 SSID 視為位置資料。Torus 僅在顯示網路名稱時需要「定位服務」權限，不會記錄或上傳你的位置。";
 "NSLocationWhenInUseUsageDescription" = "自 macOS 14 起，Apple 將 Wi-Fi 網路名稱與目前 SSID 視為位置資料。Torus 僅在顯示網路名稱時需要「定位服務」權限，不會記錄或上傳你的位置。";
 "NSAppleEventsUsageDescription" = "Torus 需要「自動化」權限以讀取 Apple Music、Spotify 及瀏覽器目前播放曲目與控制播放，僅在開啟曲目讀取後觸發。";
+"NSCalendarsUsageDescription" = "Torus 按需讀取您今日的近期行事曆行程，以顯示下場會議提醒與一鍵入會按鈕，僅在您手動開啟與授權後生效，不會上傳任何行程資料。";
+"NSCalendarsFullAccessUsageDescription" = "Torus 按需讀取您今日的近期行事曆行程，以顯示下場會議提醒與一鍵入會按鈕，僅在您手動開啟與授權後生效，不會上傳任何行程資料。";

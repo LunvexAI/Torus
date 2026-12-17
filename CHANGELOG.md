@@ -4,6 +4,61 @@ All notable releases and engineering updates of **Torus** are documented in this
 
 本文档记录 **Torus（环枢）** 的版本发布与能力演进（英文在上，中文在下）。官方网站：[torus.lunvexai.com](https://torus.lunvexai.com)。
 
+## [1.1.0] - 2026-12-18
+
+### English
+
+Major feature & productivity milestone **Torus v1.1.0** (Version `1.1.0`, Build `110`), introducing Liquid Glass visual calibration, compact menu bar capsule spacing, Apple Silicon P/E core vitals, zero-polling hardware privacy indicators, an on-demand Live HUD, a native screen color sampler, safe system maintenance & cache cleanup, AES-256-GCM encrypted clipboard storage with a File Shelf, EventKit calendar meeting quick-join, a Pomodoro timer engine, delayed multi-step automation workflows, window tiling via `⌘K`, opt-in LRC synced lyrics, and `torus://` / local HUD automation hooks.
+
+#### Visuals, Liquid Glass & Menu Bar Ergonomics
+- **Liquid Glass Calibration & Compact Menu Bar Capsules**: Refines translucent Liquid Glass surface contrast across light/dark themes, optimizes primary ring rendering, and tightens menu bar inter-capsule gaps and side padding to preserve horizontal space.
+- **On-Demand Live HUD & Zero-Polling Privacy Monitor**: Adds a floating Live HUD overlay synced cleanly with volume, brightness, and status feedback, paired with an event-driven `CoreAudio` + `CoreMediaIO` microphone/camera indicator (`OmniPrivacyIndicatorMonitor`) that avoids background polling.
+- **Cockpit Layout Fix & Native Screen Color Picker**: Removes the misplaced `focusTimer` menu inside `memoryStackedBar` and integrates an `NSColorSampler` eyedropper (`OmniColorSamplerController`) with HEX/RGB/HSL copying and an 8-swatch history bar into System Controls.
+
+#### Hardware Telemetry, System Maintenance & Safe Cleanup
+- **Apple Silicon P/E Cores, Peak CPU Thermal & Purgeable Memory Mode**: Reports Performance/Efficiency core counts (`XP + YE`) and per-cluster utilization, peak CPU die temperature, and an optional toggle for effective memory calculation with or without purgeable pages.
+- **System Maintenance Toggles & Quarantine Repair (`OmniSystemMaintenanceProvider`)**: Adds quick switches for Stage Manager, Finder hidden files, Dock auto-hide, emptying Trash, quitting regular apps, inspecting/clearing `com.apple.quarantine` attributes, True Tone toggles, one-click external volume ejection (`OmniVolumeEjector`), and Startup Items management.
+- **Trash-First Safe Storage Cleaner (`OmniStorageCleaner`)**: Scans Xcode DerivedData/Archives, Homebrew caches, SwiftPM, npm, pip, system logs, and large downloads, moving confirmed items safely via `FileManager.trashItem` instead of permanent deletion.
+
+#### Productivity, Clipboard Vault & Meeting / Focus Workflows
+- **AES-256-GCM Clipboard Vault & Reuse Auto-Bump**: Adds optional Keychain-backed AES-256-GCM encryption (`OmniClipboardCryptoVault`) for local SQLite text and binary entries with seamless legacy plaintext decoding, plus `moveReusedToTop` auto-promotion when reusing historical entries.
+- **Integrated File Shelf (`OmniFileShelfStore`)**: Adds a switchable File Shelf mode inside the clipboard panel supporting drag-in/out files, ZIP archiving, PNG/JPEG/HEIC conversion, and AirDrop sharing.
+- **Opt-In EventKit Calendar Reminders & Multi-Platform Join**: Reads upcoming meetings on demand (disabled by default until enabled and authorized) and displays a live banner with one-click Join links for Zoom, Microsoft Teams, Google Meet, Feishu/Lark, Tencent Meeting, and Webex.
+- **Zero-Drift Focus Timer & Pomodoro Engine**: Adds work/break Pomodoro cycles (`OmniFocusTimerMode.pomodoro`) and an on-demand `focusTimerStatusItem` menu bar badge visible only while running or paused.
+
+#### Automation Workflows, Window Tiling, Lyrics & External Integrations
+- **Delayed Multi-Step Automation Workflows**: Expands automation rules with `.dailySchedule`, `.appLaunched`, `.focusTimerStarted`, and `.focusTimerCompleted` triggers plus `.delaySeconds`, `.setDarkMode`, `.setNightShift`, `.setTrueTone`, `.startFocusTimer`, `.ejectAllExternalVolumes`, and `.showLiveHUD` steps, complete with manual test runs in Settings.
+- **Window Switcher, `AXUIElement` 6-Preset Tiling & Per-App Input Rules**: Adds open window switching and 6 window tiling presets (`leftHalf`, `rightHalf`, `topHalf`, `bottomHalf`, `center80`, `maximize`) in `⌘K`, alongside per-app automatic keyboard input source switching (`OmniAppInputSourceRule`).
+- **Opt-In LRC Synced Lyrics (`OmniSyncedLyricsProvider`)**: Adds LRC parsing, local caching, and on-demand `lrclib.net` lookup inside the Now Playing drilldown (disabled by default).
+- **`torus://` URL Routing & Script Live HUD Push**: Supports structured `torus://` action routes, external script JSON pushes via `live-hud-push.json` (16 KB cap with deduplication token), and hardened bounded subprocess execution (`OmniBoundedProcessRunner`).
+
+---
+
+### 简体中文
+
+**Torus（环枢）v1.1.0**（版本号 `1.1.0`，构建号 `110`）是一个全面的功能与体验升级版本，带来 Liquid Glass 视觉校准、更紧凑的菜单栏胶囊间距、Apple Silicon P/E 大小核体征监测、零轮询音视频隐私状态栏提示、实时 Live HUD、原生桌面取色器、系统维护与废纸篓优先的安全空间清理、AES-256-GCM 剪贴板加密与文件暂存架、可选日程一键入会、番茄钟与菜单栏倒计时胶囊、多步骤延时自动化工作流、基于 `⌘K` 的窗口平铺、可选 LRC 同步歌词以及外部脚本联动能力。
+
+#### 视觉材质、实时提示与菜单栏空间优化
+- **Liquid Glass 质感校准与菜单栏紧凑排布**：精细校准浅色/深色主题下的 Liquid Glass 半透明层次与主图标渲染效果，收紧多胶囊之间的间距与左右边距，显著降低菜单栏横向空间占用。
+- **按需 Live HUD 浮层与零轮询硬件隐私监测**：在调节音量、系统亮度或触发焦点动作时展示自适应 Live HUD 浮层；新增基于 `CoreAudio` 与 `CoreMediaIO` 事件回调的麦克风/摄像头使用状态监测（`OmniPrivacyIndicatorMonitor`），杜绝无效后台轮询。
+- **驾驶舱菜单错位修复与原生屏幕取色器**：移除误嵌在 `memoryStackedBar` 中的 `focusTimer` 菜单，并在系统控制区集成原生 `NSColorSampler` 取色器（`OmniColorSamplerController`），支持 HEX/RGB/HSL 复制与最近 8 个色板历史记录。
+
+#### 硬件体征增强、系统维护与安全清理
+- **Apple Silicon P/E 核心体征与有效内存口径切换**：展示性能核/能效核数量（`XP + YE`）与分簇负载、CPU 最高核心温度，支持切换是否将可清除内存（Purgeable）计入有效内存占用百分比。
+- **系统维护快捷工具与 Quarantine 检视（`OmniSystemMaintenanceProvider`）**：支持一键切换台前调度（Stage Manager）、Finder 显示隐藏文件、Dock 自动隐藏、清空废纸篓、退出常规应用、检视并移除 `com.apple.quarantine` 隔离属性，同时集成原彩显示（True Tone）切换、外置磁盘一键推出（`OmniVolumeEjector`）及开机自启项管理。
+- **废纸篓优先的安全清理器（`OmniStorageCleaner`）**：扫描 Xcode 编译缓存与归档、Homebrew、SwiftPM、npm、pip 缓存、系统日志与大体积下载文件，严格通过 `FileManager.trashItem` 移入废纸篓而非直接永久抹除。
+
+#### 生产力工作台、剪贴板加密与日程/专注引擎
+- **剪贴板本地 AES-256-GCM 加密与复选置顶**：新增由 Keychain 懒加载密钥保护的本地 `AES-256-GCM` SQLite 文本与二进制加密存储（`OmniClipboardCryptoVault`），无缝兼容读取历史明文记录，并支持开启「重用条目自动置顶」（`moveReusedToTop`）。
+- **剪贴板集成文件暂存架（File Shelf）**：在剪贴板面板顶部提供「历史记录 / 文件暂存架」切换模式，支持文件拖入与拖出、ZIP 打包归档、PNG/JPEG/HEIC 格式转换及原生 AirDrop 分享。
+- **可选 EventKit 日程提醒与多平台一键入会**：按需读取近期日历会议（默认关闭，仅在用户开启并授权后读取），识别 Zoom、Microsoft Teams、Google Meet、飞书、腾讯会议、Webex 链接并在驾驶舱展示一键入会横幅。
+- **零漂移番茄钟与按需菜单栏倒计时胶囊**：支持工作/休息交替循环的 `OmniFocusTimerMode.pomodoro` 模式，并新增仅在计时运行或暂停时按需展示的菜单栏倒计时徽标（`focusTimerStatusItem`）。
+
+#### 进阶自动化、窗口管理、同步歌词与外部联动
+- **多步骤延时自动化工作流**：扩展每日定时、应用启动、专注开始/完成触发器，新增延时等待、切换深色模式、夜览、原彩显示、启动番茄钟、推出全部外置卷及触发 Live HUD 等动作，并支持在设置页点击按钮立即试跑验证。
+- **`⌘K` 窗口快速切换与 6 预设窗口平铺**：结合 `CGWindowListCopyWindowInfo` 与 `AXUIElement` 实现打开窗口列表切换，以及左半/右半/上半/下半/居中 80%/最大化六种平铺操作；同步加入按应用自动切换键盘输入法规则（`OmniAppInputSourceRule`）。
+- **可选 LRC 同步歌词与 `torus://` / 脚本 HUD 推送**：在「正在播放」详情中增加默认关闭的 LRC 同步歌词（本地缓存 + 按需 `lrclib.net` 查询）；支持 `torus://` 深度路由与本地 `live-hud-push.json`（上限 16 KB，带防重 Token）外部脚本推送，同时强化有界子进程执行超时与退出码处理。
+
 ## [1.0.3] - 2026-12-16
 
 ### English

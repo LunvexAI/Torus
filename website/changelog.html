@@ -61,7 +61,7 @@
       <div class="legal-back-row">
         <a href="index.html" class="legal-back-link">&lsaquo; <span data-i18n="legal.backHome">返回首页</span></a>
         <div class="legal-badge-row">
-          <span class="legal-pill" id="cl-live-release-status">v1.0.3</span>
+          <span class="legal-pill" id="cl-live-release-status">v1.1.0</span>
           <a href="https://github.com/LunvexAI/Torus/blob/main/CHANGELOG.md" target="_blank" rel="noopener" class="legal-pill">CHANGELOG.md</a>
         </div>
       </div>
@@ -87,11 +87,51 @@
           <article class="cl-release-card">
             <div class="cl-release-head">
               <div class="cl-ver-left">
-                <span class="cl-ver-pill">v1.0.3 (Build 103)</span>
-                <span class="cl-date">2026-12-16 · 最新正式版</span>
+                <span class="cl-ver-pill">v1.1.0 (Build 110)</span>
+                <span class="cl-date">2026-12-18 · 最新正式版</span>
               </div>
               <div class="legal-badge-row">
-                <a id="cl-latest-dmg-link" href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn">下载 Torus-1.0.3.dmg</a>
+                <a id="cl-latest-dmg-link" href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn">下载 Torus-1.1.0.dmg</a>
+              </div>
+            </div>
+
+            <div class="cl-group">
+              <h3>全栈体验升级：视觉校准、体征增强、隐私工作台与自动化引擎</h3>
+              <ul class="cl-list">
+                <li data-cl-tags="ui">
+                  <span class="cl-tag ui">视觉</span>
+                  <span><strong>Liquid Glass 视觉校准与菜单栏紧凑排布</strong>：精细校准深浅主题下的 Liquid Glass 半透明材质与主图标渲染效果，收紧胶囊左右间距，大幅降低多胶囊开启时的菜单栏横向占用；新增音量/亮度/专注切换的按需 <strong>Live HUD</strong> 浮层，并集成原生 <code>NSColorSampler</code> 屏幕取色器与 8 色板历史。</span>
+                </li>
+                <li data-cl-tags="hw,fix">
+                  <span class="cl-tag hw">硬件</span>
+                  <span><strong>零轮询音视频隐私监听、P/E 核心体征与安全维护清理</strong>：基于 <code>CoreAudio</code> 与 <code>CoreMediaIO</code> 事件回调实时提示麦克风/摄像头占用；系统体征新增 Apple Silicon P/E 核心数与分簇负载、CPU 峰值温度及 Purgeable 有效内存口径切换；新增系统维护开关（台前调度、Finder 隐藏文件、Dock 自动隐藏、<code>com.apple.quarantine</code> 清理、原彩显示、外置卷一键推出）与仅移入废纸篓（<code>FileManager.trashItem</code>）的缓存及大文件安全清理器；同步修复驾驶舱内存条内误嵌专注菜单的问题。</span>
+                </li>
+                <li data-cl-tags="workflow">
+                  <span class="cl-tag workflow">效率</span>
+                  <span><strong>AES-256-GCM 剪贴板加密、文件暂存架与日程/番茄钟联动</strong>：本地 SQLite 剪贴板新增 Keychain 密钥保护的 <code>AES-256-GCM</code> 加密存储与复选自动置顶，剪贴板面板集成支持拖放、ZIP 打包、图片格式转换与 AirDrop 分享的<strong>文件暂存架（File Shelf）</strong>；支持可选 EventKit 近期会议提醒与 Zoom/Teams/Meet/飞书/腾讯会议/Webex 一键入会；新增<strong>番茄钟（Pomodoro）</strong>周期与按需菜单栏倒计时胶囊。</span>
+                </li>
+                <li data-cl-tags="workflow,ui">
+                  <span class="cl-tag workflow">生态</span>
+                  <span><strong>多步骤延时自动化、<code>⌘K</code> 窗口平铺、同步歌词与脚本联动</strong>：自动化规则支持每日定时/应用启动/专注触发及延时等待、外观/夜览/原彩显示/番茄钟/推出外置卷/Live HUD 等步骤与手动试跑；<code>⌘K</code> 新增窗口切换与基于 <code>AXUIElement</code> 的 6 预设窗口平铺、按应用自动切换输入法；新增默认关闭的 LRC 同步歌词（本地缓存 + <code>lrclib.net</code>）以及 <code>torus://</code> / <code>live-hud-push.json</code> 外部推送接口。</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="sha-pill" style="margin:16px 0 0;">
+              <span>SHA-256:</span>
+              <code id="cl-sha-v110">45b72f7188e0e54b8ccf2475d932db7c71a9608072d7b4066c9e524b36765ad7</code>
+              <button type="button" class="sha-copy" data-copy-target="cl-sha-v110" data-i18n="common.copy">复制</button>
+            </div>
+          </article>
+
+          <article class="cl-release-card">
+            <div class="cl-release-head">
+              <div class="cl-ver-left">
+                <span class="cl-ver-pill upcoming">v1.0.3 (Build 103)</span>
+                <span class="cl-date">2026-12-16 · 历史版本</span>
+              </div>
+              <div class="legal-badge-row">
+                <a href="https://github.com/LunvexAI/Torus/releases/tag/v1.0.3" target="_blank" rel="noopener" class="apple-chevron-link">Torus-1.0.3.dmg &rsaquo;</a>
               </div>
             </div>
 
@@ -287,11 +327,51 @@
           <article class="cl-release-card">
             <div class="cl-release-head">
               <div class="cl-ver-left">
-                <span class="cl-ver-pill">v1.0.3 (Build 103)</span>
-                <span class="cl-date">2026-12-16 · Latest Release</span>
+                <span class="cl-ver-pill">v1.1.0 (Build 110)</span>
+                <span class="cl-date">2026-12-18 · Latest Release</span>
               </div>
               <div class="legal-badge-row">
-                <a href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn">Download Torus-1.0.3.dmg</a>
+                <a href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn">Download Torus-1.1.0.dmg</a>
+              </div>
+            </div>
+
+            <div class="cl-group">
+              <h3>Milestone Upgrade: Liquid Glass Polish, Hardware Telemetry, Vault &amp; Automation</h3>
+              <ul class="cl-list">
+                <li data-cl-tags="ui">
+                  <span class="cl-tag ui">UI</span>
+                  <span><strong>Liquid Glass Calibration, Compact Menu Bar, Live HUD &amp; Color Sampler</strong>: Calibrates Liquid Glass surfaces across light/dark themes and primary ring rendering, tightens menu bar capsule gaps, adds an on-demand <strong>Live HUD</strong> synced with volume/brightness/focus state, and integrates a native <code>NSColorSampler</code> eyedropper with an 8-swatch history bar.</span>
+                </li>
+                <li data-cl-tags="hw,fix">
+                  <span class="cl-tag hw">Hardware</span>
+                  <span><strong>Zero-Polling Privacy Monitor, P/E Vitals, System Maintenance &amp; Safe Cleaner</strong>: Adds event-driven <code>CoreAudio</code> + <code>CoreMediaIO</code> mic/camera indicators, Apple Silicon P/E core counts and cluster utilization, peak CPU thermals, purgeable memory toggle, system toggles (Stage Manager, Finder hidden files, Dock auto-hide, <code>com.apple.quarantine</code> repair, True Tone, external volume eject), a trash-first cleaner (<code>FileManager.trashItem</code>), and removes the misplaced menu inside <code>memoryStackedBar</code>.</span>
+                </li>
+                <li data-cl-tags="workflow">
+                  <span class="cl-tag workflow">Workflow</span>
+                  <span><strong>AES-256-GCM Clipboard Vault, File Shelf, Calendar Join &amp; Pomodoro</strong>: Encrypts local SQLite clipboard entries with Keychain-backed <code>AES-256-GCM</code> (preserving legacy plaintext reads) and reuse auto-bump, embeds a File Shelf (drag/drop, ZIP, PNG/JPEG/HEIC conversion, AirDrop), adds opt-in EventKit meeting reminders with one-click multi-platform Join links, and ships a Pomodoro engine with an on-demand menu bar badge.</span>
+                </li>
+                <li data-cl-tags="workflow,ui">
+                  <span class="cl-tag workflow">Ecosystem</span>
+                  <span><strong>Multi-Step Workflows, Window Tiling, Synced Lyrics &amp; Script HUD Push</strong>: Adds daily/app-launch/focus triggers, delayed steps, manual workflow test runs, 6-preset <code>AXUIElement</code> window tiling and switcher in <code>⌘K</code>, per-app input source rules, opt-in LRC synced lyrics (local cache + <code>lrclib.net</code>), and <code>torus://</code> / <code>live-hud-push.json</code> external automation hooks.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="sha-pill" style="margin:16px 0 0;">
+              <span>SHA-256:</span>
+              <code id="cl-sha-v110-en">45b72f7188e0e54b8ccf2475d932db7c71a9608072d7b4066c9e524b36765ad7</code>
+              <button type="button" class="sha-copy" data-copy-target="cl-sha-v110-en" data-i18n="common.copy">Copy</button>
+            </div>
+          </article>
+
+          <article class="cl-release-card">
+            <div class="cl-release-head">
+              <div class="cl-ver-left">
+                <span class="cl-ver-pill upcoming">v1.0.3 (Build 103)</span>
+                <span class="cl-date">2026-12-16 · Previous Release</span>
+              </div>
+              <div class="legal-badge-row">
+                <a href="https://github.com/LunvexAI/Torus/releases/tag/v1.0.3" target="_blank" rel="noopener" class="apple-chevron-link">Torus-1.0.3.dmg &rsaquo;</a>
               </div>
             </div>
 

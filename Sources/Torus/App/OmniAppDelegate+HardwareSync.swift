@@ -60,10 +60,23 @@ private struct OmniNetworkMetadataBatch: Sendable {
 
 // MARK: - 硬件探针同步、低电量熔断、外设告警与 Wi-Fi 扫描调度
 extension OmniAppDelegate {
+    func refreshUpcomingMeetingsIfEnabled() {
+        let auth = calendarProvider.currentAuthorizationState()
+        viewModel.calendarAuthState = auth
+        guard currentScene.showsUpcomingMeetings, auth == .authorized else {
+            if !currentScene.upcomingMeetings.isEmpty {
+                currentScene.upcomingMeetings = []
+            }
+            return
+        }
+        currentScene.upcomingMeetings = calendarProvider.fetchUpcomingMeetings()
+    }
+
     func applyDDCWriteOutcome(_ outcome: OmniDDCWriteOutcome, displays: [OmniDDCDisplayInfo]) {
         switch outcome {
-        case .verified, .clampedByDisplay:
+        case .verified(let actualValue), .clampedByDisplay(let actualValue):
             currentScene.ddcDisplays = displays
+            presentBrightnessLiveHUDIfNeeded(fraction: actualValue, title: OmniL10n.tr("hud.brightness.external"))
             refreshUI()
         case .unverified, .failed:
             let now = Date()
@@ -74,11 +87,59 @@ extension OmniAppDelegate {
         }
     }
 
+    func presentVolumeLiveHUDIfNeeded(volume: Double, isMuted: Bool) {
+        let now = Date()
+        guard now.timeIntervalSince(lastLiveHUDVolumeDate) >= 0.08 else { return }
+        lastLiveHUDVolumeDate = now
+        let pct = Int((max(0.0, min(1.0, volume)) * 100.0).rounded())
+        let symbol: String = {
+            if isMuted || pct <= 0 { return "speaker.slash.fill" }
+            if pct < 34 { return "speaker.wave.1.fill" }
+            if pct < 67 { return "speaker.wave.2.fill" }
+            return "speaker.wave.3.fill"
+        }()
+        presentLiveHUD(
+            OmniLiveHUDNotice(
+                symbolName: symbol,
+                title: isMuted ? OmniL10n.tr("toast.audioMuted") : OmniL10n.tr("hud.volume.title"),
+                detail: isMuted ? nil : "\(pct)%",
+                tint: isMuted ? .red : .brand,
+                progress: isMuted ? 0.0 : volume,
+                durationSeconds: 1.4
+            )
+        )
+    }
+
+    func presentBrightnessLiveHUDIfNeeded(fraction: Double, title: String) {
+        let now = Date()
+        guard now.timeIntervalSince(lastLiveHUDBrightnessDate) >= 0.08 else { return }
+        lastLiveHUDBrightnessDate = now
+        let clamped = max(0.0, min(1.0, fraction))
+        let pct = Int((clamped * 100.0).rounded())
+        presentLiveHUD(
+            OmniLiveHUDNotice(
+                symbolName: "sun.max.fill",
+                title: title,
+                detail: "\(pct)%",
+                tint: .orange,
+                progress: clamped,
+                durationSeconds: 1.4
+            )
+        )
+    }
+
     func toggleAwake(mode: OmniAwakeMode, duration: Int?) {
         Task { @MainActor in
             if self.currentScene.isAwakeEngaged {
                 await self.awakeProvider.disengage()
                 self.viewModel.showToast(OmniL10n.tr("toast.awakeReleased"))
+                self.presentLiveHUD(
+                    OmniLiveHUDNotice(
+                        symbolName: "moon.zzz.fill",
+                        title: OmniL10n.tr("toast.awakeReleased"),
+                        tint: .brand
+                    )
+                )
             } else {
                 let engagedOK = await self.awakeProvider.engage(mode: mode, timeoutSeconds: duration)
                 guard engagedOK else {
@@ -89,6 +150,14 @@ extension OmniAppDelegate {
                     ? OmniL10n.tr("console.awake.mode.lockScreen.title")
                     : OmniL10n.tr("console.awake.mode.displayOn.title")
                 self.viewModel.showToast(OmniL10n.trFormat("toast.awakeEngaged", modeTitle))
+                self.presentLiveHUD(
+                    OmniLiveHUDNotice(
+                        symbolName: "cup.and.saucer.fill",
+                        title: OmniL10n.trFormat("toast.awakeEngaged", modeTitle),
+                        detail: duration.map { OmniL10n.trFormat("toast.duration.minutes", $0 / 60) } ?? OmniL10n.tr("toast.duration.infinite"),
+                        tint: .orange
+                    )
+                )
                 await self.evaluateAwakeFailsafeIfNeeded()
             }
             let engaged = await self.awakeProvider.isEngaged
@@ -417,9 +486,17 @@ extension OmniAppDelegate {
         let preferredID = currentScene.preferredLocalPluginID
         Task.detached(priority: .utility) { [weak self] in
             let inspection = OmniLocalIconPluginLoader.inspectPlugins(in: dir, preferredPluginID: preferredID)
+            let pushPayload = OmniLocalIconPluginLoader.loadHUDPushPayload()
             let nextSnapshot = inspection.snapshot
             await MainActor.run { [weak self] in
                 guard let self else { return }
+                if let pushPayload {
+                    let token = pushPayload.deduplicationToken()
+                    if self.lastHUDPushDedupToken != token {
+                        self.lastHUDPushDedupToken = token
+                        self.presentLiveHUD(pushPayload.toHUDNotice())
+                    }
+                }
                 let oldSnapshot = self.currentScene.localPluginSnapshot
                 let snapChanged = (oldSnapshot?.pluginID != nextSnapshot?.pluginID)
                     || (oldSnapshot?.topLabel != nextSnapshot?.topLabel)
@@ -765,6 +842,8 @@ extension OmniAppDelegate {
                     self.refreshNetworkMetadata()
                     self.refreshBatteryHardwareSnapshot()
                     self.refreshInputSourceSnapshot()
+                    self.refreshUpcomingMeetingsIfEnabled()
+                    self.evaluateAutomationRulesIfNeeded()
                     self.refreshUI()
                 }
             }
@@ -1098,6 +1177,22 @@ extension OmniAppDelegate {
             }
         }
         #endif
+        if let previousPlugged = lastKnownPluggedInState,
+           previousPlugged != currentScene.isPluggedIn,
+           currentScene.isInternalBatteryPresent {
+            let pctNow = Int((currentScene.batteryLevel * 100.0).rounded())
+            presentLiveHUD(
+                OmniLiveHUDNotice(
+                    symbolName: currentScene.isPluggedIn ? "bolt.fill" : "battery.75percent",
+                    title: OmniL10n.tr(currentScene.isPluggedIn ? "hud.power.pluggedIn" : "hud.power.onBattery"),
+                    detail: currentScene.wattage.map { String(format: "%d%% · %.1fW", pctNow, $0) } ?? "\(pctNow)%",
+                    tint: currentScene.isPluggedIn ? .green : .orange,
+                    progress: currentScene.batteryLevel
+                )
+            )
+        }
+        lastKnownPluggedInState = currentScene.isPluggedIn
+
         if currentScene.isPluggedIn != wasPluggedIn {
             startPeriodicHardwareSnapshotRefresh()
             if OmniClamshellSafetyPolicy.shouldAutoDisableClamshell(
@@ -1298,6 +1393,9 @@ extension OmniAppDelegate {
                 case .succeeded:
                     self.viewModel.showToast(OmniL10n.tr(enabled ? "toast.startupItemEnabled" : "toast.startupItemDisabled"))
                     self.refreshStartupItems()
+                case .succeededStillRunning:
+                    self.viewModel.showToast(OmniL10n.tr("toast.startupItemTrashedStillRunning"))
+                    self.refreshStartupItems()
                 case .requiresAdministrator(let reason):
                     self.viewModel.showToast(OmniL10n.trFormat("toast.startupItemAdminRequired", reason))
                 case .failed(let message):
@@ -1316,6 +1414,9 @@ extension OmniAppDelegate {
                 switch result {
                 case .succeeded:
                     self.viewModel.showToast(OmniL10n.tr("toast.startupItemTrashed"))
+                    self.refreshStartupItems()
+                case .succeededStillRunning:
+                    self.viewModel.showToast(OmniL10n.tr("toast.startupItemTrashedStillRunning"))
                     self.refreshStartupItems()
                 case .requiresAdministrator(let reason):
                     self.viewModel.showToast(OmniL10n.trFormat("toast.startupItemAdminRequired", reason))

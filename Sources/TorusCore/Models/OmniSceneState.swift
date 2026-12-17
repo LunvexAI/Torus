@@ -634,6 +634,26 @@ public struct OmniSceneState: Sendable, Equatable, Hashable {
     public var deskProfiles: [OmniDeskProfile]
     /// 最近一次手动或自动激活的工作台快照 ID
     public var activeDeskProfileID: UUID?
+    /// 是否开启按前台应用自动切换系统输入法
+    public var autoSwitchInputSourceEnabled: Bool
+    /// 是否在状态栏顶部展示非激活 Live HUD 状态胶囊提示
+    public var showsLiveHUDFeedback: Bool
+    /// 当前专注计时器运行快照（瞬态运行状态，不写入磁盘偏好）
+    public var focusTimer: OmniFocusTimerSnapshot
+    /// 麦克风与摄像头实时隐私占用状态（瞬态硬件状态，不写入磁盘偏好）
+    public var privacyState: OmniPrivacyHardwareState
+    /// 是否在控制台顶部显示近期日历日程与一键入会提示（默认关闭）
+    public var showsUpcomingMeetings: Bool
+    /// 是否在正在播放详情页启用可选同步歌词检索（默认关闭，严格零默认联网）
+    public var enablesSyncedLyrics: Bool
+    /// 今日近期日程条目快照（瞬态，不写入磁盘偏好）
+    public var upcomingMeetings: [OmniUpcomingMeetingItem]
+    /// 状态面板打开入场动画风格
+    public var panelOpenAnimation: OmniPanelOpenAnimation
+    /// 已用内存统计是否计入可清除内存 (Purgeable)
+    public var includesPurgeableInUsedMemory: Bool
+    /// 按应用自动切换输入法规则列表
+    public var appInputSourceRules: [OmniAppInputSourceRule]
 
     public init(
         batteryLevel: Double = 1.0,
@@ -813,7 +833,17 @@ public struct OmniSceneState: Sendable, Equatable, Hashable {
         automationRules: [OmniAutomationRule] = OmniAutomationRule.defaultTemplates,
         preferredLocalPluginID: String? = nil,
         deskProfiles: [OmniDeskProfile] = [],
-        activeDeskProfileID: UUID? = nil
+        activeDeskProfileID: UUID? = nil,
+        autoSwitchInputSourceEnabled: Bool = false,
+        appInputSourceRules: [OmniAppInputSourceRule] = [],
+        showsLiveHUDFeedback: Bool = true,
+        focusTimer: OmniFocusTimerSnapshot = .idle,
+        privacyState: OmniPrivacyHardwareState = OmniPrivacyHardwareState(),
+        showsUpcomingMeetings: Bool = false,
+        enablesSyncedLyrics: Bool = false,
+        upcomingMeetings: [OmniUpcomingMeetingItem] = [],
+        panelOpenAnimation: OmniPanelOpenAnimation = .fade,
+        includesPurgeableInUsedMemory: Bool = false
     ) {
         self.batteryLevel = max(0.0, min(1.0, batteryLevel))
         self.isCharging = isCharging
@@ -1000,6 +1030,16 @@ public struct OmniSceneState: Sendable, Equatable, Hashable {
         self.preferredLocalPluginID = preferredLocalPluginID
         self.deskProfiles = deskProfiles
         self.activeDeskProfileID = activeDeskProfileID
+        self.autoSwitchInputSourceEnabled = autoSwitchInputSourceEnabled
+        self.appInputSourceRules = appInputSourceRules
+        self.showsLiveHUDFeedback = showsLiveHUDFeedback
+        self.focusTimer = focusTimer
+        self.privacyState = privacyState
+        self.showsUpcomingMeetings = showsUpcomingMeetings
+        self.enablesSyncedLyrics = enablesSyncedLyrics
+        self.upcomingMeetings = upcomingMeetings
+        self.panelOpenAnimation = panelOpenAnimation
+        self.includesPurgeableInUsedMemory = includesPurgeableInUsedMemory
     }
 
     /// 当前菜单栏按用户自定义从左到右顺序激活的合体胶囊集合

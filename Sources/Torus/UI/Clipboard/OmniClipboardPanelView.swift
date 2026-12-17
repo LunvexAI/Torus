@@ -3,6 +3,7 @@ import TorusCore
 #if canImport(AppKit) && canImport(SwiftUI)
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// 独立可缩放多栏剪贴板浮窗主视图：支持实时搜索高亮、侧滑预览、条目编辑、顺序粘贴栈与全键盘工作流
 @MainActor
@@ -43,6 +44,14 @@ public struct OmniClipboardPanelView: View {
     @State private var dontAskClearAgain: Bool = false
     @State private var snippetSheetTarget: SnippetSheetTarget? = nil
     @State private var dragStartPreviewWidth: CGFloat? = nil
+    @State private var activeWorkspaceMode: ClipboardWorkspaceMode = .history
+    @State private var isShelfDropTargeted: Bool = false
+
+    private enum ClipboardWorkspaceMode: String, CaseIterable, Identifiable {
+        case history
+        case shelf
+        var id: String { rawValue }
+    }
 
     private enum PendingClearKind: Identifiable {
         case unpinned
@@ -348,82 +357,300 @@ public struct OmniClipboardPanelView: View {
         VStack(spacing: 0) {
             headerSection(selectedItem: selectedItem)
 
-            if viewModel.isClipboardPaused {
-                pausedStatusBanner
-            }
-
-            categoryFilterBar
+            workspaceModeSwitcherBar
                 .padding(.horizontal, 10)
                 .padding(.bottom, 6)
 
-            OmniChromeDivider(backdropStyle: scene.panelBackdropStyle)
-
-            if let stack = viewModel.clipboardPasteStack, !stack.entryIDs.isEmpty {
-                OmniClipboardPasteStackView(
-                    snapshot: stack,
-                    entriesByID: entriesByID,
-                    isSelected: pasteStackSelected,
-                    brandAccent: brandAccent,
-                    onSelectStack: {
-                        pasteStackSelected = true
-                        viewModel.clipboardSelectedIDs = []
-                        viewModel.clipboardSelectedID = nil
-                    },
-                    onStopStack: {
-                        pasteStackSelected = false
-                        viewModel.onStopClipboardPasteStack()
-                    }
-                )
-                .background {
-                    ZStack {
-                        Color.white.opacity(0.001)
-                        OmniClipboardRowBoundsAnchor(
-                            target: .pasteStack,
-                            registry: viewModel.clipboardRowHoverRegistry
-                        )
-                    }
-                }
-                .contentShape(Rectangle())
-                .onHover { hovering in
-                    if hovering && !isKeyboardNavigating {
-                        cancelAutoCollapse()
-                        hoveredEntryID = nil
-                        isHoveringPasteStack = true
-                        pasteStackSelected = true
-                        viewModel.clipboardSelectedIDs = []
-                        viewModel.clipboardSelectedID = nil
-                        scheduleHoverPreviewIfNeeded()
-                    } else if !hovering && isHoveringPasteStack {
-                        isHoveringPasteStack = false
-                        scheduleAutoCollapseIfNeeded()
-                    }
-                }
-                .padding(.horizontal, 8)
-                .padding(.top, 6)
-            }
-
-            if selectedCategory == .snippets {
-                snippetsScrollSection
-            } else {
-                if prefs.pinsPosition == .top && !pinnedHits.isEmpty {
-                    pinnedSection(pinnedHits: pinnedHits, unpinnedEmpty: unpinnedHits.isEmpty, atTop: true)
-                }
-
-                historyScrollList(
-                    unpinnedHits: unpinnedHits,
-                    orderedVisibleHits: orderedVisibleHits,
-                    emptyAll: viewModel.clipboardEntries.isEmpty
-                )
-
-                if prefs.pinsPosition == .bottom && !pinnedHits.isEmpty {
-                    pinnedSection(pinnedHits: pinnedHits, unpinnedEmpty: unpinnedHits.isEmpty, atTop: false)
-                }
-            }
-
-            if prefs.showFooterBar {
+            if activeWorkspaceMode == .shelf {
                 OmniChromeDivider(backdropStyle: scene.panelBackdropStyle)
-                footerActionBar
+                fileShelfWorkspaceView
+            } else {
+                if viewModel.isClipboardPaused {
+                    pausedStatusBanner
+                }
+
+                categoryFilterBar
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 6)
+
+                OmniChromeDivider(backdropStyle: scene.panelBackdropStyle)
+
+                if let stack = viewModel.clipboardPasteStack, !stack.entryIDs.isEmpty {
+                    OmniClipboardPasteStackView(
+                        snapshot: stack,
+                        entriesByID: entriesByID,
+                        isSelected: pasteStackSelected,
+                        brandAccent: brandAccent,
+                        onSelectStack: {
+                            pasteStackSelected = true
+                            viewModel.clipboardSelectedIDs = []
+                            viewModel.clipboardSelectedID = nil
+                        },
+                        onStopStack: {
+                            pasteStackSelected = false
+                            viewModel.onStopClipboardPasteStack()
+                        }
+                    )
+                    .background {
+                        ZStack {
+                            Color.white.opacity(0.001)
+                            OmniClipboardRowBoundsAnchor(
+                                target: .pasteStack,
+                                registry: viewModel.clipboardRowHoverRegistry
+                            )
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .onHover { hovering in
+                        if hovering && !isKeyboardNavigating {
+                            cancelAutoCollapse()
+                            hoveredEntryID = nil
+                            isHoveringPasteStack = true
+                            pasteStackSelected = true
+                            viewModel.clipboardSelectedIDs = []
+                            viewModel.clipboardSelectedID = nil
+                            scheduleHoverPreviewIfNeeded()
+                        } else if !hovering && isHoveringPasteStack {
+                            isHoveringPasteStack = false
+                            scheduleAutoCollapseIfNeeded()
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.top, 6)
+                }
+
+                if selectedCategory == .snippets {
+                    snippetsScrollSection
+                } else {
+                    if prefs.pinsPosition == .top && !pinnedHits.isEmpty {
+                        pinnedSection(pinnedHits: pinnedHits, unpinnedEmpty: unpinnedHits.isEmpty, atTop: true)
+                    }
+
+                    historyScrollList(
+                        unpinnedHits: unpinnedHits,
+                        orderedVisibleHits: orderedVisibleHits,
+                        emptyAll: viewModel.clipboardEntries.isEmpty
+                    )
+
+                    if prefs.pinsPosition == .bottom && !pinnedHits.isEmpty {
+                        pinnedSection(pinnedHits: pinnedHits, unpinnedEmpty: unpinnedHits.isEmpty, atTop: false)
+                    }
+                }
+
+                if prefs.showFooterBar {
+                    OmniChromeDivider(backdropStyle: scene.panelBackdropStyle)
+                    footerActionBar
+                }
             }
+        }
+        .onDrop(of: [UTType.fileURL.identifier], isTargeted: $isShelfDropTargeted) { providers in
+            var matched = false
+            for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+                matched = true
+                provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
+                    guard let data = item as? Data,
+                          let url = URL(dataRepresentation: data, relativeTo: nil) else {
+                        return
+                    }
+                    Task { @MainActor in
+                        viewModel.onAddFilesToShelf([url])
+                        activeWorkspaceMode = .shelf
+                    }
+                }
+            }
+            return matched
+        }
+    }
+
+    @ViewBuilder
+    private var workspaceModeSwitcherBar: some View {
+        HStack(spacing: 6) {
+            ForEach(ClipboardWorkspaceMode.allCases) { mode in
+                let isSelected = (activeWorkspaceMode == mode)
+                let countBadge = mode == .shelf ? viewModel.fileShelfItems.count : viewModel.clipboardEntries.count
+                Button {
+                    activeWorkspaceMode = mode
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: mode == .history ? "doc.on.clipboard" : "tray.and.arrow.down.fill")
+                            .font(.system(size: 10, weight: .semibold))
+                        Text(OmniL10n.tr(mode == .history ? "clipboard.workspace.history" : "clipboard.workspace.shelf"))
+                            .font(.system(size: 10.5, weight: isSelected ? .semibold : .medium))
+                        if countBadge > 0 {
+                            Text("\(countBadge)")
+                                .font(.system(size: 9.5, weight: .semibold).monospacedDigit())
+                                .foregroundStyle(isSelected ? brandAccent : .secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
+                    .background(isSelected ? brandAccent.opacity(0.14) : Color.primary.opacity(0.05), in: Capsule())
+                    .overlay(
+                        Capsule().strokeBorder(isSelected ? brandAccent.opacity(0.35) : Color.clear, lineWidth: 0.7)
+                    )
+                    .foregroundStyle(isSelected ? brandAccent : .secondary)
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var fileShelfWorkspaceView: some View {
+        let shelfItems = viewModel.fileShelfItems
+        VStack(spacing: 8) {
+            if shelfItems.isEmpty {
+                Spacer(minLength: 16)
+                VStack(spacing: 8) {
+                    Image(systemName: "tray.and.arrow.down")
+                        .font(.system(size: 28, weight: .light))
+                        .foregroundStyle(isShelfDropTargeted ? brandAccent : .secondary)
+                    Text(OmniL10n.tr("clipboard.shelf.emptyTitle"))
+                        .font(.system(size: 12.5, weight: .semibold))
+                    Text(OmniL10n.tr("clipboard.shelf.emptyHint"))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 260)
+                    Button {
+                        let panel = NSOpenPanel()
+                        panel.canChooseFiles = true
+                        panel.canChooseDirectories = true
+                        panel.allowsMultipleSelection = true
+                        if panel.runModal() == .OK {
+                            viewModel.onAddFilesToShelf(panel.urls)
+                        }
+                    } label: {
+                        Label(OmniL10n.tr("clipboard.shelf.addFiles"), systemImage: "plus")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .controlSize(.small)
+                    .omniGlassActionButton(prominent: true, tint: brandAccent)
+                }
+                Spacer(minLength: 16)
+            } else {
+                ScrollView(.vertical, showsIndicators: true) {
+                    VStack(spacing: 6) {
+                        ForEach(shelfItems) { item in
+                            shelfItemRow(item)
+                        }
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+
+            OmniChromeDivider(backdropStyle: scene.panelBackdropStyle)
+            HStack(spacing: 8) {
+                Button {
+                    let panel = NSOpenPanel()
+                    panel.canChooseFiles = true
+                    panel.canChooseDirectories = true
+                    panel.allowsMultipleSelection = true
+                    if panel.runModal() == .OK {
+                        viewModel.onAddFilesToShelf(panel.urls)
+                    }
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .controlSize(.small)
+                .help(OmniL10n.tr("clipboard.shelf.addFiles"))
+
+                Button {
+                    viewModel.onZipShelfItems()
+                } label: {
+                    Label("ZIP", systemImage: "doc.zipper")
+                        .font(.caption2.weight(.semibold))
+                }
+                .controlSize(.small)
+                .disabled(!shelfItems.contains(where: { $0.kind == .file }))
+
+                Button {
+                    viewModel.onShareShelfViaAirDrop()
+                } label: {
+                    Label("AirDrop", systemImage: "paperplane.fill")
+                        .font(.caption2.weight(.semibold))
+                }
+                .controlSize(.small)
+                .disabled(shelfItems.isEmpty)
+
+                Spacer()
+
+                if !shelfItems.isEmpty {
+                    Button(OmniL10n.tr("clipboard.shelf.clearAll"), role: .destructive) {
+                        viewModel.onClearShelf()
+                    }
+                    .controlSize(.small)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder
+    private func shelfItemRow(_ item: OmniFileShelfItem) -> some View {
+        let rowContent = HStack(spacing: 8) {
+            if let url = item.fileURL {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+                    .resizable()
+                    .frame(width: 22, height: 22)
+            } else {
+                Image(systemName: item.kind == .link ? "link" : "doc.text")
+                    .font(.system(size: 13))
+                    .foregroundStyle(brandAccent)
+                    .frame(width: 22, height: 22)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title)
+                    .font(.caption.weight(.medium))
+                    .lineLimit(1)
+                if let path = item.filePath {
+                    Text(path)
+                        .font(.system(size: 9.5))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            }
+            Spacer(minLength: 4)
+            if item.isImageFile {
+                Menu {
+                    ForEach(OmniShelfImageConvertFormat.allCases) { fmt in
+                        Button(fmt.rawValue.uppercased()) {
+                            viewModel.onConvertShelfImage(item, fmt)
+                        }
+                    }
+                } label: {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 11))
+                        .foregroundStyle(brandAccent)
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help(OmniL10n.tr("clipboard.shelf.convertImage"))
+            }
+            Button {
+                viewModel.onRemoveShelfItem(item.id)
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 6)
+        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .omniHoverInteractive(cornerRadius: 8)
+
+        if let fileURL = item.fileURL {
+            rowContent.draggable(fileURL)
+        } else {
+            rowContent.draggable(item.textContent ?? item.title)
         }
     }
 
@@ -1093,6 +1320,9 @@ public struct OmniClipboardPanelView: View {
             },
             onPinToScreen: { entry in
                 viewModel.onPinClipboardEntryToScreen(entry)
+            },
+            onShareViaAirDrop: { entry in
+                viewModel.onShareClipboardEntryViaAirDrop(entry)
             },
             onTogglePin: { entry in
                 viewModel.onPinClipboardEntry(entry.id)

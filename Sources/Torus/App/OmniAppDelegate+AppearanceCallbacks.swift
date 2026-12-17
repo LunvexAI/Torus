@@ -404,6 +404,7 @@ extension OmniAppDelegate {
             if style == .glass && self.currentScene.liquidGlassIntensity < 0.10 {
                 self.currentScene.liquidGlassIntensity = 0.65
             }
+            self.syncPanelNativeGlassBackdrop()
             self.refreshUI()
         }
 
@@ -412,6 +413,20 @@ extension OmniAppDelegate {
             let clamped = max(0.0, min(1.0, intensity))
             self.currentScene.liquidGlassIntensity = clamped
             self.currentScene.panelBackdropStyle = clamped <= 0.005 ? .solid : .glass
+            self.syncPanelNativeGlassBackdrop()
+            self.refreshUI()
+        }
+
+        viewModel.onUpdatePanelOpenAnimation = { [weak self] animation in
+            guard let self else { return }
+            self.currentScene.panelOpenAnimation = animation
+            self.syncPanelNativeGlassBackdrop()
+            self.refreshUI()
+        }
+
+        viewModel.onUpdateIncludesPurgeableInUsedMemory = { [weak self] included in
+            guard let self else { return }
+            self.currentScene.includesPurgeableInUsedMemory = included
             self.refreshUI()
         }
 
@@ -927,6 +942,19 @@ extension OmniAppDelegate {
             NSWorkspace.shared.activateFileViewerSelecting([url])
         }
 
+        viewModel.onOpenStartupBackupsFolder = {
+            let dirURL = OmniStartupItemsProvider.backupDirectoryURL
+            try? FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
+            NSWorkspace.shared.open(dirURL)
+        }
+
+        viewModel.onCopyStartupPlistXML = { [weak self] xml in
+            let pb = NSPasteboard.general
+            pb.clearContents()
+            pb.setString(xml, forType: .string)
+            self?.viewModel.showToast(OmniL10n.tr("toast.copied"))
+        }
+
         viewModel.onSendMediaControl = { [weak self] command in
             self?.sendMediaControlAndRefresh(command)
         }
@@ -985,7 +1013,7 @@ extension OmniAppDelegate {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         Task {
             let prefs = await preferencesStore.currentPreferences()
-            let bundleVer = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.3"
+            let bundleVer = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.1.0"
             let document = OmniSettingsTransferDocument(preferences: prefs, appVersion: bundleVer)
             do {
                 let data = try OmniSettingsTransferDocument.encode(document)
@@ -1206,7 +1234,15 @@ extension OmniAppDelegate {
         startPeriodicHardwareSnapshotRefresh()
         let titleKey = "profile." + profile.rawValue
         let toastKey = isAutomatic ? "toast.profileAutoSwitched" : "toast.profileApplied"
-        viewModel.showToast(OmniL10n.trFormat(toastKey, OmniL10n.tr(titleKey)))
+        let profileMsg = OmniL10n.trFormat(toastKey, OmniL10n.tr(titleKey))
+        viewModel.showToast(profileMsg)
+        presentLiveHUD(
+            OmniLiveHUDNotice(
+                symbolName: "sparkles.rectangle.stack.fill",
+                title: profileMsg,
+                tint: .brand
+            )
+        )
         refreshUI()
     }
 
@@ -1310,10 +1346,40 @@ extension OmniAppDelegate {
             self.viewModel.onToggleNightShift()
             return OmniL10n.tr("appIntents.nightShiftToggled")
         }
+        OmniAppIntentsBridge.shared.onToggleTrueTone = { [weak self] in
+            guard let self else { return OmniL10n.tr("appIntents.notReady") }
+            self.viewModel.onToggleTrueTone()
+            return OmniL10n.tr("appIntents.trueToneToggled")
+        }
+        OmniAppIntentsBridge.shared.onSleepDisplay = { [weak self] in
+            guard let self else { return OmniL10n.tr("appIntents.notReady") }
+            self.viewModel.onSleepDisplayNow()
+            return OmniL10n.tr("appIntents.displaySleepTriggered")
+        }
+        OmniAppIntentsBridge.shared.onEjectAllVolumes = { [weak self] in
+            guard let self else { return OmniL10n.tr("appIntents.notReady") }
+            let count = OmniVolumeEjector.ejectableVolumes(from: self.currentScene.systemVitals.mountedVolumes).count
+            guard count > 0 else {
+                return OmniL10n.tr("toast.noEjectableVolumes")
+            }
+            self.viewModel.onEjectAllExternalVolumes()
+            return OmniL10n.trFormat("toast.allVolumesEjected", count)
+        }
         OmniAppIntentsBridge.shared.onStartScreenCleaning = { [weak self] in
             guard let self else { return OmniL10n.tr("appIntents.notReady") }
             self.viewModel.onStartScreenCleaning()
             return OmniL10n.tr("appIntents.screenCleaningStarted")
+        }
+        OmniAppIntentsBridge.shared.onStartFocusTimer = { [weak self] minutes in
+            guard let self else { return OmniL10n.tr("appIntents.notReady") }
+            let clamped = max(1, min(360, minutes))
+            self.viewModel.onStartFocusTimer(clamped, nil)
+            return OmniL10n.trFormat("toast.focusTimerStarted", clamped)
+        }
+        OmniAppIntentsBridge.shared.onStopFocusTimer = { [weak self] in
+            guard let self else { return OmniL10n.tr("appIntents.notReady") }
+            self.viewModel.onStopFocusTimer()
+            return OmniL10n.tr("appIntents.focusTimerStopped")
         }
         OmniAppIntentsBridge.shared.onRunHardwareAIDiagnosis = { [weak self] in
             guard let self else { return OmniL10n.tr("appIntents.notReady") }
@@ -1554,11 +1620,253 @@ extension OmniAppDelegate {
             viewModel.onToggleSystemDarkMode()
         case .toggleNightShift:
             viewModel.onToggleNightShift()
+        case .toggleTrueTone:
+            viewModel.onToggleTrueTone()
+        case .sleepDisplay:
+            viewModel.onSleepDisplayNow()
         case .startScreenCleaning:
             viewModel.onStartScreenCleaning()
+        case .toggleKeyboardCleaning:
+            viewModel.onToggleKeyboardCleaning()
+        case .pickScreenColor:
+            viewModel.onPickScreenColor()
+        case .toggleStageManager:
+            viewModel.onToggleStageManager()
+        case .toggleHiddenFiles:
+            viewModel.onToggleHiddenFiles()
+        case .toggleDockAutoHide:
+            viewModel.onToggleDockAutoHide()
+        case .emptyTrash:
+            viewModel.onEmptyTrash()
+        case .quitAllApps:
+            viewModel.onQuitAllApps()
+        case .openStorageCleaner:
+            viewModel.route = .systemVitalsDetails
+            viewModel.onRefreshMaintenanceState()
+            viewModel.onScanStorageCleanup()
         case .runHardwareAIDiagnosis:
             viewModel.route = .systemVitalsDetails
             runHardwareAIDiagnosis()
+        case .ejectVolume(let mountPath, let name):
+            viewModel.onEjectVolume(mountPath, name)
+        case .ejectAllExternalVolumes:
+            viewModel.onEjectAllExternalVolumes()
+        case .startFocusTimer(let minutes):
+            viewModel.onStartFocusTimer(minutes, nil)
+        case .toggleFocusTimerPause:
+            viewModel.onToggleFocusTimerPause()
+        case .extendFocusTimer(let minutes):
+            viewModel.onExtendFocusTimer(minutes)
+        case .stopFocusTimer:
+            viewModel.onStopFocusTimer()
+        case .focusWindow(let pid, let title):
+            statusController?.panel.dismissPanel()
+            _ = OmniWindowManagerController.focusWindow(pid: pid, title: title)
+        case .applyWindowLayout(let preset):
+            statusController?.panel.dismissPanel()
+            let outcome = OmniWindowManagerController.applyLayout(preset)
+            switch outcome {
+            case .applied:
+                break
+            case .missingAccessibilityPermission:
+                viewModel.isAccessibilityTrusted = false
+                viewModel.showToast(OmniL10n.tr("toast.windowLayoutRequiresAccessibility"))
+            case .noTargetWindow:
+                viewModel.showToast(OmniL10n.tr("toast.actionFailed"))
+            }
+        case .runAutomationRule(let id):
+            viewModel.onRunAutomationRuleNow(id)
+        }
+    }
+
+    func presentLiveHUD(_ notice: OmniLiveHUDNotice) {
+        guard currentScene.showsLiveHUDFeedback, !isDisplayAsleep else { return }
+        liveHUDController.show(
+            notice,
+            accentTheme: currentScene.accentTheme,
+            visualTheme: currentScene.visualTheme,
+            backdropStyle: currentScene.panelBackdropStyle,
+            glassIntensity: currentScene.liquidGlassIntensity
+        )
+    }
+
+    func syncFocusTimerTicker() {
+        focusTimerTask?.cancel()
+        focusTimerTask = nil
+        statusController?.syncFocusTimerStatusItem(snapshot: currentScene.focusTimer, now: Date())
+        guard !isDisplayAsleep, currentScene.focusTimer.phase == .running else {
+            return
+        }
+        if currentScene.focusTimer.hasReachedCompletion(at: Date()) {
+            completeFocusTimer()
+            return
+        }
+        focusTimerTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                guard !Task.isCancelled, let self, !self.isDisplayAsleep else { return }
+                let now = Date()
+                if self.currentScene.focusTimer.hasReachedCompletion(at: now) {
+                    self.completeFocusTimer()
+                    return
+                }
+                self.statusController?.syncFocusTimerStatusItem(snapshot: self.currentScene.focusTimer, now: now)
+                if self.panelDemandToken != nil {
+                    self.viewModel.focusTimerNow = now
+                }
+            }
+        }
+    }
+
+    private func completeFocusTimer() {
+        focusTimerTask?.cancel()
+        focusTimerTask = nil
+        let finishedSnapshot = currentScene.focusTimer
+        NSSound(named: NSSound.Name("Glass"))?.play()
+
+        if finishedSnapshot.mode == .pomodoro {
+            let now = Date()
+            let nextSnapshot = OmniFocusTimerEngine.advancePomodoroPhase(from: finishedSnapshot, now: now)
+            currentScene.focusTimer = nextSnapshot
+            viewModel.focusTimerNow = now
+            let title = OmniL10n.tr(
+                nextSnapshot.isBreakPhase ? "hud.pomodoro.breakStartedTitle" : "hud.pomodoro.workStartedTitle"
+            )
+            let body = nextSnapshot.formattedRemaining(at: now)
+            viewModel.showToast(title)
+            presentLiveHUD(
+                OmniLiveHUDNotice(
+                    symbolName: nextSnapshot.isBreakPhase ? "cup.and.saucer.fill" : "flame.fill",
+                    title: title,
+                    detail: body,
+                    tint: nextSnapshot.isBreakPhase ? .green : .brand,
+                    progress: 0.0,
+                    durationSeconds: 3.0
+                )
+            )
+            postLocalNotification(
+                identifier: "torus.focusTimer.pomodoroPhase",
+                title: title,
+                body: body
+            )
+            syncFocusTimerTicker()
+            refreshUI()
+            return
+        }
+
+        currentScene.focusTimer = OmniFocusTimerEngine.markCompleted(finishedSnapshot)
+        statusController?.syncFocusTimerStatusItem(snapshot: currentScene.focusTimer)
+        viewModel.focusTimerNow = Date()
+        let title = OmniL10n.tr("hud.focusTimer.completedTitle")
+        let body = OmniL10n.tr("hud.focusTimer.completedBody")
+        viewModel.showToast(title)
+        presentLiveHUD(
+            OmniLiveHUDNotice(
+                symbolName: "checkmark.circle.fill",
+                title: title,
+                detail: body,
+                tint: .green,
+                progress: 1.0,
+                durationSeconds: 3.5
+            )
+        )
+        postLocalNotification(
+            identifier: "torus.focusTimer.completed",
+            title: title,
+            body: body
+        )
+        refreshUI()
+    }
+
+    func applyAppInputSourceRuleIfNeeded(forBundleID bundleID: String) {
+        let currentSourceID = currentScene.inputSources.first(where: \.isCurrent)?.id
+        var excluded: Set<String> = []
+        if let selfBundle = Bundle.main.bundleIdentifier {
+            excluded.insert(selfBundle)
+        }
+        guard let rule = OmniAppInputSourceMatcher.resolveTargetInputSource(
+            forBundleID: bundleID,
+            rules: currentScene.appInputSourceRules,
+            currentInputSourceID: currentSourceID,
+            autoSwitchEnabled: currentScene.autoSwitchInputSourceEnabled,
+            excludedBundleIDs: excluded
+        ) else {
+            return
+        }
+        if OmniSystemHardwareBridge.selectInputSource(id: rule.inputSourceID) {
+            refreshInputSourceSnapshot()
+        }
+    }
+
+    func handleURLRoute(_ route: OmniURLRoute) {
+        switch route {
+        case .openPanel(let targetRoute):
+            if let targetRoute {
+                viewModel.route = targetRoute
+                statusController?.presentPanelOnStartup()
+            } else {
+                statusController?.toggleMainPanelFromHotKey()
+            }
+        case .openClipboard:
+            statusController?.openClipboardPanel(forcedPosition: .statusItem)
+        case .openSettings:
+            settingsWindowController?.showSettings(initialTab: nil)
+        case .engageAwake(let mode, let durationSeconds):
+            executeCommandAction(.engageAwake(mode: mode, durationSeconds: durationSeconds))
+        case .disengageAwake:
+            executeCommandAction(.disengageAwake)
+        case .applySceneProfile(let profile):
+            applySceneProfile(profile, isAutomatic: false)
+        case .toggleDarkMode:
+            viewModel.onToggleSystemDarkMode()
+        case .toggleNightShift:
+            viewModel.onToggleNightShift()
+        case .toggleTrueTone:
+            viewModel.onToggleTrueTone()
+        case .toggleMicMute:
+            viewModel.onToggleInputMute()
+        case .toggleOutputMute:
+            viewModel.onToggleMute()
+        case .lockScreen:
+            viewModel.onLockScreenNow()
+        case .sleepDisplay:
+            viewModel.onSleepDisplayNow()
+        case .startScreenCleaning:
+            viewModel.onStartScreenCleaning()
+        case .toggleKeyboardCleaning:
+            viewModel.onToggleKeyboardCleaning()
+        case .pickScreenColor:
+            viewModel.onPickScreenColor()
+        case .toggleStageManager:
+            viewModel.onToggleStageManager()
+        case .toggleHiddenFiles:
+            viewModel.onToggleHiddenFiles()
+        case .toggleDockAutoHide:
+            viewModel.onToggleDockAutoHide()
+        case .emptyTrash:
+            viewModel.onEmptyTrash()
+        case .quitAllApps:
+            viewModel.onQuitAllApps()
+        case .ejectAllExternalVolumes:
+            viewModel.onEjectAllExternalVolumes()
+        case .startFocusTimer(let minutes):
+            viewModel.onStartFocusTimer(minutes, nil)
+        case .pauseFocusTimer:
+            if currentScene.focusTimer.phase == .running {
+                viewModel.onToggleFocusTimerPause()
+            }
+        case .resumeFocusTimer:
+            if currentScene.focusTimer.phase == .paused {
+                viewModel.onToggleFocusTimerPause()
+            }
+        case .extendFocusTimer(let minutes):
+            viewModel.onExtendFocusTimer(minutes)
+        case .stopFocusTimer:
+            viewModel.onStopFocusTimer()
+        case .applyWindowLayout(let preset):
+            executeCommandAction(.applyWindowLayout(preset))
+        case .showLiveHUD(let payload):
+            presentLiveHUD(payload.toHUDNotice())
         }
     }
 
@@ -1697,13 +2005,18 @@ extension OmniAppDelegate {
             ? currentScene.ssid
             : nil
         let hasExternalDisplay = currentScene.ddcDisplays.contains { $0.id != currentScene.builtinDisplayID }
+        let comps = Calendar.current.dateComponents([.hour, .minute], from: Date())
         return OmniAutomationContext(
             activeWifiSSID: activeSSID,
             runningAppNames: runningNames,
             isPluggedIn: currentScene.isPluggedIn,
             hasInternalBattery: currentScene.isInternalBatteryPresent,
             batteryPercent: Int((currentScene.batteryLevel * 100.0).rounded()),
-            hasExternalDisplay: hasExternalDisplay
+            hasExternalDisplay: hasExternalDisplay,
+            currentHour: comps.hour,
+            currentMinute: comps.minute,
+            lastLaunchedAppName: lastLaunchedAppNameForWorkflow,
+            focusTimerPhase: currentScene.focusTimer.phase
         )
     }
 
@@ -1723,47 +2036,83 @@ extension OmniAppDelegate {
             currentContext: currentCtx
         )
         for rule in triggered {
-            executeAutomationActions(rule.actions, ruleName: rule.name)
+            executeAutomationActions(rule.actions, ruleID: rule.id, ruleName: rule.name)
         }
     }
 
-    private func executeAutomationActions(_ actions: [OmniAutomationAction], ruleName: String) {
-        for action in actions {
-            switch action {
-            case .muteOutput(let mute):
-                if currentScene.isMuted != mute {
-                    viewModel.onToggleMute()
-                }
-            case .muteMicrophone(let mute):
-                if currentScene.isInputMuted != mute {
-                    viewModel.onToggleInputMute()
-                }
-            case .selectAudioOutputUID(let uid):
-                if let dev = currentScene.outputDevices.first(where: { $0.uid == uid && !$0.isCurrent }) {
-                    viewModel.onSelectOutputDevice(dev.id)
-                }
-            case .engageAwake(let mode):
-                if !currentScene.isAwakeEngaged || currentScene.awakeMode != mode {
-                    executeCommandAction(.engageAwake(mode: mode, durationSeconds: nil))
-                }
-            case .disengageAwake:
-                if currentScene.isAwakeEngaged {
-                    executeCommandAction(.disengageAwake)
-                }
-            case .pauseClipboard(let pause):
-                if clipboardMonitor.isPaused != pause {
-                    clipboardMonitor.setPaused(pause)
-                }
-            case .applySceneProfile(let profile):
-                if currentScene.activeSceneProfile != profile {
-                    applySceneProfile(profile, isAutomatic: true)
-                }
-            case .setRefreshCadence(let preset):
-                currentScene.hardwareRefreshSchedule = preset.schedule
-                startPeriodicHardwareSnapshotRefresh()
-            }
-        }
+    func executeAutomationActions(_ actions: [OmniAutomationAction], ruleID: UUID = UUID(), ruleName: String) {
+        activeWorkflowTasks[ruleID]?.cancel()
+        let normalized = OmniWorkflowExecutionPlan.normalize(actions)
+        guard !normalized.isEmpty else { return }
+
         viewModel.showToast(OmniL10n.trFormat("toast.automationTriggered", ruleName))
+        let task = Task { @MainActor [weak self] in
+            for action in normalized {
+                guard !Task.isCancelled, let self else { return }
+                switch action {
+                case .muteOutput(let mute):
+                    if self.currentScene.isMuted != mute {
+                        self.viewModel.onToggleMute()
+                    }
+                case .muteMicrophone(let mute):
+                    if self.currentScene.isInputMuted != mute {
+                        self.viewModel.onToggleInputMute()
+                    }
+                case .selectAudioOutputUID(let uid):
+                    if let dev = self.currentScene.outputDevices.first(where: { $0.uid == uid && !$0.isCurrent }) {
+                        self.viewModel.onSelectOutputDevice(dev.id)
+                    }
+                case .engageAwake(let mode):
+                    if !self.currentScene.isAwakeEngaged || self.currentScene.awakeMode != mode {
+                        self.executeCommandAction(.engageAwake(mode: mode, durationSeconds: nil))
+                    }
+                case .disengageAwake:
+                    if self.currentScene.isAwakeEngaged {
+                        self.executeCommandAction(.disengageAwake)
+                    }
+                case .pauseClipboard(let pause):
+                    if self.clipboardMonitor.isPaused != pause {
+                        self.clipboardMonitor.setPaused(pause)
+                    }
+                case .applySceneProfile(let profile):
+                    if self.currentScene.activeSceneProfile != profile {
+                        self.applySceneProfile(profile, isAutomatic: true)
+                    }
+                case .setRefreshCadence(let preset):
+                    self.currentScene.hardwareRefreshSchedule = preset.schedule
+                    self.startPeriodicHardwareSnapshotRefresh()
+                case .delaySeconds(let seconds):
+                    try? await Task.sleep(nanoseconds: UInt64(seconds) * 1_000_000_000)
+                case .setDarkMode(let dark):
+                    if self.viewModel.isSystemDarkMode != dark {
+                        self.viewModel.onToggleSystemDarkMode()
+                    }
+                case .setNightShift(let enabled):
+                    if self.viewModel.isNightShiftEnabled != enabled {
+                        self.viewModel.onToggleNightShift()
+                    }
+                case .setTrueTone(let enabled):
+                    if self.viewModel.isTrueToneEnabled != enabled {
+                        self.viewModel.onToggleTrueTone()
+                    }
+                case .startFocusTimer(let minutes):
+                    self.viewModel.onStartFocusTimer(minutes, nil)
+                case .ejectAllExternalVolumes:
+                    self.viewModel.onEjectAllExternalVolumes()
+                case .showLiveHUD(let title, let detail):
+                    self.presentLiveHUD(
+                        OmniLiveHUDNotice(
+                            symbolName: "bolt.fill",
+                            title: title,
+                            detail: detail,
+                            tint: .brand
+                        )
+                    )
+                }
+            }
+            self?.activeWorkflowTasks.removeValue(forKey: ruleID)
+        }
+        activeWorkflowTasks[ruleID] = task
     }
 
     // MARK: - 阶段三：5 套内置 JSON 插件模板库与多外接屏工作台快照 (Desk Profiles)

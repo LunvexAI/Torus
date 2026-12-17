@@ -2186,6 +2186,11 @@ public actor OmniNowPlayingProvider {
         }
     }
 
+    private final class PipeDataBox: @unchecked Sendable {
+        var outData = Data()
+        var errData = Data()
+    }
+
     private func runOsascriptWithStatus(
         _ script: String,
         timeoutSeconds: Double = 2.5
@@ -2199,31 +2204,49 @@ public actor OmniNowPlayingProvider {
             process.standardOutput = outPipe
             process.standardError = errPipe
 
+            let outHandle = outPipe.fileHandleForReading
+            let errHandle = errPipe.fileHandleForReading
             let box = OsascriptCompletionBox(continuation)
-            let timeoutTask = Task {
-                let ns = UInt64(max(0.2, timeoutSeconds) * 1_000_000_000)
-                try? await Task.sleep(nanoseconds: ns)
-                guard !Task.isCancelled else { return }
-                if process.isRunning {
-                    process.terminate()
-                }
-                box.finish((-1, "", "timeout"))
-            }
+            let dataBox = PipeDataBox()
+            let exitSignal = DispatchSemaphore(value: 0)
+            process.terminationHandler = { _ in exitSignal.signal() }
 
             DispatchQueue.global(qos: .userInitiated).async {
                 do {
                     try process.run()
-                    process.waitUntilExit()
-                    timeoutTask.cancel()
-                    let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
-                    let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-                    let output = String(data: outData, encoding: .utf8) ?? ""
-                    let errOut = String(data: errData, encoding: .utf8) ?? ""
-                    box.finish((process.terminationStatus, output, errOut))
                 } catch {
-                    timeoutTask.cancel()
                     box.finish((-1, "", error.localizedDescription))
+                    return
                 }
+
+                // 先行在并发队列排空 stdout/stderr 管道，防止超过 64KB 发生写满死锁
+                let readGroup = DispatchGroup()
+                readGroup.enter()
+                DispatchQueue.global(qos: .utility).async {
+                    dataBox.outData = outHandle.readDataToEndOfFile()
+                    readGroup.leave()
+                }
+                readGroup.enter()
+                DispatchQueue.global(qos: .utility).async {
+                    dataBox.errData = errHandle.readDataToEndOfFile()
+                    readGroup.leave()
+                }
+
+                if exitSignal.wait(timeout: .now() + max(0.2, timeoutSeconds)) == .timedOut {
+                    if process.isRunning {
+                        process.terminate()
+                    }
+                    try? outHandle.close()
+                    try? errHandle.close()
+                    _ = readGroup.wait(timeout: .now() + 0.25)
+                    box.finish((-1, "", "timeout"))
+                    return
+                }
+
+                _ = readGroup.wait(timeout: .now() + 0.5)
+                let output = String(data: dataBox.outData, encoding: .utf8) ?? ""
+                let errOut = String(data: dataBox.errData, encoding: .utf8) ?? ""
+                box.finish((process.terminationStatus, output, errOut))
             }
         }
     }

@@ -233,6 +233,32 @@ public enum OmniClipboardFilter: Sendable {
         let combined = pinsPosition == .top ? (pinned + keptUnpinned) : (keptUnpinned + pinned)
         return (combined, evicted)
     }
+
+    /// 复用历史条目时刷新最新复制时间戳与计数，并按当前策略重排置顶
+    public static func bumpingReusedEntry(
+        _ entryID: UUID,
+        in entries: [OmniClipboardEntry],
+        sortOrder: OmniClipboardSortOrder = .lastCopiedAt,
+        pinOrder: [String] = [],
+        pinsPosition: OmniClipboardPinsPosition = .top,
+        now: Date = Date()
+    ) -> (entries: [OmniClipboardEntry], updatedEntry: OmniClipboardEntry?) {
+        var list = entries
+        guard let idx = list.firstIndex(where: { $0.id == entryID }) else {
+            return (entries, nil)
+        }
+        var target = list[idx]
+        target.capturedAt = now
+        target.copyCount = max(1, target.copyCount) + 1
+        list[idx] = target
+        let sorted = OmniClipboardSorter.sort(
+            list,
+            by: sortOrder,
+            pinOrder: pinOrder,
+            pinsPosition: pinsPosition
+        )
+        return (sorted, target)
+    }
 }
 
 /// 全功能后台剪贴板监控引擎：SQLite 多格式持久化、后台 OCR、置顶快捷键分配、三维过滤与顺序粘贴栈
@@ -277,7 +303,11 @@ public final class OmniClipboardMonitor {
             ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
                 .appendingPathComponent("Torus", isDirectory: true)
                 .appendingPathComponent("ClipboardAssets", isDirectory: true)
-        let dbStore = sqliteStore ?? OmniClipboardSQLiteStore(databaseURL: OmniClipboardSQLiteStore.defaultDatabaseURL)
+        let dbStore = sqliteStore ?? OmniClipboardSQLiteStore(
+            databaseURL: OmniClipboardSQLiteStore.defaultDatabaseURL,
+            encryptsWrites: preferences.encryptLocalStorage
+        )
+        dbStore.encryptsWrites = preferences.encryptLocalStorage
         self.store = dbStore
         _ = dbStore.migrateLegacyUserDefaultsIfNeeded(
             defaults: defaults,
@@ -339,6 +369,7 @@ public final class OmniClipboardMonitor {
             || next.historyLimit != preferences.historyLimit
 
         preferences = next
+        store.encryptsWrites = next.encryptLocalStorage
         if intervalChanged && isEnabled {
             restartPolling()
         }
@@ -704,6 +735,21 @@ public final class OmniClipboardMonitor {
             NSSound(named: NSSound.Name("Pop"))?.play()
         }
         #endif
+        if preferences.moveReusedToTop {
+            let bumped = OmniClipboardFilter.bumpingReusedEntry(
+                entry.id,
+                in: entries,
+                sortOrder: preferences.sortOrder,
+                pinOrder: preferences.pinOrder,
+                pinsPosition: preferences.pinsPosition,
+                now: Date()
+            )
+            if let updated = bumped.updatedEntry {
+                entries = bumped.entries
+                store.upsertEntry(updated, payloads: nil)
+                onEntriesChanged?(entries)
+            }
+        }
     }
 
     public func copyPlainStringToPasteboard(_ text: String) {

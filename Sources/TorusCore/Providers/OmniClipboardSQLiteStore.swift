@@ -8,9 +8,17 @@ private let omniSQLiteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.
 public final class OmniClipboardSQLiteStore {
     public let databaseURL: URL?
     nonisolated(unsafe) private var db: OpaquePointer?
+    public var cryptoVault: OmniClipboardCryptoVault?
+    public var encryptsWrites: Bool
 
-    public init(databaseURL: URL?) {
+    public init(
+        databaseURL: URL?,
+        cryptoVault: OmniClipboardCryptoVault? = nil,
+        encryptsWrites: Bool = false
+    ) {
         self.databaseURL = databaseURL
+        self.cryptoVault = cryptoVault
+        self.encryptsWrites = encryptsWrites
         openDatabase()
         createSchemaIfNeeded()
     }
@@ -120,7 +128,8 @@ public final class OmniClipboardSQLiteStore {
 
         while sqlite3_step(stmt) == SQLITE_ROW {
             guard let idStr = columnText(stmt, 0), let uuid = UUID(uuidString: idStr) else { continue }
-            let text = columnText(stmt, 1) ?? ""
+            let rawText = columnText(stmt, 1) ?? ""
+            let text = decodeStoredString(rawText)
             let capturedAt = Date(timeIntervalSince1970: sqlite3_column_double(stmt, 2))
             let firstCopiedAt = Date(timeIntervalSince1970: sqlite3_column_double(stmt, 3))
             let copyCount = max(1, Int(sqlite3_column_int(stmt, 4)))
@@ -133,13 +142,14 @@ public final class OmniClipboardSQLiteStore {
             let imageWidth = sqlite3_column_type(stmt, 10) == SQLITE_NULL ? nil : Int(sqlite3_column_int(stmt, 10))
             let imageHeight = sqlite3_column_type(stmt, 11) == SQLITE_NULL ? nil : Int(sqlite3_column_int(stmt, 11))
             let rtfFilename = columnText(stmt, 12)
-            let filePathsJSON = columnText(stmt, 13) ?? "[]"
+            let rawFilePathsJSON = columnText(stmt, 13) ?? "[]"
+            let filePathsJSON = decodeStoredString(rawFilePathsJSON)
             let filePaths = (try? JSONDecoder().decode([String].self, from: Data(filePathsJSON.utf8))) ?? []
             let hasRichFormatting = sqlite3_column_int(stmt, 14) != 0
             let contentDigest = columnText(stmt, 15)
             var customTitle = columnText(stmt, 16)
             let pinKey = columnText(stmt, 17)
-            let ocrText = columnText(stmt, 18)
+            let ocrText = columnText(stmt, 18).map { decodeStoredString($0) }
             let payloadByteCount = max(0, Int(sqlite3_column_int64(stmt, 19)))
 
             if let existingCustom = customTitle,
@@ -193,12 +203,13 @@ public final class OmniClipboardSQLiteStore {
         while sqlite3_step(stmt) == SQLITE_ROW {
             guard let uti = columnText(stmt, 0) else { continue }
             let byteCount = Int(sqlite3_column_bytes(stmt, 1))
-            let data: Data
+            let rawData: Data
             if let blob = sqlite3_column_blob(stmt, 1), byteCount > 0 {
-                data = Data(bytes: blob, count: byteCount)
+                rawData = Data(bytes: blob, count: byteCount)
             } else {
-                data = Data()
+                rawData = Data()
             }
+            let data = decodeStoredData(rawData)
             payloads.append(OmniClipboardPayload(type: uti, data: data))
         }
         return payloads
@@ -272,7 +283,7 @@ public final class OmniClipboardSQLiteStore {
         let resolvedByteCount = payloads.map { $0.reduce(0) { $0 + $1.data.count } } ?? entry.payloadByteCount
 
         bindText(stmt, index: 1, value: entry.id.uuidString)
-        bindText(stmt, index: 2, value: entry.text)
+        bindText(stmt, index: 2, value: encodeStringIfNeeded(entry.text))
         sqlite3_bind_double(stmt, 3, entry.capturedAt.timeIntervalSince1970)
         sqlite3_bind_double(stmt, 4, entry.firstCapturedAt.timeIntervalSince1970)
         sqlite3_bind_int(stmt, 5, Int32(max(1, entry.copyCount)))
@@ -284,12 +295,12 @@ public final class OmniClipboardSQLiteStore {
         bindOptionalInt(stmt, index: 11, value: entry.imagePixelWidth)
         bindOptionalInt(stmt, index: 12, value: entry.imagePixelHeight)
         bindOptionalText(stmt, index: 13, value: entry.rtfFilename)
-        bindText(stmt, index: 14, value: filePathsJSON)
+        bindText(stmt, index: 14, value: encodeStringIfNeeded(filePathsJSON))
         sqlite3_bind_int(stmt, 15, entry.hasRichFormatting ? 1 : 0)
         bindOptionalText(stmt, index: 16, value: entry.contentDigest)
         bindOptionalText(stmt, index: 17, value: entry.customTitle)
         bindOptionalText(stmt, index: 18, value: entry.pinKey)
-        bindOptionalText(stmt, index: 19, value: entry.ocrText)
+        bindOptionalText(stmt, index: 19, value: entry.ocrText.map { encodeStringIfNeeded($0) })
         sqlite3_bind_int64(stmt, 20, Int64(max(0, resolvedByteCount)))
 
         guard sqlite3_step(stmt) == SQLITE_DONE else { return }
@@ -308,7 +319,7 @@ public final class OmniClipboardSQLiteStore {
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let stmt else { return }
         defer { sqlite3_finalize(stmt) }
-        bindText(stmt, index: 1, value: ocrText)
+        bindText(stmt, index: 1, value: encodeStringIfNeeded(ocrText))
         bindText(stmt, index: 2, value: entryID.uuidString)
         _ = sqlite3_step(stmt)
     }
@@ -358,7 +369,7 @@ public final class OmniClipboardSQLiteStore {
             bindOptionalText(stmt, index: 1, value: titleToStore)
             bindOptionalText(stmt, index: 2, value: pinKey)
             sqlite3_bind_int(stmt, 3, isPinnedFlag)
-            bindText(stmt, index: 4, value: updatedPlainText)
+            bindText(stmt, index: 4, value: encodeStringIfNeeded(updatedPlainText))
             sqlite3_bind_int64(stmt, 5, Int64(newData.count))
             bindText(stmt, index: 6, value: entryID.uuidString)
             guard sqlite3_step(stmt) == SQLITE_DONE else { return }
@@ -586,12 +597,13 @@ public final class OmniClipboardSQLiteStore {
         defer { sqlite3_finalize(insStmt) }
 
         for payload in payloads {
+            let storedBytes = encodeDataIfNeeded(payload.data)
             sqlite3_reset(insStmt)
             bindText(insStmt, index: 1, value: entryID.uuidString)
             bindText(insStmt, index: 2, value: payload.type)
-            payload.data.withUnsafeBytes { rawBuffer in
-                if let base = rawBuffer.baseAddress, !payload.data.isEmpty {
-                    _ = sqlite3_bind_blob(insStmt, 3, base, Int32(payload.data.count), omniSQLiteTransient)
+            storedBytes.withUnsafeBytes { rawBuffer in
+                if let base = rawBuffer.baseAddress, !storedBytes.isEmpty {
+                    _ = sqlite3_bind_blob(insStmt, 3, base, Int32(storedBytes.count), omniSQLiteTransient)
                 } else {
                     _ = Data([0]).withUnsafeBytes { zeroBuf in
                         sqlite3_bind_blob(insStmt, 3, zeroBuf.baseAddress, 0, omniSQLiteTransient)
@@ -601,6 +613,37 @@ public final class OmniClipboardSQLiteStore {
             guard sqlite3_step(insStmt) == SQLITE_DONE else { return false }
         }
         return true
+    }
+
+    private func encodeStringIfNeeded(_ plain: String) -> String {
+        guard encryptsWrites else { return plain }
+        let vault = resolveVault()
+        return vault.encryptString(plain)
+    }
+
+    private func decodeStoredString(_ stored: String) -> String {
+        guard OmniClipboardCryptoVault.isEncryptedString(stored) else { return stored }
+        let vault = resolveVault()
+        return vault.decryptString(stored)
+    }
+
+    private func encodeDataIfNeeded(_ plain: Data) -> Data {
+        guard encryptsWrites else { return plain }
+        let vault = resolveVault()
+        return vault.encryptData(plain) ?? plain
+    }
+
+    private func decodeStoredData(_ stored: Data) -> Data {
+        guard OmniClipboardCryptoVault.isEncryptedData(stored) else { return stored }
+        let vault = resolveVault()
+        return vault.decryptData(stored) ?? stored
+    }
+
+    private func resolveVault() -> OmniClipboardCryptoVault {
+        if let cryptoVault { return cryptoVault }
+        let created = OmniClipboardCryptoVault()
+        cryptoVault = created
+        return created
     }
 
     private func executeSQL(_ sql: String) {

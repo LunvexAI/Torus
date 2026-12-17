@@ -300,6 +300,28 @@ public enum OmniLocalIconPluginLoader: Sendable {
         return appSupport.appendingPathComponent("Torus/IconPlugins", isDirectory: true)
     }
 
+    public static var defaultHUDPushFileURL: URL {
+        defaultPluginsDirectory.appendingPathComponent("live-hud-push.json", isDirectory: false)
+    }
+
+    public static func loadHUDPushPayload(at fileURL: URL = defaultHUDPushFileURL) -> OmniLocalHUDPushPayload? {
+        let baseDir = fileURL.deletingLastPathComponent().resolvingSymlinksInPath()
+        var basePrefix = baseDir.path
+        if !basePrefix.hasSuffix("/") { basePrefix += "/" }
+        guard case .success(let data) = safeReadBoundedJSONFile(
+            at: fileURL,
+            mustStayInsidePrefix: basePrefix,
+            maxBytes: OmniLocalHUDPushPayload.maxFileBytes
+        ) else {
+            return nil
+        }
+        guard let raw = try? JSONDecoder().decode(OmniLocalHUDPushPayload.self, from: data),
+              let sanitized = raw.sanitized() else {
+            return nil
+        }
+        return sanitized
+    }
+
     public static func loadFirstEnabledPlugin(in baseDirectory: URL) -> OmniLocalIconPluginSnapshot? {
         inspectPlugins(in: baseDirectory, preferredPluginID: nil).snapshot
     }
@@ -596,7 +618,8 @@ public enum OmniLocalIconPluginLoader: Sendable {
 
     private static func safeReadBoundedJSONFile(
         at url: URL,
-        mustStayInsidePrefix: String
+        mustStayInsidePrefix: String,
+        maxBytes: Int = maxJSONFileBytes
     ) -> Result<Data, ReadFailureReason> {
         let fm = FileManager.default
         if let linkVals = try? url.resourceValues(forKeys: [.isSymbolicLinkKey]),
@@ -611,7 +634,7 @@ public enum OmniLocalIconPluginLoader: Sendable {
               values.isRegularFile == true else {
             return .failure(.unsafePathOrSymlink)
         }
-        if let fileSize = values.fileSize, fileSize > maxJSONFileBytes {
+        if let fileSize = values.fileSize, fileSize > maxBytes {
             return .failure(.exceededMaxSize)
         }
         let resolved = url.resolvingSymlinksInPath()
@@ -621,9 +644,86 @@ public enum OmniLocalIconPluginLoader: Sendable {
         guard let data = try? Data(contentsOf: resolved, options: [.mappedIfSafe]) else {
             return .failure(.unreadable)
         }
-        if data.count > maxJSONFileBytes {
+        if data.count > maxBytes {
             return .failure(.exceededMaxSize)
         }
         return .success(data)
+    }
+}
+
+/// 本地外部脚本推送顶部 Live HUD 状态载荷（`IconPlugins/live-hud-push.json` 或 `torus://hud/show?...`）
+public struct OmniLocalHUDPushPayload: Codable, Equatable, Hashable, Sendable {
+    public static let maxFileBytes = 16 * 1024
+
+    public var id: String?
+    public var symbolName: String?
+    public var title: String
+    public var detail: String?
+    public var tint: String?
+    public var progress: Double?
+    public var durationSeconds: Double?
+    public var timestamp: TimeInterval?
+
+    public init(
+        id: String? = nil,
+        symbolName: String? = nil,
+        title: String,
+        detail: String? = nil,
+        tint: String? = nil,
+        progress: Double? = nil,
+        durationSeconds: Double? = nil,
+        timestamp: TimeInterval? = nil
+    ) {
+        self.id = id
+        self.symbolName = symbolName
+        self.title = title
+        self.detail = detail
+        self.tint = tint
+        self.progress = progress
+        self.durationSeconds = durationSeconds
+        self.timestamp = timestamp
+    }
+
+    public func deduplicationToken() -> String {
+        if let id = id?.trimmingCharacters(in: .whitespacesAndNewlines), !id.isEmpty {
+            return "id:\(id):\(timestamp ?? 0)"
+        }
+        return "body:\(title):\(detail ?? ""):\(timestamp ?? 0)"
+    }
+
+    public func sanitized() -> OmniLocalHUDPushPayload? {
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedTitle.isEmpty else { return nil }
+        return OmniLocalHUDPushPayload(
+            id: id?.trimmingCharacters(in: .whitespacesAndNewlines),
+            symbolName: symbolName?.trimmingCharacters(in: .whitespacesAndNewlines),
+            title: String(trimmedTitle.prefix(80)),
+            detail: detail?.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120).description,
+            tint: tint?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+            progress: progress.map { max(0.0, min(1.0, $0.isFinite ? $0 : 0.0)) },
+            durationSeconds: durationSeconds.map { max(0.8, min(5.0, $0.isFinite ? $0 : 1.8)) },
+            timestamp: timestamp
+        )
+    }
+
+    public func toHUDNotice() -> OmniLiveHUDNotice {
+        let resolvedTint: OmniLiveHUDTint = {
+            switch tint?.lowercased() {
+            case "green": return .green
+            case "orange": return .orange
+            case "red": return .red
+            case "blue": return .blue
+            default: return .brand
+            }
+        }()
+        let resolvedSymbol = (symbolName?.isEmpty == false) ? symbolName! : "bell.badge.fill"
+        return OmniLiveHUDNotice(
+            symbolName: resolvedSymbol,
+            title: title,
+            detail: detail,
+            tint: resolvedTint,
+            progress: progress,
+            durationSeconds: durationSeconds ?? 2.2
+        )
     }
 }

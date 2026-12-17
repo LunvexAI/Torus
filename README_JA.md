@@ -28,7 +28,7 @@
 
 <p>
   <strong><a href="https://torus.lunvexai.com">公式サイト（ライブ体験）</a></strong> &nbsp;·&nbsp;
-  <strong><a href="https://github.com/LunvexAI/Torus/releases/latest">v1.0.3 DMG をダウンロード</a></strong> &nbsp;·&nbsp;
+  <strong><a href="https://github.com/LunvexAI/Torus/releases/latest">v1.1.0 DMG をダウンロード</a></strong> &nbsp;·&nbsp;
   <a href="docs/ja/INSTALL_GUIDE.md">インストールガイド</a> &nbsp;·&nbsp;
   <a href="#スクリーンショット">スクリーンショット</a> &nbsp;·&nbsp;
   <a href="#11-コアモジュール--13-オプションカプセル">機能一覧</a> &nbsp;·&nbsp;
@@ -166,7 +166,7 @@
 
 ## クイックスタート
 
-1. [GitHub Releases](https://github.com/LunvexAI/Torus/releases/latest) から `Torus-1.0.3.dmg` をダウンロードし、**Torus.app** を **Applications** へドラッグします。
+1. [GitHub Releases](https://github.com/LunvexAI/Torus/releases/latest) から `Torus-1.1.0.dmg` をダウンロードし、**Torus.app** を **Applications** へドラッグします。
 2. コミュニティ配布版は Ad-hoc 署名のため、初回起動時はターミナルで以下を実行してください：
    ```bash
    xattr -cr /Applications/Torus.app && open /Applications/Torus.app
@@ -177,7 +177,7 @@
    git clone https://github.com/LunvexAI/Torus.git && cd Torus
    bash scripts/verify-local.sh
    bash scripts/release-preflight.sh
-   VERSION=1.0.3 REQUIRE_SIGNING=0 bash scripts/release.sh
+   VERSION=1.1.0 REQUIRE_SIGNING=0 bash scripts/release.sh
    ```
 
 ---

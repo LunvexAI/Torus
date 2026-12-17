@@ -480,6 +480,7 @@ extension OmniAppDelegate {
             }
             self.currentScene.masterVolume = clamped
             self.currentScene.isMuted = (clamped <= 0.001)
+            self.presentVolumeLiveHUDIfNeeded(volume: clamped, isMuted: self.currentScene.isMuted)
             self.refreshUI()
             Task {
                 _ = await self.audioProvider.updateAudioState(
@@ -502,6 +503,7 @@ extension OmniAppDelegate {
             self.currentScene.isMuted = nextMuted
             self.currentScene.masterVolume = targetVol
             self.viewModel.showToast(nextMuted ? OmniL10n.tr("toast.audioMuted") : OmniL10n.tr("toast.audioUnmuted"))
+            self.presentVolumeLiveHUDIfNeeded(volume: targetVol, isMuted: nextMuted)
             self.refreshUI()
             Task {
                 _ = await self.audioProvider.updateAudioState(
@@ -591,6 +593,14 @@ extension OmniAppDelegate {
             self.currentScene.isInputMuted = nextMuted
             self.currentScene.inputVolume = targetVol
             self.viewModel.showToast(nextMuted ? OmniL10n.tr("toast.inputMuted") : OmniL10n.tr("toast.inputUnmuted"))
+            self.presentLiveHUD(
+                OmniLiveHUDNotice(
+                    symbolName: nextMuted ? "mic.slash.fill" : "mic.fill",
+                    title: OmniL10n.tr(nextMuted ? "toast.inputMuted" : "toast.inputUnmuted"),
+                    detail: self.currentScene.currentInputDeviceName,
+                    tint: nextMuted ? .red : .green
+                )
+            )
             self.refreshUI()
             let gate = self.audioProbeGate
             Task { [weak self] in
@@ -822,11 +832,548 @@ extension OmniAppDelegate {
                     self.viewModel.isNightShiftEnabled = result.enabled
                     if result.ok {
                         self.viewModel.showToast(OmniL10n.tr(result.enabled ? "toast.nightShiftEnabled" : "toast.nightShiftDisabled"))
+                        self.presentLiveHUD(
+                            OmniLiveHUDNotice(
+                                symbolName: result.enabled ? "sun.haze.fill" : "sun.haze",
+                                title: OmniL10n.tr(result.enabled ? "toast.nightShiftEnabled" : "toast.nightShiftDisabled"),
+                                tint: result.enabled ? .orange : .brand
+                            )
+                        )
                     } else {
                         self.viewModel.showToast(OmniL10n.tr("toast.nightShiftUnavailable"))
                     }
                 }
             }
+        }
+
+        viewModel.onToggleTrueTone = { [weak self] in
+            guard let self else { return }
+            Task { [weak self] in
+                let supported = await Task.detached(priority: .userInitiated) {
+                    OmniSystemHardwareBridge.isTrueToneSupported()
+                }.value
+                guard supported else {
+                    await MainActor.run { [weak self] in
+                        self?.viewModel.isTrueToneSupported = false
+                        self?.viewModel.isTrueToneEnabled = false
+                        self?.viewModel.showToast(OmniL10n.tr("toast.trueToneUnavailable"))
+                    }
+                    return
+                }
+                let result = await Task.detached(priority: .userInitiated) {
+                    OmniSystemHardwareBridge.toggleTrueTone()
+                }.value
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    self.viewModel.isTrueToneSupported = true
+                    self.viewModel.isTrueToneEnabled = result.enabled
+                    if result.ok {
+                        self.viewModel.showToast(OmniL10n.tr(result.enabled ? "toast.trueToneEnabled" : "toast.trueToneDisabled"))
+                        self.presentLiveHUD(
+                            OmniLiveHUDNotice(
+                                symbolName: "sun.max.trianglebadge.exclamationmark.fill",
+                                title: OmniL10n.tr(result.enabled ? "toast.trueToneEnabled" : "toast.trueToneDisabled"),
+                                tint: result.enabled ? .blue : .brand
+                            )
+                        )
+                    } else {
+                        self.viewModel.showToast(OmniL10n.tr("toast.trueToneUnavailable"))
+                    }
+                }
+            }
+        }
+
+        viewModel.onSleepDisplayNow = { [weak self] in
+            guard let self else { return }
+            self.statusController?.panel.dismissPanel()
+            self.statusController?.clipboardPanel.dismissPanel()
+            Task { [weak self] in
+                let ok = await Task.detached(priority: .userInitiated) {
+                    OmniSystemHardwareBridge.sleepDisplaysNow()
+                }.value
+                if !ok {
+                    await MainActor.run { [weak self] in
+                        self?.viewModel.showToast(OmniL10n.tr("toast.actionFailed"))
+                    }
+                }
+            }
+        }
+
+        viewModel.onEjectVolume = { [weak self] mountPath, volumeName in
+            guard let self else { return }
+            guard !self.viewModel.ejectingVolumePaths.contains(mountPath) else { return }
+            self.viewModel.ejectingVolumePaths.insert(mountPath)
+            let provider = self.systemVitalsProvider
+            Task { [weak self] in
+                let outcome = await Task.detached(priority: .userInitiated) {
+                    OmniVolumeEjector.ejectVolume(mountPath: mountPath, volumeName: volumeName)
+                }.value
+                let refreshedVitals = await provider.sampleOnce()
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    self.viewModel.ejectingVolumePaths.remove(mountPath)
+                    self.currentScene.systemVitals = refreshedVitals
+                    self.refreshUI()
+                    if outcome.succeeded {
+                        self.viewModel.showToast(OmniL10n.trFormat("toast.volumeEjected", outcome.volumeName))
+                        self.presentLiveHUD(
+                            OmniLiveHUDNotice(
+                                symbolName: "eject.fill",
+                                title: OmniL10n.trFormat("toast.volumeEjected", outcome.volumeName),
+                                tint: .green
+                            )
+                        )
+                    } else {
+                        let detail = outcome.errorMessage ?? OmniL10n.tr("toast.actionFailed")
+                        self.viewModel.showToast(OmniL10n.trFormat("toast.volumeEjectFailed", outcome.volumeName, detail))
+                    }
+                }
+            }
+        }
+
+        viewModel.onEjectAllExternalVolumes = { [weak self] in
+            guard let self else { return }
+            let targets = OmniVolumeEjector.ejectableVolumes(from: self.currentScene.systemVitals.mountedVolumes)
+            guard !targets.isEmpty else {
+                self.viewModel.showToast(OmniL10n.tr("toast.noEjectableVolumes"))
+                return
+            }
+            for target in targets {
+                self.viewModel.ejectingVolumePaths.insert(target.mountPath)
+            }
+            let provider = self.systemVitalsProvider
+            Task { [weak self] in
+                let outcomes = await Task.detached(priority: .userInitiated) {
+                    OmniVolumeEjector.ejectAll(targets)
+                }.value
+                let refreshedVitals = await provider.sampleOnce()
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    for target in targets {
+                        self.viewModel.ejectingVolumePaths.remove(target.mountPath)
+                    }
+                    self.currentScene.systemVitals = refreshedVitals
+                    self.refreshUI()
+                    let succeededCount = outcomes.filter(\.succeeded).count
+                    let failed = outcomes.filter { !$0.succeeded }
+                    if failed.isEmpty {
+                        self.viewModel.showToast(OmniL10n.trFormat("toast.allVolumesEjected", succeededCount))
+                        self.presentLiveHUD(
+                            OmniLiveHUDNotice(
+                                symbolName: "eject.circle.fill",
+                                title: OmniL10n.trFormat("toast.allVolumesEjected", succeededCount),
+                                tint: .green
+                            )
+                        )
+                    } else if let firstFailure = failed.first {
+                        let detail = firstFailure.errorMessage ?? OmniL10n.tr("toast.actionFailed")
+                        self.viewModel.showToast(OmniL10n.trFormat("toast.volumeEjectFailed", firstFailure.volumeName, detail))
+                    }
+                }
+            }
+        }
+
+        viewModel.onUpdateAutoSwitchInputSourceEnabled = { [weak self] enabled in
+            guard let self else { return }
+            self.currentScene.autoSwitchInputSourceEnabled = enabled
+            self.refreshUI()
+        }
+
+        viewModel.onUpsertAppInputSourceRule = { [weak self] rule in
+            guard let self else { return }
+            self.currentScene.appInputSourceRules = OmniAppInputSourceMatcher.upsertRule(
+                rule,
+                in: self.currentScene.appInputSourceRules
+            )
+            self.refreshUI()
+            self.viewModel.showToast(OmniL10n.trFormat("toast.appInputRuleSaved", rule.appName))
+        }
+
+        viewModel.onToggleAppInputSourceRule = { [weak self] id, enabled in
+            guard let self,
+                  let idx = self.currentScene.appInputSourceRules.firstIndex(where: { $0.id == id }) else {
+                return
+            }
+            self.currentScene.appInputSourceRules[idx].isEnabled = enabled
+            self.refreshUI()
+        }
+
+        viewModel.onRemoveAppInputSourceRule = { [weak self] id in
+            guard let self else { return }
+            self.currentScene.appInputSourceRules.removeAll { $0.id == id }
+            self.refreshUI()
+        }
+
+        viewModel.onStartFocusTimer = { [weak self] minutes, label in
+            guard let self else { return }
+            let now = Date()
+            let keepsBadge = self.currentScene.focusTimer.showsInMenuBar
+            self.currentScene.focusTimer = OmniFocusTimerEngine.start(
+                minutes: minutes,
+                label: label,
+                showsInMenuBar: keepsBadge,
+                now: now
+            )
+            self.viewModel.focusTimerNow = now
+            self.syncFocusTimerTicker()
+            self.refreshUI()
+            let title = OmniL10n.trFormat("toast.focusTimerStarted", max(1, min(360, minutes)))
+            self.viewModel.showToast(title)
+            self.presentLiveHUD(
+                OmniLiveHUDNotice(
+                    symbolName: "timer",
+                    title: title,
+                    detail: self.currentScene.focusTimer.formattedRemaining(at: now),
+                    tint: .brand,
+                    progress: 0.0
+                )
+            )
+        }
+
+        viewModel.onStartPomodoroTimer = { [weak self] workMinutes, breakMinutes, label in
+            guard let self else { return }
+            let now = Date()
+            let keepsBadge = self.currentScene.focusTimer.showsInMenuBar
+            self.currentScene.focusTimer = OmniFocusTimerEngine.startPomodoro(
+                workMinutes: workMinutes,
+                breakMinutes: breakMinutes,
+                label: label,
+                showsInMenuBar: keepsBadge,
+                now: now
+            )
+            self.viewModel.focusTimerNow = now
+            self.syncFocusTimerTicker()
+            self.refreshUI()
+            let title = OmniL10n.trFormat("toast.pomodoroStarted", workMinutes, breakMinutes)
+            self.viewModel.showToast(title)
+            self.presentLiveHUD(
+                OmniLiveHUDNotice(
+                    symbolName: "timer",
+                    title: title,
+                    detail: self.currentScene.focusTimer.formattedRemaining(at: now),
+                    tint: .brand,
+                    progress: 0.0
+                )
+            )
+        }
+
+        viewModel.onAdvancePomodoroPhase = { [weak self] in
+            guard let self, self.currentScene.focusTimer.mode == .pomodoro else { return }
+            let now = Date()
+            self.currentScene.focusTimer = OmniFocusTimerEngine.advancePomodoroPhase(
+                from: self.currentScene.focusTimer,
+                now: now
+            )
+            self.viewModel.focusTimerNow = now
+            self.syncFocusTimerTicker()
+            self.refreshUI()
+        }
+
+        viewModel.onToggleFocusTimerMenuBarBadge = { [weak self] shows in
+            guard let self else { return }
+            self.currentScene.focusTimer.showsInMenuBar = shows
+            self.statusController?.syncFocusTimerStatusItem(snapshot: self.currentScene.focusTimer)
+            self.refreshUI()
+        }
+
+        viewModel.onToggleFocusTimerPause = { [weak self] in
+            guard let self else { return }
+            let now = Date()
+            switch self.currentScene.focusTimer.phase {
+            case .running:
+                self.currentScene.focusTimer = OmniFocusTimerEngine.pause(self.currentScene.focusTimer, now: now)
+                self.syncFocusTimerTicker()
+                self.presentLiveHUD(
+                    OmniLiveHUDNotice(
+                        symbolName: "pause.circle.fill",
+                        title: OmniL10n.tr("hud.focusTimer.paused"),
+                        detail: self.currentScene.focusTimer.formattedRemaining(at: now),
+                        tint: .orange,
+                        progress: self.currentScene.focusTimer.progress(at: now)
+                    )
+                )
+            case .paused:
+                self.currentScene.focusTimer = OmniFocusTimerEngine.resume(self.currentScene.focusTimer, now: now)
+                self.viewModel.focusTimerNow = now
+                self.syncFocusTimerTicker()
+                self.presentLiveHUD(
+                    OmniLiveHUDNotice(
+                        symbolName: "play.circle.fill",
+                        title: OmniL10n.tr("hud.focusTimer.resumed"),
+                        detail: self.currentScene.focusTimer.formattedRemaining(at: now),
+                        tint: .brand,
+                        progress: self.currentScene.focusTimer.progress(at: now)
+                    )
+                )
+            case .idle, .completed:
+                break
+            }
+            self.refreshUI()
+        }
+
+        viewModel.onExtendFocusTimer = { [weak self] addMinutes in
+            guard let self else { return }
+            let now = Date()
+            self.currentScene.focusTimer = OmniFocusTimerEngine.extend(
+                self.currentScene.focusTimer,
+                addMinutes: addMinutes,
+                now: now
+            )
+            self.viewModel.focusTimerNow = now
+            self.syncFocusTimerTicker()
+            self.refreshUI()
+            let msg = OmniL10n.trFormat("toast.focusTimerExtended", addMinutes)
+            self.viewModel.showToast(msg)
+            self.presentLiveHUD(
+                OmniLiveHUDNotice(
+                    symbolName: "timer",
+                    title: msg,
+                    detail: self.currentScene.focusTimer.formattedRemaining(at: now),
+                    tint: .brand,
+                    progress: self.currentScene.focusTimer.progress(at: now)
+                )
+            )
+        }
+
+        viewModel.onStopFocusTimer = { [weak self] in
+            guard let self else { return }
+            let keepsBadge = self.currentScene.focusTimer.showsInMenuBar
+            var next = OmniFocusTimerEngine.reset()
+            next.showsInMenuBar = keepsBadge
+            self.currentScene.focusTimer = next
+            self.syncFocusTimerTicker()
+            self.statusController?.syncFocusTimerStatusItem(snapshot: next)
+            self.refreshUI()
+        }
+
+        viewModel.onAddFilesToShelf = { [weak self] urls in
+            guard let self else { return }
+            self.fileShelfStore.addFiles(urls)
+            self.viewModel.fileShelfItems = self.fileShelfStore.items
+            if !urls.isEmpty {
+                self.viewModel.showToast(OmniL10n.trFormat("toast.shelfAddedFiles", urls.count))
+            }
+        }
+
+        viewModel.onAddTextToShelf = { [weak self] raw in
+            guard let self else { return }
+            self.fileShelfStore.addTextOrLink(raw)
+            self.viewModel.fileShelfItems = self.fileShelfStore.items
+        }
+
+        viewModel.onRemoveShelfItem = { [weak self] id in
+            guard let self else { return }
+            self.fileShelfStore.remove(id: id)
+            self.viewModel.fileShelfItems = self.fileShelfStore.items
+        }
+
+        viewModel.onClearShelf = { [weak self] in
+            guard let self else { return }
+            self.fileShelfStore.clearAll()
+            self.viewModel.fileShelfItems = self.fileShelfStore.items
+        }
+
+        viewModel.onShareShelfViaAirDrop = { [weak self] in
+            guard let self else { return }
+            var shareItems: [Any] = []
+            for item in self.fileShelfStore.items {
+                if let fileURL = item.fileURL, FileManager.default.fileExists(atPath: fileURL.path) {
+                    shareItems.append(fileURL)
+                } else if let text = item.textContent {
+                    if let url = URL(string: text), url.scheme?.hasPrefix("http") == true {
+                        shareItems.append(url)
+                    } else {
+                        shareItems.append(text)
+                    }
+                }
+            }
+            guard !shareItems.isEmpty,
+                  let service = NSSharingService(named: .sendViaAirDrop),
+                  service.canPerform(withItems: shareItems) else {
+                self.viewModel.showToast(OmniL10n.tr("toast.airDropUnavailable"))
+                return
+            }
+            service.perform(withItems: shareItems)
+        }
+
+        viewModel.onZipShelfItems = { [weak self] in
+            guard let self else { return }
+            let urls = self.fileShelfStore.items.compactMap(\.fileURL)
+            guard !urls.isEmpty else { return }
+            Task { [weak self] in
+                let zipURL = await Task.detached(priority: .userInitiated) {
+                    OmniFileShelfStore.createZipArchive(for: urls)
+                }.value
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    if let zipURL {
+                        self.fileShelfStore.addFiles([zipURL])
+                        self.viewModel.fileShelfItems = self.fileShelfStore.items
+                        NSWorkspace.shared.activateFileViewerSelecting([zipURL])
+                        self.viewModel.showToast(OmniL10n.trFormat("toast.shelfZipCreated", zipURL.lastPathComponent))
+                    } else {
+                        self.viewModel.showToast(OmniL10n.tr("toast.actionFailed"))
+                    }
+                }
+            }
+        }
+
+        viewModel.onConvertShelfImage = { [weak self] item, format in
+            guard let self, let sourceURL = item.fileURL else { return }
+            Task { [weak self] in
+                let outputURL = await Task.detached(priority: .userInitiated) {
+                    OmniFileShelfStore.convertImage(at: sourceURL, to: format)
+                }.value
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    if let outputURL {
+                        self.fileShelfStore.addFiles([outputURL])
+                        self.viewModel.fileShelfItems = self.fileShelfStore.items
+                        self.viewModel.showToast(OmniL10n.trFormat("toast.shelfConvertedImage", outputURL.lastPathComponent))
+                    } else {
+                        self.viewModel.showToast(OmniL10n.tr("toast.actionFailed"))
+                    }
+                }
+            }
+        }
+
+        viewModel.onUpdateShowsUpcomingMeetings = { [weak self] enabled in
+            guard let self else { return }
+            self.currentScene.showsUpcomingMeetings = enabled
+            self.refreshUpcomingMeetingsIfEnabled()
+            self.refreshUI()
+        }
+
+        viewModel.onRequestCalendarPermission = { [weak self] in
+            guard let self else { return }
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                let granted = await self.calendarProvider.requestAccess()
+                self.viewModel.calendarAuthState = self.calendarProvider.currentAuthorizationState()
+                if granted {
+                    self.currentScene.showsUpcomingMeetings = true
+                    self.refreshUpcomingMeetingsIfEnabled()
+                    self.viewModel.showToast(OmniL10n.tr("toast.calendarGranted"))
+                } else {
+                    self.viewModel.showToast(OmniL10n.tr("toast.calendarDenied"))
+                }
+                self.refreshUI()
+            }
+        }
+
+        viewModel.onRefreshCalendarMeetings = { [weak self] in
+            guard let self else { return }
+            self.refreshUpcomingMeetingsIfEnabled()
+            self.refreshUI()
+        }
+
+        viewModel.onJoinMeeting = { meeting in
+            if let url = meeting.meetingURL {
+                NSWorkspace.shared.open(url)
+            }
+        }
+
+        viewModel.onUpdateEnablesSyncedLyrics = { [weak self] enabled in
+            guard let self else { return }
+            self.currentScene.enablesSyncedLyrics = enabled
+            if !enabled {
+                self.viewModel.activeSyncedLyrics = nil
+                self.lastSyncedLyricsTrackKey = nil
+            } else {
+                self.viewModel.onRefreshSyncedLyrics()
+            }
+            self.refreshUI()
+        }
+
+        viewModel.onRefreshSyncedLyrics = { [weak self] in
+            guard let self else { return }
+            guard self.currentScene.enablesSyncedLyrics else {
+                self.viewModel.activeSyncedLyrics = nil
+                return
+            }
+            let track = self.currentScene.nowPlaying
+            guard track.hasMetadata else {
+                self.viewModel.activeSyncedLyrics = nil
+                self.lastSyncedLyricsTrackKey = nil
+                return
+            }
+            let key = OmniSyncedLyricsProvider.trackKey(title: track.title, artist: track.artist)
+            if self.lastSyncedLyricsTrackKey == key && self.viewModel.activeSyncedLyrics?.trackKey == key {
+                return
+            }
+            self.lastSyncedLyricsTrackKey = key
+            self.viewModel.isLoadingSyncedLyrics = true
+            let provider = self.syncedLyricsProvider
+            let title = track.title
+            let artist = track.artist
+            let duration = track.durationSeconds
+            Task { [weak self] in
+                let doc = await provider.fetchLyrics(title: title, artist: artist, durationSeconds: duration)
+                await MainActor.run { [weak self] in
+                    guard let self, self.lastSyncedLyricsTrackKey == key else { return }
+                    self.viewModel.isLoadingSyncedLyrics = false
+                    self.viewModel.activeSyncedLyrics = doc
+                }
+            }
+        }
+
+        viewModel.onRunAutomationRuleNow = { [weak self] ruleID in
+            guard let self,
+                  let rule = self.currentScene.automationRules.first(where: { $0.id == ruleID }) else {
+                return
+            }
+            self.executeAutomationActions(rule.actions, ruleID: rule.id, ruleName: rule.name)
+        }
+
+        viewModel.onUpdateShowsLiveHUDFeedback = { [weak self] enabled in
+            guard let self else { return }
+            self.currentScene.showsLiveHUDFeedback = enabled
+            if !enabled {
+                self.liveHUDController.dismissImmediately()
+            }
+            self.refreshUI()
+        }
+
+        viewModel.onShareClipboardEntryViaAirDrop = { [weak self] entry in
+            guard let self else { return }
+            let fullText = (entry.contentKind == .text || entry.contentKind == .link)
+                ? self.viewModel.onLoadClipboardFullText(entry)
+                : nil
+            let imgData = (entry.contentKind == .image)
+                ? self.viewModel.onLoadClipboardImageData(entry.id)
+                : nil
+            guard let payload = OmniAirDropPayloadBuilder.buildPayload(
+                for: entry,
+                fullText: fullText,
+                imageData: imgData
+            ) else {
+                self.viewModel.showToast(OmniL10n.tr("toast.airDropUnavailable"))
+                return
+            }
+
+            let items: [Any]
+            switch payload {
+            case .fileURLs(let urls):
+                items = urls
+            case .webURL(let url):
+                items = [url]
+            case .imageData(let data):
+                if let image = NSImage(data: data) {
+                    items = [image]
+                } else {
+                    self.viewModel.showToast(OmniL10n.tr("toast.airDropUnavailable"))
+                    return
+                }
+            case .plainText(let text):
+                items = [text as NSString]
+            }
+
+            guard let service = NSSharingService(named: .sendViaAirDrop),
+                  service.canPerform(withItems: items) else {
+                self.viewModel.showToast(OmniL10n.tr("toast.airDropUnavailable"))
+                return
+            }
+            service.perform(withItems: items)
         }
 
         viewModel.onStartScreenCleaning = { [weak self] in
@@ -835,6 +1382,243 @@ extension OmniAppDelegate {
             self.statusController?.clipboardPanel.dismissPanel()
             OmniScreenCleaningController.shared.start { [weak self] in
                 self?.viewModel.showToast(OmniL10n.tr("toast.cleanScreenExited"))
+            }
+        }
+
+        viewModel.onToggleKeyboardCleaning = { [weak self] in
+            guard let self else { return }
+            if OmniKeyboardCleaningController.shared.isActive {
+                OmniKeyboardCleaningController.shared.stop()
+                self.viewModel.isKeyboardCleaningActive = false
+                self.viewModel.showToast(OmniL10n.tr("toast.cleanKeyboardExited"))
+                return
+            }
+            let result = OmniKeyboardCleaningController.shared.start(promptIfUntrusted: true) { [weak self] in
+                self?.viewModel.isKeyboardCleaningActive = false
+                self?.viewModel.showToast(OmniL10n.tr("toast.cleanKeyboardExited"))
+            }
+            switch result {
+            case .started:
+                self.viewModel.isKeyboardCleaningActive = true
+                self.statusController?.panel.dismissPanel()
+                self.statusController?.clipboardPanel.dismissPanel()
+                self.viewModel.showToast(OmniL10n.tr("toast.cleanKeyboardStarted"))
+            case .alreadyActive:
+                self.viewModel.isKeyboardCleaningActive = true
+            case .missingAccessibilityPermission:
+                self.viewModel.isKeyboardCleaningActive = false
+                self.viewModel.isAccessibilityTrusted = false
+                self.viewModel.showToast(OmniL10n.tr("toast.cleanKeyboardRequiresAccessibility"))
+            case .eventTapFailed:
+                self.viewModel.isKeyboardCleaningActive = false
+                self.viewModel.showToast(OmniL10n.tr("toast.actionFailed"))
+            }
+        }
+
+        viewModel.onPickScreenColor = { [weak self] in
+            guard let self else { return }
+            self.statusController?.panel.dismissPanel()
+            OmniColorSamplerController.shared.pickColor { [weak self] swatch in
+                guard let self, let swatch else { return }
+                self.viewModel.recentColorSwatches = OmniColorSwatchHistory.appending(
+                    swatch,
+                    to: self.viewModel.recentColorSwatches
+                )
+                self.clipboardMonitor.copyPlainStringToPasteboard(swatch.hexString)
+                self.viewModel.showToast(OmniL10n.trFormat("toast.colorPicked", swatch.hexString))
+                self.presentLiveHUD(
+                    OmniLiveHUDNotice(
+                        symbolName: "eyedropper",
+                        title: OmniL10n.trFormat("toast.colorPicked", swatch.hexString),
+                        detail: swatch.rgbString,
+                        tint: .brand
+                    )
+                )
+            }
+        }
+
+        viewModel.onCopyColorSwatchFormat = { [weak self] swatch, format in
+            guard let self else { return }
+            let formatted = swatch.formatted(as: format)
+            self.clipboardMonitor.copyPlainStringToPasteboard(formatted)
+            self.viewModel.showToast(OmniL10n.trFormat("toast.colorCopied", formatted))
+        }
+
+        viewModel.onRefreshMaintenanceState = { [weak self] in
+            guard let self else { return }
+            Task { [weak self] in
+                let state = await Task.detached(priority: .utility) {
+                    OmniSystemMaintenanceProvider.readCurrentState()
+                }.value
+                await MainActor.run { [weak self] in
+                    self?.viewModel.maintenanceState = state
+                }
+            }
+        }
+
+        viewModel.onToggleStageManager = { [weak self] in
+            guard let self else { return }
+            let next = !self.viewModel.maintenanceState.isStageManagerEnabled
+            Task { [weak self] in
+                let ok = await Task.detached(priority: .userInitiated) {
+                    OmniSystemMaintenanceProvider.setStageManagerEnabled(next)
+                }.value
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    if ok {
+                        self.viewModel.maintenanceState.isStageManagerEnabled = next
+                        self.viewModel.showToast(OmniL10n.tr(next ? "toast.stageManagerOn" : "toast.stageManagerOff"))
+                    } else {
+                        self.viewModel.showToast(OmniL10n.tr("toast.actionFailed"))
+                    }
+                }
+            }
+        }
+
+        viewModel.onToggleHiddenFiles = { [weak self] in
+            guard let self else { return }
+            let next = !self.viewModel.maintenanceState.showsHiddenFiles
+            Task { [weak self] in
+                let ok = await Task.detached(priority: .userInitiated) {
+                    OmniSystemMaintenanceProvider.setShowsHiddenFiles(next)
+                }.value
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    if ok {
+                        self.viewModel.maintenanceState.showsHiddenFiles = next
+                        self.viewModel.showToast(OmniL10n.tr(next ? "toast.hiddenFilesOn" : "toast.hiddenFilesOff"))
+                    } else {
+                        self.viewModel.showToast(OmniL10n.tr("toast.actionFailed"))
+                    }
+                }
+            }
+        }
+
+        viewModel.onToggleDockAutoHide = { [weak self] in
+            guard let self else { return }
+            let next = !self.viewModel.maintenanceState.isDockAutoHideEnabled
+            Task { [weak self] in
+                let ok = await Task.detached(priority: .userInitiated) {
+                    OmniSystemMaintenanceProvider.setDockAutoHideEnabled(next)
+                }.value
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    if ok {
+                        self.viewModel.maintenanceState.isDockAutoHideEnabled = next
+                        self.viewModel.showToast(OmniL10n.tr(next ? "toast.dockAutoHideOn" : "toast.dockAutoHideOff"))
+                    } else {
+                        self.viewModel.showToast(OmniL10n.tr("toast.actionFailed"))
+                    }
+                }
+            }
+        }
+
+        viewModel.onEmptyTrash = { [weak self] in
+            guard let self else { return }
+            Task { [weak self] in
+                let report = await Task.detached(priority: .userInitiated) {
+                    OmniSystemMaintenanceProvider.emptyTrash()
+                }.value
+                let refreshed = await Task.detached(priority: .utility) {
+                    OmniSystemMaintenanceProvider.readCurrentState()
+                }.value
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    self.viewModel.maintenanceState = refreshed
+                    let sizeText = OmniSystemVitalsSnapshot.formatByteSize(report.freedBytes)
+                    self.viewModel.showToast(
+                        OmniL10n.trFormat("toast.emptyTrashDone", report.removedItemCount, sizeText)
+                    )
+                }
+            }
+        }
+
+        viewModel.onQuitAllApps = { [weak self] in
+            guard let self else { return }
+            let count = OmniSystemMaintenanceProvider.quitAllRegularApps()
+            self.viewModel.showToast(OmniL10n.trFormat("toast.quitAllAppsDone", count))
+        }
+
+        viewModel.onInspectQuarantineURL = { [weak self] url in
+            guard let self else { return }
+            let inspection = OmniSystemMaintenanceProvider.inspectQuarantine(at: url)
+            self.viewModel.quarantinedInspection = inspection
+        }
+
+        viewModel.onBrowseQuarantineApp = { [weak self] in
+            guard let self else { return }
+            self.statusController?.panel.dismissPanel()
+            let panel = NSOpenPanel()
+            panel.canChooseFiles = true
+            panel.canChooseDirectories = true
+            panel.allowsMultipleSelection = false
+            panel.directoryURL = URL(fileURLWithPath: "/Applications", isDirectory: true)
+            panel.prompt = OmniL10n.tr("maintenance.quarantine.choosePrompt")
+            if panel.runModal() == .OK, let url = panel.url {
+                let inspection = OmniSystemMaintenanceProvider.inspectQuarantine(at: url)
+                self.viewModel.quarantinedInspection = inspection
+                self.viewModel.route = .systemVitalsDetails
+                self.statusController?.presentPanelOnStartup()
+            }
+        }
+
+        viewModel.onRepairQuarantine = { [weak self] url in
+            guard let self else { return }
+            Task { [weak self] in
+                let cleared = await Task.detached(priority: .userInitiated) {
+                    OmniSystemMaintenanceProvider.removeQuarantineAttribute(at: url)
+                }.value
+                let refreshed = await Task.detached(priority: .utility) {
+                    OmniSystemMaintenanceProvider.inspectQuarantine(at: url)
+                }.value
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    self.viewModel.quarantinedInspection = refreshed
+                    if !refreshed.hasQuarantineAttribute && cleared > 0 {
+                        self.viewModel.showToast(OmniL10n.trFormat("toast.quarantineRepaired", refreshed.appName))
+                    } else if !refreshed.hasQuarantineAttribute {
+                        self.viewModel.showToast(OmniL10n.tr("toast.quarantineNone"))
+                    } else {
+                        self.viewModel.showToast(OmniL10n.tr("toast.actionFailed"))
+                    }
+                }
+            }
+        }
+
+        viewModel.onScanStorageCleanup = { [weak self] in
+            guard let self, !self.viewModel.isScanningStorageCleanup else { return }
+            self.viewModel.isScanningStorageCleanup = true
+            Task { [weak self] in
+                let entries = await Task.detached(priority: .utility) {
+                    OmniStorageCleaner.scan()
+                }.value
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    self.viewModel.storageCleanupEntries = entries
+                    self.viewModel.isScanningStorageCleanup = false
+                }
+            }
+        }
+
+        viewModel.onTrashStorageCleanupEntries = { [weak self] selected in
+            guard let self, !selected.isEmpty else { return }
+            Task { [weak self] in
+                let report = await Task.detached(priority: .userInitiated) {
+                    OmniStorageCleaner.moveToTrash(selected)
+                }.value
+                let remaining = await Task.detached(priority: .utility) {
+                    OmniStorageCleaner.scan()
+                }.value
+                let maint = await Task.detached(priority: .utility) {
+                    OmniSystemMaintenanceProvider.readCurrentState()
+                }.value
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    self.viewModel.storageCleanupEntries = remaining
+                    self.viewModel.maintenanceState = maint
+                    let sizeText = OmniSystemVitalsSnapshot.formatByteSize(report.freedBytes)
+                    self.viewModel.showToast(OmniL10n.trFormat("toast.storageTrashed", report.trashedCount, sizeText))
+                }
             }
         }
 
@@ -847,8 +1631,15 @@ extension OmniAppDelegate {
 
         viewModel.onStartScreenSaver = { [weak self] in
             self?.statusController?.panel.dismissPanel()
-            if !OmniSystemHardwareBridge.startScreenSaverNow() {
-                self?.viewModel.showToast(OmniL10n.tr("toast.actionFailed"))
+            Task { [weak self] in
+                let ok = await Task.detached(priority: .userInitiated) {
+                    OmniSystemHardwareBridge.startScreenSaverNow()
+                }.value
+                if !ok {
+                    await MainActor.run { [weak self] in
+                        self?.viewModel.showToast(OmniL10n.tr("toast.actionFailed"))
+                    }
+                }
             }
         }
 
@@ -1070,6 +1861,7 @@ extension OmniAppDelegate {
                     guard let self, self.builtinDisplayProbeGeneration == generation else { return }
                     if let actual = readback.flatMap({ $0 }) {
                         self.currentScene.builtinDisplayBrightness = actual
+                        self.presentBrightnessLiveHUDIfNeeded(fraction: actual, title: OmniL10n.tr("hud.brightness.builtin"))
                         self.refreshUI()
                     } else {
                         self.viewModel.showToast(OmniL10n.tr("toast.builtinBrightnessFailed"))

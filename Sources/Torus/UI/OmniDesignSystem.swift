@@ -39,6 +39,10 @@ private struct OmniPanelBackdropStyleEnvironmentKey: EnvironmentKey {
     static let defaultValue: OmniPanelBackdropStyle = .glass
 }
 
+private struct OmniWindowHostsNativeGlassEnvironmentKey: EnvironmentKey {
+    static let defaultValue: Bool = false
+}
+
 public extension EnvironmentValues {
     var omniVisualTheme: OmniVisualTheme {
         get { self[OmniVisualThemeEnvironmentKey.self] }
@@ -53,6 +57,12 @@ public extension EnvironmentValues {
     var omniPanelBackdropStyle: OmniPanelBackdropStyle {
         get { self[OmniPanelBackdropStyleEnvironmentKey.self] }
         set { self[OmniPanelBackdropStyleEnvironmentKey.self] = newValue }
+    }
+
+    /// 标识外层 NSWindow/NSPanel 已由原生 `NSGlassEffectView` 宿主承载，避免 SwiftUI `OmniPanelBackdrop` 重复叠加第二层玻璃渲染。
+    var omniWindowHostsNativeGlass: Bool {
+        get { self[OmniWindowHostsNativeGlassEnvironmentKey.self] }
+        set { self[OmniWindowHostsNativeGlassEnvironmentKey.self] = newValue }
     }
 }
 
@@ -1642,6 +1652,7 @@ public struct OmniThemeAtmosphereLayer: View {
 public struct OmniPanelBackdrop: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.omniWindowHostsNativeGlass) private var windowHostsNativeGlass
     private let cornerRadius: CGFloat
     private let theme: OmniAccentTheme
     private let visualTheme: OmniVisualTheme
@@ -1673,7 +1684,7 @@ public struct OmniPanelBackdrop: View {
         )
 
         ZStack {
-            if profile.usesNativeGlass {
+            if profile.usesNativeGlass && !windowHostsNativeGlass {
                 #if canImport(AppKit) && compiler(>=6.2)
                 if #available(macOS 26.0, *) {
                     OmniNativeLiquidGlassBackdrop(
@@ -2767,6 +2778,8 @@ public struct OmniMemoryRingGaugeView: View {
 }
 
 private struct OmniHoverInteractiveModifier: ViewModifier {
+    @Environment(\.omniPanelBackdropStyle) private var backdropStyle
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let cornerRadius: CGFloat
     let isCapsule: Bool
     @State private var isHovered = false
@@ -2775,16 +2788,45 @@ private struct OmniHoverInteractiveModifier: ViewModifier {
         let hoverFill = Color.primary.opacity(isHovered ? 0.065 : 0.0)
         content
             .background {
-                if isCapsule {
-                    Capsule().fill(hoverFill)
-                } else {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).fill(hoverFill)
-                }
+                hoverBackground(hoverFill: hoverFill)
+                    .allowsHitTesting(false)
             }
-            .animation(.easeOut(duration: 0.12), value: isHovered)
+            .animation(.easeOut(duration: 0.14), value: isHovered)
             .onHover { hovering in
                 isHovered = hovering
             }
+    }
+
+    @ViewBuilder
+    private func hoverBackground(hoverFill: Color) -> some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *), backdropStyle == .glass, !reduceTransparency {
+            if isHovered {
+                if isCapsule {
+                    Color.clear
+                        .glassEffect(.regular.interactive(), in: Capsule())
+                } else {
+                    Color.clear
+                        .glassEffect(
+                            .regular.interactive(),
+                            in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        )
+                }
+            } else {
+                Color.clear
+            }
+        } else if isCapsule {
+            Capsule().fill(hoverFill)
+        } else {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).fill(hoverFill)
+        }
+        #else
+        if isCapsule {
+            Capsule().fill(hoverFill)
+        } else {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).fill(hoverFill)
+        }
+        #endif
     }
 }
 

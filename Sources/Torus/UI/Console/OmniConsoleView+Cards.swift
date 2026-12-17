@@ -121,7 +121,56 @@ extension OmniConsoleView {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                Spacer(minLength: 0)
+                Spacer(minLength: 4)
+                Menu {
+                    Button(OmniL10n.tr("console.pomodoro.startDefault")) {
+                        viewModel.onStartPomodoroTimer(25, 5, nil)
+                    }
+                    Divider()
+                    ForEach(OmniFocusTimerSnapshot.presetMinutes, id: \.self) { mins in
+                        Button(OmniL10n.trFormat("console.focusTimer.startMinutes", mins)) {
+                            viewModel.onStartFocusTimer(mins, nil)
+                        }
+                    }
+                    if scene.focusTimer.isActive {
+                        Divider()
+                        Button(OmniL10n.tr(scene.focusTimer.phase == .paused ? "console.focusTimer.resume" : "console.focusTimer.pause")) {
+                            viewModel.onToggleFocusTimerPause()
+                        }
+                        if scene.focusTimer.mode == .pomodoro {
+                            Button(OmniL10n.tr("console.pomodoro.nextPhase")) {
+                                viewModel.onAdvancePomodoroPhase()
+                            }
+                        }
+                        Button(OmniL10n.tr("console.focusTimer.extend5m")) {
+                            viewModel.onExtendFocusTimer(5)
+                        }
+                        Button(OmniL10n.tr(scene.focusTimer.showsInMenuBar ? "console.focusTimer.hideMenuBar" : "console.focusTimer.showMenuBar")) {
+                            viewModel.onToggleFocusTimerMenuBarBadge(!scene.focusTimer.showsInMenuBar)
+                        }
+                        Button(OmniL10n.tr("console.focusTimer.stop"), role: .destructive) {
+                            viewModel.onStopFocusTimer()
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 3) {
+                        Image(systemName: "timer")
+                            .font(.system(size: 9.5, weight: .semibold))
+                        Text(
+                            scene.focusTimer.isActive
+                                ? scene.focusTimer.formattedRemaining(at: viewModel.focusTimerNow)
+                                : OmniL10n.tr("console.focusTimer.shortChip")
+                        )
+                        .font(.system(size: 9.5, weight: .semibold).monospacedDigit())
+                    }
+                    .foregroundStyle(scene.focusTimer.isActive ? brandAccent : .secondary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(scene.focusTimer.isActive ? brandAccent.opacity(0.14) : Color.primary.opacity(0.06), in: Capsule())
+                    .contentShape(Capsule())
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
             }
         }
         .padding(8)
@@ -1335,6 +1384,7 @@ extension OmniConsoleView {
                 }
                 .buttonStyle(.plain)
             }
+
             Spacer(minLength: 0)
         }
         .padding(8)
@@ -1572,9 +1622,36 @@ extension OmniConsoleView {
     // MARK: 8. 系统外观与专注控制（半宽）
     var systemControlsCard: some View {
         VStack(alignment: .leading, spacing: 5.5) {
-            Label(OmniL10n.tr("section.systemControls"), systemImage: "switch.2")
-                .font(.system(size: 12, weight: .semibold))
-                .lineLimit(1)
+            HStack(spacing: 6) {
+                Label(OmniL10n.tr("section.systemControls"), systemImage: "switch.2")
+                    .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Button {
+                    viewModel.onPickScreenColor()
+                } label: {
+                    Image(systemName: "eyedropper")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 20, height: 20)
+                        .background(Color.primary.opacity(0.06), in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help(OmniL10n.tr("console.system.colorPicker"))
+                Button {
+                    viewModel.onOpenSystemSettings("x-apple.systempreferences:com.apple.Focus-Settings.extension")
+                } label: {
+                    Image(systemName: "moon.fill")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 20, height: 20)
+                        .background(Color.primary.opacity(0.06), in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help(OmniL10n.tr("console.system.focus"))
+            }
 
             OmniSegmentedControl(
                 selection: Binding(
@@ -1610,6 +1687,20 @@ extension OmniConsoleView {
                     viewModel.onToggleNightShift()
                 }
                 quickActionTile(
+                    title: OmniL10n.tr("console.system.trueTone"),
+                    icon: viewModel.isTrueToneEnabled ? "sun.max.trianglebadge.exclamationmark.fill" : "sun.max.trianglebadge.exclamationmark",
+                    isActive: viewModel.isTrueToneEnabled
+                ) {
+                    viewModel.onToggleTrueTone()
+                }
+                quickActionTile(
+                    title: OmniL10n.tr("console.system.sleepDisplay"),
+                    icon: "display.and.arrow.down",
+                    isActive: false
+                ) {
+                    viewModel.onSleepDisplayNow()
+                }
+                quickActionTile(
                     title: OmniL10n.tr("console.system.cleanScreen"),
                     icon: "sparkles.rectangle.stack.fill",
                     isActive: false
@@ -1617,11 +1708,11 @@ extension OmniConsoleView {
                     viewModel.onStartScreenCleaning()
                 }
                 quickActionTile(
-                    title: OmniL10n.tr("console.system.focus"),
-                    icon: "moon.fill",
-                    isActive: false
+                    title: OmniL10n.tr("console.system.cleanKeyboard"),
+                    icon: "keyboard.badge.ellipsis",
+                    isActive: viewModel.isKeyboardCleaningActive
                 ) {
-                    viewModel.onOpenSystemSettings("x-apple.systempreferences:com.apple.Focus-Settings.extension")
+                    viewModel.onToggleKeyboardCleaning()
                 }
                 quickActionTile(
                     title: OmniL10n.tr("console.system.lockScreen"),
@@ -1662,6 +1753,41 @@ extension OmniConsoleView {
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
+                }
+            }
+
+            if !viewModel.recentColorSwatches.isEmpty {
+                HStack(spacing: 5) {
+                    Text(OmniL10n.tr("console.system.recentColors"))
+                        .font(.system(size: 9.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    ForEach(viewModel.recentColorSwatches.prefix(6)) { swatch in
+                        Menu {
+                            Button("\(swatch.hexString) (HEX)") {
+                                viewModel.onCopyColorSwatchFormat(swatch, .hex)
+                            }
+                            Button(swatch.rgbString) {
+                                viewModel.onCopyColorSwatchFormat(swatch, .rgb)
+                            }
+                            Button(swatch.hslString) {
+                                viewModel.onCopyColorSwatchFormat(swatch, .hsl)
+                            }
+                            Button("SwiftUI Color") {
+                                viewModel.onCopyColorSwatchFormat(swatch, .swiftUI)
+                            }
+                        } label: {
+                            Circle()
+                                .fill(Color(red: swatch.color.red, green: swatch.color.green, blue: swatch.color.blue, opacity: swatch.color.alpha))
+                                .frame(width: 13, height: 13)
+                                .overlay(
+                                    Circle().strokeBorder(Color.primary.opacity(0.25), lineWidth: 0.7)
+                                )
+                        }
+                        .menuStyle(.borderlessButton)
+                        .fixedSize()
+                        .help(swatch.hexString)
+                    }
+                    Spacer(minLength: 0)
                 }
             }
 
@@ -1828,6 +1954,7 @@ extension OmniConsoleView {
                     }
                 }
             }
+
             Spacer(minLength: 0)
         }
         .padding(8)
@@ -1900,11 +2027,17 @@ extension OmniConsoleView {
             }
             .buttonStyle(.plain)
 
-            Text(OmniL10n.tr("console.inputSource.subtitle"))
+            let activeRuleCount = scene.appInputSourceRules.filter(\.isEnabled).count
+            Text(
+                scene.autoSwitchInputSourceEnabled && activeRuleCount > 0
+                    ? OmniL10n.trFormat("console.inputSource.autoSwitchSummary", activeRuleCount)
+                    : OmniL10n.tr("console.inputSource.subtitle")
+            )
                 .font(.system(size: 9.5))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(scene.autoSwitchInputSourceEnabled && activeRuleCount > 0 ? brandAccent : .secondary)
                 .lineLimit(1)
                 .truncationMode(.tail)
+
             Spacer(minLength: 0)
         }
         .padding(8)
@@ -1929,7 +2062,9 @@ extension OmniConsoleView {
         let appFrac = Double(vitals.memoryAppBytes) / totalMem
         let wiredFrac = Double(vitals.memoryWiredBytes) / totalMem
         let compFrac = Double(vitals.memoryCompressedBytes) / totalMem
-        let usedMemPct = Int((vitals.memoryUsedFraction * 100.0).rounded())
+        let effectiveMemUsedBytes = vitals.effectiveMemoryUsedBytes(includingPurgeable: scene.includesPurgeableInUsedMemory)
+        let effectiveMemFrac = vitals.effectiveMemoryUsedFraction(includingPurgeable: scene.includesPurgeableInUsedMemory)
+        let usedMemPct = Int((effectiveMemFrac * 100.0).rounded())
 
         let auxNode: (title: String, value: String, tint: Color) = {
             if let fanRPM = vitals.fanRPMs.first, fanRPM > 0 {
@@ -1940,7 +2075,7 @@ extension OmniConsoleView {
             }
             return (
                 OmniL10n.tr("console.vitals.memory"),
-                OmniSystemVitalsSnapshot.formatByteSize(vitals.memoryUsedBytes),
+                OmniSystemVitalsSnapshot.formatByteSize(effectiveMemUsedBytes),
                 pressureMeta.color
             )
         }()

@@ -33,6 +33,11 @@ public final class OmniAnchoredPanel: NSPanel {
     private var resignKeyObserver: Any?
     private var resignActiveObserver: Any?
     public var onPanelVisibilityChanged: (@MainActor (Bool) -> Void)?
+    /// 面板展开动效（由设置持久化驱动）。
+    public var openAnimation: OmniPanelOpenAnimation = .fade
+    private weak var rootHostingView: NSView?
+    private var hostContainerView: NSView?
+    private var nativeGlassView: AnyObject?
     /// 当面板根据当前屏幕 `visibleFrame` 钳制实际宽高时回调，驱动 ViewModel 与窗口尺寸 1:1 严格对齐。
     public var designSize: NSSize = NSSize(width: OmniDesign.panelWidth, height: OmniDesign.panelHeight)
     public var onEffectiveSizeResolved: (@MainActor (CGSize) -> Void)?
@@ -73,11 +78,130 @@ public final class OmniAnchoredPanel: NSPanel {
         self.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
     }
 
-    /// AppKit 层兜底：把 contentView 的 layer 裁成圆角。
+    /// 安装 SwiftUI 根视图到稳定的中间容器中：
+    /// 保证在切换 `NSGlassEffectView` / 普通 `NSView` 作为窗口根 `contentView` 时，无需销毁或重建 `NSHostingView`。
+    public func installRootContent(_ view: NSView) {
+        self.rootHostingView = view
+        let container: NSView
+        if let existing = hostContainerView {
+            container = existing
+        } else {
+            let fresh = NSView(frame: NSRect(origin: .zero, size: designSize))
+            fresh.wantsLayer = true
+            fresh.autoresizingMask = [.width, .height]
+            self.hostContainerView = fresh
+            container = fresh
+        }
+
+        if view.superview !== container {
+            view.removeFromSuperview()
+            view.autoresizingMask = [.width, .height]
+            view.frame = container.bounds
+            container.addSubview(view)
+        }
+
+        if self.contentView !== container && nativeGlassView == nil {
+            self.contentView = container
+        }
+    }
+
+    /// 同步窗口级 `NSGlassEffectView` 宿主材质（仅 macOS 26+ 且启用液态玻璃时启用，避免与 SwiftUI 层双重堆叠）。
+    public func syncNativeGlassBackdrop(
+        usesNativeGlass: Bool,
+        prefersClearStyle: Bool,
+        tintColor: NSColor?,
+        cornerRadius: CGFloat = OmniDesign.panelCornerRadius
+    ) {
+        guard let container = hostContainerView ?? self.contentView else { return }
+        if hostContainerView == nil {
+            hostContainerView = container
+        }
+
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *), usesNativeGlass {
+            let glassView: NSGlassEffectView
+            if let existing = nativeGlassView as? NSGlassEffectView {
+                glassView = existing
+            } else {
+                let created = NSGlassEffectView(frame: NSRect(origin: .zero, size: frame.size))
+                created.autoresizingMask = [.width, .height]
+                nativeGlassView = created
+                glassView = created
+            }
+
+            let targetStyle: NSGlassEffectView.Style = prefersClearStyle ? .clear : .regular
+            if glassView.style != targetStyle {
+                glassView.style = targetStyle
+            }
+            if abs(glassView.cornerRadius - cornerRadius) > 0.5 {
+                glassView.cornerRadius = cornerRadius
+            }
+            if glassView.tintColor != tintColor {
+                glassView.tintColor = tintColor
+            }
+
+            let currentSize = frame.size
+            if container.superview !== glassView || glassView.contentView !== container {
+                container.removeFromSuperview()
+                container.autoresizingMask = [.width, .height]
+                container.frame = NSRect(origin: .zero, size: currentSize)
+                glassView.contentView = container
+            }
+            if self.contentView !== glassView {
+                glassView.frame = NSRect(origin: .zero, size: currentSize)
+                self.contentView = glassView
+            }
+            rootHostingView?.frame = container.bounds
+            applyRoundedContentMask(radius: cornerRadius)
+            return
+        }
+        #endif
+
+        if container.superview != nil && self.contentView !== container {
+            container.removeFromSuperview()
+        }
+        if self.contentView !== container {
+            container.frame = NSRect(origin: .zero, size: frame.size)
+            self.contentView = container
+        }
+        if #available(macOS 26.0, *) {
+            if let existingGlass = nativeGlassView as? NSView {
+                if existingGlass.responds(to: NSSelectorFromString("setContentView:")) {
+                    existingGlass.perform(NSSelectorFromString("setContentView:"), with: nil)
+                }
+            }
+        }
+        nativeGlassView = nil
+        rootHostingView?.frame = container.bounds
+        applyRoundedContentMask(radius: cornerRadius)
+    }
+
+    /// AppKit 层兜底：把容器 / contentView 的 layer 裁成圆角。
     /// SwiftUI 的 `.clipShape` 管不到 AppKit 注入的 `NSVisualEffectView`／
     /// 窗口合成层，任何矩形子图层都会在这里被再次裁掉，杜绝直角边框。
     public func applyRoundedContentMask(radius: CGFloat = OmniDesign.panelCornerRadius) {
+        if let container = hostContainerView {
+            container.wantsLayer = true
+            if let layer = container.layer {
+                layer.cornerRadius = radius
+                layer.cornerCurve = .continuous
+                layer.masksToBounds = true
+                layer.backgroundColor = NSColor.clear.cgColor
+            }
+        }
         guard let contentView else { return }
+        // 若由 NSGlassEffectView 托管，其自身通过 cornerRadius 完成边缘折射裁切，避免额外 masksToBounds 截断高光边框
+        let isNativeGlassHost: Bool
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *), contentView is NSGlassEffectView {
+            isNativeGlassHost = true
+        } else {
+            isNativeGlassHost = false
+        }
+        #else
+        isNativeGlassHost = false
+        #endif
+        guard !isNativeGlassHost else { return }
         contentView.wantsLayer = true
         guard let layer = contentView.layer else { return }
         layer.cornerRadius = radius
@@ -108,7 +232,10 @@ public final class OmniAnchoredPanel: NSPanel {
         if frame.size != size {
             setContentSize(size)
         }
-        contentView?.frame = NSRect(origin: .zero, size: size)
+        let targetBounds = NSRect(origin: .zero, size: size)
+        contentView?.frame = targetBounds
+        hostContainerView?.frame = targetBounds
+        rootHostingView?.frame = targetBounds
         return effectiveHeight
     }
 
@@ -158,7 +285,10 @@ public final class OmniAnchoredPanel: NSPanel {
         if self.frame != targetFrame {
             self.setFrame(targetFrame, display: true, animate: false)
         }
-        contentView?.frame = NSRect(origin: .zero, size: resolvedSize)
+        let targetBounds = NSRect(origin: .zero, size: resolvedSize)
+        contentView?.frame = targetBounds
+        hostContainerView?.frame = targetBounds
+        rootHostingView?.frame = targetBounds
         applyRoundedContentMask()
     }
 
@@ -264,8 +394,56 @@ public final class OmniAnchoredPanel: NSPanel {
         } else {
             NSApp.activate(ignoringOtherApps: true)
         }
-        self.makeKeyAndOrderFront(nil)
-        self.orderFrontRegardless()
+        let effectiveAnimation: OmniPanelOpenAnimation =
+            NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? .none : openAnimation
+        let targetOrigin = self.frame.origin
+
+        switch effectiveAnimation {
+        case .none:
+            self.alphaValue = 1.0
+            self.makeKeyAndOrderFront(nil)
+            self.orderFrontRegardless()
+        case .fade:
+            self.alphaValue = 0.0
+            self.makeKeyAndOrderFront(nil)
+            self.orderFrontRegardless()
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.14
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                self.animator().alphaValue = 1.0
+            }
+        case .quick:
+            self.alphaValue = 0.0
+            self.makeKeyAndOrderFront(nil)
+            self.orderFrontRegardless()
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.09
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                self.animator().alphaValue = 1.0
+            }
+        case .drop:
+            self.alphaValue = 0.0
+            self.setFrameOrigin(NSPoint(x: targetOrigin.x, y: targetOrigin.y + 8.0))
+            self.makeKeyAndOrderFront(nil)
+            self.orderFrontRegardless()
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.18
+                context.timingFunction = CAMediaTimingFunction(controlPoints: 0.22, 1.0, 0.36, 1.0)
+                self.animator().alphaValue = 1.0
+                self.animator().setFrameOrigin(targetOrigin)
+            }
+        case .slide:
+            self.alphaValue = 0.0
+            self.setFrameOrigin(NSPoint(x: targetOrigin.x, y: targetOrigin.y + 18.0))
+            self.makeKeyAndOrderFront(nil)
+            self.orderFrontRegardless()
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.20
+                context.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1.0, 0.3, 1.0)
+                self.animator().alphaValue = 1.0
+                self.animator().setFrameOrigin(targetOrigin)
+            }
+        }
         onPanelVisibilityChanged?(true)
 
         removeEventMonitors()
@@ -358,6 +536,7 @@ public final class OmniAnchoredPanel: NSPanel {
         removeEventMonitors()
         guard self.isVisible else { return }
         self.orderOut(nil)
+        self.alphaValue = 1.0
         onPanelVisibilityChanged?(false)
     }
 

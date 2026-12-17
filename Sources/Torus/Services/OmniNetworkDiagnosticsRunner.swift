@@ -27,6 +27,7 @@ public enum OmniNetworkDiagnosticsRunner: Sendable {
         config.timeoutIntervalForRequest = 6
         config.timeoutIntervalForResource = 8
         let session = URLSession(configuration: config)
+        defer { session.finishTasksAndInvalidate() }
 
         for rawURL in endpoints {
             guard let url = URL(string: rawURL) else { continue }
@@ -57,18 +58,12 @@ public enum OmniNetworkDiagnosticsRunner: Sendable {
     public static func flushDNSCache() async -> Bool {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
-                let process = Process()
-                process.executableURL = URL(fileURLWithPath: "/usr/bin/dscacheutil")
-                process.arguments = ["-flushcache"]
-                process.standardOutput = Pipe()
-                process.standardError = Pipe()
-                do {
-                    try process.run()
-                    process.waitUntilExit()
-                    continuation.resume(returning: process.terminationStatus == 0)
-                } catch {
-                    continuation.resume(returning: false)
-                }
+                let res = OmniBoundedProcessRunner.runWithStatus(
+                    executablePath: "/usr/bin/dscacheutil",
+                    arguments: ["-flushcache"],
+                    timeout: 4.0
+                )
+                continuation.resume(returning: !res.timedOut && res.exitCode == 0)
             }
         }
     }
@@ -76,21 +71,17 @@ public enum OmniNetworkDiagnosticsRunner: Sendable {
     private static func runCommand(executable: String, arguments: [String]) async -> String? {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
-                let process = Process()
-                process.executableURL = URL(fileURLWithPath: executable)
-                process.arguments = arguments
-                let outPipe = Pipe()
-                process.standardOutput = outPipe
-                process.standardError = Pipe()
-                do {
-                    try process.run()
-                    let data = outPipe.fileHandleForReading.readDataToEndOfFile()
-                    process.waitUntilExit()
-                    let output = String(data: data, encoding: .utf8)
-                    continuation.resume(returning: output)
-                } catch {
+                let res = OmniBoundedProcessRunner.runWithStatus(
+                    executablePath: executable,
+                    arguments: arguments,
+                    timeout: 6.0
+                )
+                guard !res.timedOut else {
                     continuation.resume(returning: nil)
+                    return
                 }
+                let output = String(data: res.output, encoding: .utf8)
+                continuation.resume(returning: output)
             }
         }
     }

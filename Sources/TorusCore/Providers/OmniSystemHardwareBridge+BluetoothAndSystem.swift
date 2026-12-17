@@ -290,17 +290,50 @@ extension OmniSystemHardwareBridge {
         #endif
     }
 
+#if os(macOS)
+/// 单次懒加载缓存 SACLockScreenImmediate 函数指针
+private enum OmniLoginFrameworkLoader {
+    typealias LockFn = @convention(c) () -> Void
+
+    private struct ResolvedSymbols: @unchecked Sendable {
+        let lockScreenImmediate: LockFn?
+
+        init() {
+            let path = "/System/Library/PrivateFrameworks/login.framework/Versions/Current/login"
+            guard let handle = dlopen(path, RTLD_LAZY),
+                  let sym = dlsym(handle, "SACLockScreenImmediate") else {
+                self.lockScreenImmediate = nil
+                return
+            }
+            self.lockScreenImmediate = unsafeBitCast(sym, to: LockFn.self)
+        }
+    }
+
+    private static let cached = ResolvedSymbols()
+    static var lockScreenImmediate: LockFn? { cached.lockScreenImmediate }
+}
+#endif
+
     public static func lockScreenNow() -> Bool {
         #if os(macOS)
-        let path = "/System/Library/PrivateFrameworks/login.framework/Versions/Current/login"
-        guard let handle = dlopen(path, RTLD_LAZY),
-              let sym = dlsym(handle, "SACLockScreenImmediate") else {
+        guard let lock = OmniLoginFrameworkLoader.lockScreenImmediate else {
             return false
         }
-        typealias LockFn = @convention(c) () -> Void
-        let lock = unsafeBitCast(sym, to: LockFn.self)
         lock()
         return true
+        #else
+        return false
+        #endif
+    }
+
+    public static func sleepDisplaysNow() -> Bool {
+        #if os(macOS)
+        let res = OmniBoundedProcessRunner.runWithStatus(
+            executablePath: "/usr/bin/pmset",
+            arguments: ["displaysleepnow"],
+            timeout: 2.5
+        )
+        return !res.timedOut && res.exitCode == 0
         #else
         return false
         #endif
@@ -322,17 +355,90 @@ extension OmniSystemHardwareBridge {
         #endif
     }
 
-    // MARK: - 夜览 Night Shift 动态桥接 (运行时 dlopen CoreBrightness，不静态链接私有库)
+    // MARK: - 夜览 Night Shift 与原彩显示 True Tone 动态桥接 (运行时 dlopen CoreBrightness，不静态链接私有库)
+
+    private static let coreBrightnessLoaded: Bool = {
+        #if os(macOS)
+        let path = "/System/Library/PrivateFrameworks/CoreBrightness.framework/CoreBrightness"
+        return dlopen(path, RTLD_LAZY) != nil
+        #else
+        return false
+        #endif
+    }()
 
     private static let blueLightClientClass: NSObject.Type? = {
         #if os(macOS)
-        let path = "/System/Library/PrivateFrameworks/CoreBrightness.framework/CoreBrightness"
-        guard dlopen(path, RTLD_LAZY) != nil else { return nil }
+        guard coreBrightnessLoaded else { return nil }
         return NSClassFromString("CBBlueLightClient") as? NSObject.Type
         #else
         return nil
         #endif
     }()
+
+    private static let trueToneClientClass: NSObject.Type? = {
+        #if os(macOS)
+        guard coreBrightnessLoaded else { return nil }
+        return NSClassFromString("CBTrueToneClient") as? NSObject.Type
+        #else
+        return nil
+        #endif
+    }()
+
+    public static func isTrueToneSupported() -> Bool {
+        #if os(macOS)
+        guard let cls = trueToneClientClass else { return false }
+        let client = cls.init()
+        let supportedSel = NSSelectorFromString("supported")
+        let enabledSel = NSSelectorFromString("enabled")
+        let setEnabledSel = NSSelectorFromString("setEnabled:")
+        guard client.responds(to: supportedSel),
+              client.responds(to: enabledSel),
+              client.responds(to: setEnabledSel) else {
+            return false
+        }
+        typealias BoolFn = @convention(c) (NSObject, Selector) -> Bool
+        return unsafeBitCast(client.method(for: supportedSel), to: BoolFn.self)(client, supportedSel)
+        #else
+        return false
+        #endif
+    }
+
+    public static func isTrueToneEnabled() -> Bool {
+        #if os(macOS)
+        guard isTrueToneSupported(), let cls = trueToneClientClass else { return false }
+        let client = cls.init()
+        let enabledSel = NSSelectorFromString("enabled")
+        guard client.responds(to: enabledSel) else { return false }
+        typealias BoolFn = @convention(c) (NSObject, Selector) -> Bool
+        return unsafeBitCast(client.method(for: enabledSel), to: BoolFn.self)(client, enabledSel)
+        #else
+        return false
+        #endif
+    }
+
+    public static func toggleTrueTone() -> (ok: Bool, enabled: Bool) {
+        #if os(macOS)
+        guard isTrueToneSupported(), let cls = trueToneClientClass else {
+            return (false, false)
+        }
+        let client = cls.init()
+        let enabledSel = NSSelectorFromString("enabled")
+        let setEnabledSel = NSSelectorFromString("setEnabled:")
+        guard client.responds(to: enabledSel), client.responds(to: setEnabledSel) else {
+            return (false, false)
+        }
+        typealias GetFn = @convention(c) (NSObject, Selector) -> Bool
+        typealias SetFn = @convention(c) (NSObject, Selector, Bool) -> Bool
+
+        let before = unsafeBitCast(client.method(for: enabledSel), to: GetFn.self)(client, enabledSel)
+        let target = !before
+        _ = unsafeBitCast(client.method(for: setEnabledSel), to: SetFn.self)(client, setEnabledSel, target)
+        let after = unsafeBitCast(client.method(for: enabledSel), to: GetFn.self)(client, enabledSel)
+        return (after == target, after)
+        #else
+        return (false, false)
+        #endif
+    }
 
     public static func isNightShiftSupported() -> Bool {
         #if os(macOS)

@@ -13,6 +13,11 @@ public final class OmniAppIntentsBridge {
     public var onToggleMicMute: (@MainActor () -> String)?
     public var onQuerySystemSummary: (@MainActor () -> String)?
     public var onToggleNightShift: (@MainActor () -> String)?
+    public var onToggleTrueTone: (@MainActor () -> String)?
+    public var onSleepDisplay: (@MainActor () -> String)?
+    public var onEjectAllVolumes: (@MainActor () -> String)?
+    public var onStartFocusTimer: (@MainActor (_ minutes: Int) -> String)?
+    public var onStopFocusTimer: (@MainActor () -> String)?
     public var onStartScreenCleaning: (@MainActor () -> String)?
     public var onRunHardwareAIDiagnosis: (@MainActor () async -> String)?
     public var onSummarizeLatestClipboard: (@MainActor () async -> String)?
@@ -234,6 +239,89 @@ public struct TorusSummarizeClipboardIntent: AppIntent {
         } else {
             message = OmniL10n.tr("appIntents.notReady")
         }
+        return .result(dialog: IntentDialog(stringLiteral: message))
+    }
+}
+
+@available(macOS 14.0, *)
+public struct TorusToggleTrueToneIntent: AppIntent {
+    public static let title: LocalizedStringResource = "切换 Torus 原彩显示 (True Tone)"
+    public static let description = IntentDescription("快速开启或关闭 macOS 原彩显示自适应白平衡。")
+    public static let openAppWhenRun: Bool = false
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
+        let message = OmniAppIntentsBridge.shared.onToggleTrueTone?()
+            ?? OmniL10n.tr("appIntents.notReady")
+        return .result(dialog: IntentDialog(stringLiteral: message))
+    }
+}
+
+@available(macOS 14.0, *)
+public struct TorusSleepDisplayIntent: AppIntent {
+    public static let title: LocalizedStringResource = "通过 Torus 立即息屏"
+    public static let description = IntentDescription("立即关闭 Mac 显示器背光进入息屏状态。")
+    public static let openAppWhenRun: Bool = false
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
+        let message = OmniAppIntentsBridge.shared.onSleepDisplay?()
+            ?? OmniL10n.tr("appIntents.notReady")
+        return .result(dialog: IntentDialog(stringLiteral: message))
+    }
+}
+
+@available(macOS 14.0, *)
+public struct TorusEjectExternalVolumesIntent: AppIntent {
+    public static let title: LocalizedStringResource = "通过 Torus 安全弹出全部外置磁盘"
+    public static let description = IntentDescription("卸载并安全弹出当前已挂载的全部外置 USB 与移动存储卷。")
+    public static let openAppWhenRun: Bool = false
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
+        let message = OmniAppIntentsBridge.shared.onEjectAllVolumes?()
+            ?? OmniL10n.tr("appIntents.notReady")
+        return .result(dialog: IntentDialog(stringLiteral: message))
+    }
+}
+
+@available(macOS 14.0, *)
+public struct TorusStartFocusTimerIntent: AppIntent {
+    public static let title: LocalizedStringResource = "开启 Torus 专注计时器"
+    public static let description = IntentDescription("启动一个指定分钟数的本地番茄钟或专注倒计时。")
+    public static let openAppWhenRun: Bool = false
+
+    @Parameter(title: "分钟数", default: 25, inclusiveRange: (1, 360))
+    public var minutes: Int
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
+        let message = OmniAppIntentsBridge.shared.onStartFocusTimer?(minutes)
+            ?? OmniL10n.tr("appIntents.notReady")
+        return .result(dialog: IntentDialog(stringLiteral: message))
+    }
+}
+
+@available(macOS 14.0, *)
+public struct TorusStopFocusTimerIntent: AppIntent {
+    public static let title: LocalizedStringResource = "停止 Torus 专注计时器"
+    public static let description = IntentDescription("重置并关闭当前运行中的专注计时器。")
+    public static let openAppWhenRun: Bool = false
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
+        let message = OmniAppIntentsBridge.shared.onStopFocusTimer?()
+            ?? OmniL10n.tr("appIntents.notReady")
         return .result(dialog: IntentDialog(stringLiteral: message))
     }
 }

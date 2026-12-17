@@ -328,6 +328,13 @@ public actor OmniPreferencesStore {
         public var automationRules: [OmniAutomationRule]
         public var preferredLocalPluginID: String?
         public var deskProfiles: [OmniDeskProfile]
+        public var autoSwitchInputSourceEnabled: Bool
+        public var appInputSourceRules: [OmniAppInputSourceRule]
+        public var showsLiveHUDFeedback: Bool
+        public var panelOpenAnimation: OmniPanelOpenAnimation
+        public var includesPurgeableInUsedMemory: Bool
+        public var showsUpcomingMeetings: Bool
+        public var enablesSyncedLyrics: Bool
 
         public init(
             iconPlacement: OmniIconPlacement = .both,
@@ -430,7 +437,14 @@ public actor OmniPreferencesStore {
             primaryIconStyle: OmniPrimaryIconStyle = .prismCapsule,
             automationRules: [OmniAutomationRule] = OmniAutomationRule.defaultTemplates,
             preferredLocalPluginID: String? = nil,
-            deskProfiles: [OmniDeskProfile] = []
+            deskProfiles: [OmniDeskProfile] = [],
+            autoSwitchInputSourceEnabled: Bool = false,
+            appInputSourceRules: [OmniAppInputSourceRule] = [],
+            showsLiveHUDFeedback: Bool = true,
+            panelOpenAnimation: OmniPanelOpenAnimation = .fade,
+            includesPurgeableInUsedMemory: Bool = false,
+            showsUpcomingMeetings: Bool = false,
+            enablesSyncedLyrics: Bool = false
         ) {
             self.iconPlacement = iconPlacement
             self.iconSizePt = iconSizePt
@@ -543,6 +557,13 @@ public actor OmniPreferencesStore {
             self.automationRules = automationRules
             self.preferredLocalPluginID = preferredLocalPluginID
             self.deskProfiles = deskProfiles
+            self.autoSwitchInputSourceEnabled = autoSwitchInputSourceEnabled
+            self.appInputSourceRules = appInputSourceRules
+            self.showsLiveHUDFeedback = showsLiveHUDFeedback
+            self.panelOpenAnimation = panelOpenAnimation
+            self.includesPurgeableInUsedMemory = includesPurgeableInUsedMemory
+            self.showsUpcomingMeetings = showsUpcomingMeetings
+            self.enablesSyncedLyrics = enablesSyncedLyrics
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -643,6 +664,13 @@ public actor OmniPreferencesStore {
             case automationRules
             case preferredLocalPluginID
             case deskProfiles
+            case autoSwitchInputSourceEnabled
+            case appInputSourceRules
+            case showsLiveHUDFeedback
+            case panelOpenAnimation
+            case includesPurgeableInUsedMemory
+            case showsUpcomingMeetings
+            case enablesSyncedLyrics
         }
 
         public init(from decoder: any Decoder) throws {
@@ -783,6 +811,13 @@ public actor OmniPreferencesStore {
                 ?? OmniAutomationRule.defaultTemplates
             preferredLocalPluginID = try container.decodeIfPresent(String.self, forKey: .preferredLocalPluginID)
             deskProfiles = try container.decodeIfPresent([OmniDeskProfile].self, forKey: .deskProfiles) ?? []
+            autoSwitchInputSourceEnabled = try container.decodeIfPresent(Bool.self, forKey: .autoSwitchInputSourceEnabled) ?? false
+            appInputSourceRules = try container.decodeIfPresent([OmniAppInputSourceRule].self, forKey: .appInputSourceRules) ?? []
+            showsLiveHUDFeedback = try container.decodeIfPresent(Bool.self, forKey: .showsLiveHUDFeedback) ?? true
+            panelOpenAnimation = try container.decodeIfPresent(OmniPanelOpenAnimation.self, forKey: .panelOpenAnimation) ?? .fade
+            includesPurgeableInUsedMemory = try container.decodeIfPresent(Bool.self, forKey: .includesPurgeableInUsedMemory) ?? false
+            showsUpcomingMeetings = try container.decodeIfPresent(Bool.self, forKey: .showsUpcomingMeetings) ?? false
+            enablesSyncedLyrics = try container.decodeIfPresent(Bool.self, forKey: .enablesSyncedLyrics) ?? false
         }
 
         /// 从场景抓外观快照（持久化与判重共用）
@@ -884,6 +919,13 @@ public actor OmniPreferencesStore {
             self.automationRules = scene.automationRules
             self.preferredLocalPluginID = scene.preferredLocalPluginID
             self.deskProfiles = scene.deskProfiles
+            self.autoSwitchInputSourceEnabled = scene.autoSwitchInputSourceEnabled
+            self.appInputSourceRules = scene.appInputSourceRules
+            self.showsLiveHUDFeedback = scene.showsLiveHUDFeedback
+            self.panelOpenAnimation = scene.panelOpenAnimation
+            self.includesPurgeableInUsedMemory = scene.includesPurgeableInUsedMemory
+            self.showsUpcomingMeetings = scene.showsUpcomingMeetings
+            self.enablesSyncedLyrics = scene.enablesSyncedLyrics
         }
 
         /// 启动时把快照写回场景；有范围约束的字段要钳制，防止损坏 JSON 写入非法值
@@ -985,6 +1027,13 @@ public actor OmniPreferencesStore {
             scene.automationRules = automationRules
             scene.preferredLocalPluginID = preferredLocalPluginID
             scene.deskProfiles = deskProfiles
+            scene.autoSwitchInputSourceEnabled = autoSwitchInputSourceEnabled
+            scene.appInputSourceRules = appInputSourceRules
+            scene.showsLiveHUDFeedback = showsLiveHUDFeedback
+            scene.panelOpenAnimation = panelOpenAnimation
+            scene.includesPurgeableInUsedMemory = includesPurgeableInUsedMemory
+            scene.showsUpcomingMeetings = showsUpcomingMeetings
+            scene.enablesSyncedLyrics = enablesSyncedLyrics
         }
     }
 
@@ -1200,7 +1249,7 @@ public struct OmniSettingsTransferDocument: Codable, Equatable, Sendable {
     public init(
         preferences: OmniPreferencesStore.Preferences,
         exportedAt: Date = Date(),
-        appVersion: String = "1.0.3"
+        appVersion: String = "1.1.0"
     ) {
         self.schemaVersion = Self.currentSchemaVersion
         self.exportedAt = exportedAt
@@ -1321,6 +1370,13 @@ public struct OmniSettingsTransferPreview: Sendable, Equatable {
         record("appearance.automationRules.count", "\(current.appearance.automationRules.count)", "\(next.appearance.automationRules.count)")
         record("appearance.preferredLocalPluginID", current.appearance.preferredLocalPluginID ?? "auto", next.appearance.preferredLocalPluginID ?? "auto")
         record("appearance.deskProfiles.count", "\(current.appearance.deskProfiles.count)", "\(next.appearance.deskProfiles.count)")
+        record("appearance.autoSwitchInputSourceEnabled", "\(current.appearance.autoSwitchInputSourceEnabled)", "\(next.appearance.autoSwitchInputSourceEnabled)")
+        record("appearance.appInputSourceRules.count", "\(current.appearance.appInputSourceRules.count)", "\(next.appearance.appInputSourceRules.count)")
+        record("appearance.showsLiveHUDFeedback", "\(current.appearance.showsLiveHUDFeedback)", "\(next.appearance.showsLiveHUDFeedback)")
+        record("appearance.panelOpenAnimation", current.appearance.panelOpenAnimation.rawValue, next.appearance.panelOpenAnimation.rawValue)
+        record("appearance.includesPurgeableInUsedMemory", "\(current.appearance.includesPurgeableInUsedMemory)", "\(next.appearance.includesPurgeableInUsedMemory)")
+        record("appearance.showsUpcomingMeetings", "\(current.appearance.showsUpcomingMeetings)", "\(next.appearance.showsUpcomingMeetings)")
+        record("appearance.enablesSyncedLyrics", "\(current.appearance.enablesSyncedLyrics)", "\(next.appearance.enablesSyncedLyrics)")
         return OmniSettingsTransferPreview(document: importedDocument, diffItems: diffs)
     }
 }

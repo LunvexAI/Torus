@@ -8,7 +8,7 @@ set -euo pipefail
 APP_NAME="Torus"
 HELPER_NAME="TorusPowerHelper"
 BUNDLE_ID="com.torus.app"
-VERSION="${VERSION:-1.0.3}"
+VERSION="${VERSION:-1.1.0}"
 VERSION="${VERSION#v}"
 BUILD_DIR=".build/apple/Products/Release"
 DIST_DIR="dist"

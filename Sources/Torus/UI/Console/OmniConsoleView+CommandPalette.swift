@@ -82,7 +82,8 @@ extension OmniConsoleView {
         let catalog = OmniCommandPaletteEngine.buildCatalog(
             scene: scene,
             snippets: viewModel.clipboardSnippets,
-            aiAvailable: viewModel.appleIntelligenceStatus.isAvailable
+            aiAvailable: viewModel.appleIntelligenceStatus.isAvailable,
+            windows: viewModel.commandPaletteWindows
         )
         let matches = OmniCommandPaletteEngine.search(query: commandQuery, in: catalog, limit: 6)
         let clampedHighlight = matches.isEmpty ? 0 : min(highlightedCommandIndex, matches.count - 1)
@@ -260,6 +261,11 @@ extension OmniConsoleView {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .background(Color.primary.opacity(colorScheme == .dark ? 0.05 : 0.03))
+        .onAppear {
+            #if canImport(AppKit)
+            viewModel.commandPaletteWindows = OmniWindowManagerController.listSwitchableWindows()
+            #endif
+        }
         .onChange(of: commandQuery) { _, _ in
             highlightedCommandIndex = 0
             aiCommandPreviewActions = []

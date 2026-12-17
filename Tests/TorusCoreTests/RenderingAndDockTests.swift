@@ -1315,13 +1315,24 @@ final class RenderingAndDockTests: XCTestCase {
     }
 
     func testStatusBarStripLayoutTightSpacingAndHitTesting() {
-        XCTAssertEqual(OmniCapsuleSpacingPreset.ultraCompact.gapPt, 1.0)
-        XCTAssertEqual(OmniCapsuleSpacingPreset.compact.gapPt, 2.0)
-        XCTAssertEqual(OmniCapsuleSpacingPreset.comfortable.gapPt, 5.0)
+        XCTAssertEqual(OmniCapsuleSpacingPreset.ultraCompact.gapPt, 0.5)
+        XCTAssertEqual(OmniCapsuleSpacingPreset.compact.gapPt, 1.0)
+        XCTAssertEqual(OmniCapsuleSpacingPreset.comfortable.gapPt, 3.0)
+        XCTAssertEqual(OmniCapsuleSpacingPreset.ultraCompact.horizontalInsetPt, 0.0)
+        XCTAssertEqual(OmniCapsuleSpacingPreset.compact.horizontalInsetPt, 0.0)
+        XCTAssertEqual(OmniCapsuleSpacingPreset.comfortable.horizontalInsetPt, 1.0)
 
         let defaultScene = OmniSceneState()
         XCTAssertFalse(defaultScene.showsClipboardCapsule)
         XCTAssertEqual(defaultScene.capsuleSpacingPreset, .compact)
+
+        let singlePrimaryLayout = OmniStatusBarStripLayout.compute(
+            activeCapsules: [.primary],
+            iconSizePt: 24,
+            barHeight: 24,
+            spacing: defaultScene.capsuleSpacingPreset
+        )
+        XCTAssertEqual(singlePrimaryLayout.totalWidth, 22.0, accuracy: 0.001)
 
         let defaultLayout = OmniStatusBarStripLayout.compute(
             activeCapsules: [.clipboard, .primary],
@@ -1330,10 +1341,10 @@ final class RenderingAndDockTests: XCTestCase {
             spacing: defaultScene.capsuleSpacingPreset
         )
         XCTAssertEqual(defaultLayout.slots.map(\.kind), [.clipboard, .primary])
-        XCTAssertEqual(defaultLayout.totalWidth, 48.0, accuracy: 0.001)
-        XCTAssertEqual(defaultLayout.hitTest(pointX: 10), .clipboard)
-        XCTAssertEqual(defaultLayout.hitTest(pointX: 20), .clipboard)
-        XCTAssertEqual(defaultLayout.hitTest(pointX: 34), .primary)
+        XCTAssertEqual(defaultLayout.totalWidth, 39.0, accuracy: 0.001)
+        XCTAssertEqual(defaultLayout.hitTest(pointX: 9), .clipboard)
+        XCTAssertEqual(defaultLayout.hitTest(pointX: 18), .clipboard)
+        XCTAssertEqual(defaultLayout.hitTest(pointX: 28), .primary)
 
         let allFourLayout = OmniStatusBarStripLayout.compute(
             activeCapsules: [.clipboard, .focusMic, .vitals, .primary],
@@ -1342,22 +1353,21 @@ final class RenderingAndDockTests: XCTestCase {
             spacing: .ultraCompact
         )
         XCTAssertEqual(allFourLayout.slots.map(\.kind), [.clipboard, .focusMic, .vitals, .primary])
-        XCTAssertEqual(allFourLayout.totalWidth, 92.0, accuracy: 0.001)
+        XCTAssertEqual(allFourLayout.totalWidth, 79.5, accuracy: 0.001)
         XCTAssertEqual(allFourLayout.hitTest(pointX: 2), .clipboard)
-        XCTAssertEqual(allFourLayout.hitTest(pointX: 28), .focusMic)
-        XCTAssertEqual(allFourLayout.hitTest(pointX: 54), .vitals)
-        XCTAssertEqual(allFourLayout.hitTest(pointX: 80), .primary)
+        XCTAssertEqual(allFourLayout.hitTest(pointX: 24), .focusMic)
+        XCTAssertEqual(allFourLayout.hitTest(pointX: 46), .vitals)
+        XCTAssertEqual(allFourLayout.hitTest(pointX: 70), .primary)
 
-        // 剪贴板胶囊应与主图标保持一致的 1:1 槽宽与相近的视觉外框体量
-        XCTAssertEqual(
-            OmniStatusBarStripLayout.slotWidth(for: .clipboard, iconSizePt: 24.0),
-            OmniStatusBarStripLayout.slotWidth(for: .primary, iconSizePt: 24.0),
-            accuracy: 0.001
-        )
+        // 剪贴板胶囊槽宽应裁除左右多余白边、比 24pt 更紧凑且垂直与主体外框完整无裁切
+        let clipboardSlotW = OmniStatusBarStripLayout.slotWidth(for: .clipboard, iconSizePt: 24.0)
+        let primarySlotW = OmniStatusBarStripLayout.slotWidth(for: .primary, iconSizePt: 24.0)
+        XCTAssertEqual(clipboardSlotW, 19.0, accuracy: 0.001)
+        XCTAssertEqual(primarySlotW, 22.0, accuracy: 0.001)
 
         #if canImport(AppKit)
         let activeLayers = OmniWidgetRenderer.renderClipboardCapsuleLayers(
-            size: CGSize(width: 24, height: 24),
+            size: CGSize(width: clipboardSlotW, height: 24),
             scene: defaultScene,
             isPaused: false
         )
@@ -1375,11 +1385,11 @@ final class RenderingAndDockTests: XCTestCase {
                     bottomHit = true
                 }
             }
-            XCTAssertTrue(topHit && bottomHit, "放大后的剪贴板图标顶部板夹与底部外框应饱满填满 1:1 槽位")
+            XCTAssertTrue(topHit && bottomHit, "紧凑横向宽度下的剪贴板图标顶部板夹与底部外框应饱满完整且无上下裁切")
         }
 
         let pausedLayers = OmniWidgetRenderer.renderClipboardCapsuleLayers(
-            size: CGSize(width: 22, height: 22),
+            size: CGSize(width: 18, height: 22),
             scene: defaultScene,
             isPaused: true
         )
@@ -1479,11 +1489,11 @@ final class RenderingAndDockTests: XCTestCase {
             XCTFail("应包含 network / cpu / primary 三个槽位")
             return
         }
-        XCTAssertGreaterThanOrEqual(netSlot.frame.width, 34.0)
-        XCTAssertGreaterThanOrEqual(cpuSlot.frame.width, 26.0)
+        XCTAssertGreaterThanOrEqual(netSlot.frame.width, 30.0)
+        XCTAssertGreaterThanOrEqual(cpuSlot.frame.width, 23.0)
         XCTAssertGreaterThan(netSlot.frame.width, cpuSlot.frame.width)
         XCTAssertGreaterThan(cpuSlot.frame.width, primarySlot.frame.width)
-        XCTAssertEqual(primarySlot.frame.width, 22.0, accuracy: 0.1)
+        XCTAssertEqual(primarySlot.frame.width, 20.0, accuracy: 0.1)
 
         for slot in layout.slots {
             XCTAssertEqual(layout.hitTest(pointX: slot.frame.midX), slot.kind)
@@ -1657,13 +1667,13 @@ final class RenderingAndDockTests: XCTestCase {
         let defaultScene = OmniSceneState()
         XCTAssertEqual(defaultScene.primaryIconStyle, .prismCapsule, "全新默认菜单栏主图标应为棱镜双轨胶囊")
 
-        // 1. 宽度计算：三种主图标原型（方环仪表、双弧环枢与经典三合一微环）保持完全统一的正方形占位
+        // 1. 宽度计算：三种主图标原型（方环仪表、双弧环枢与经典三合一微环）保持完全统一的紧致占位
         let prismW = OmniStatusBarStripLayout.slotWidth(for: .primary, iconSizePt: 24, primaryIconStyle: .prismCapsule)
         let splitW = OmniStatusBarStripLayout.slotWidth(for: .primary, iconSizePt: 24, primaryIconStyle: .splitTorus)
         let classicW = OmniStatusBarStripLayout.slotWidth(for: .primary, iconSizePt: 24, primaryIconStyle: .classicRing)
-        XCTAssertEqual(prismW, 24.0, accuracy: 0.001)
-        XCTAssertEqual(splitW, 24.0, accuracy: 0.001)
-        XCTAssertEqual(classicW, 24.0, accuracy: 0.001)
+        XCTAssertEqual(prismW, 22.0, accuracy: 0.001)
+        XCTAssertEqual(splitW, 22.0, accuracy: 0.001)
+        XCTAssertEqual(classicW, 22.0, accuracy: 0.001)
 
         // 2. 三种主图标原型均应生成有效模板图像且像素显著不同，且按需输出 Chromatic 叠层
         #if canImport(AppKit)

@@ -392,9 +392,11 @@ public struct OmniClipboardPreferences: Sendable, Equatable, Hashable, Codable {
     public var deleteShortcut: OmniHotKeyCombo?
     public var togglePreviewShortcut: OmniHotKeyCombo?
     public var pinOrder: [String]
-    // 6. 截屏自动收拢防桌面凌乱
+    // 6. 截屏自动收拢防桌面凌乱与安全策略
     public var autoCollectScreenshots: Bool
     public var movesCollectedScreenshotsToTrash: Bool
+    public var moveReusedToTop: Bool
+    public var encryptLocalStorage: Bool
 
     public init(
         saveFiles: Bool = true,
@@ -442,7 +444,9 @@ public struct OmniClipboardPreferences: Sendable, Equatable, Hashable, Codable {
         togglePreviewShortcut: OmniHotKeyCombo? = OmniHotKeyCombo(keyCode: 49, modifiers: OmniHotKeyCombo.controlMask),
         pinOrder: [String] = [],
         autoCollectScreenshots: Bool = false,
-        movesCollectedScreenshotsToTrash: Bool = false
+        movesCollectedScreenshotsToTrash: Bool = false,
+        moveReusedToTop: Bool = true,
+        encryptLocalStorage: Bool = false
     ) {
         self.saveFiles = saveFiles
         self.saveImages = saveImages
@@ -490,6 +494,8 @@ public struct OmniClipboardPreferences: Sendable, Equatable, Hashable, Codable {
         self.pinOrder = pinOrder
         self.autoCollectScreenshots = autoCollectScreenshots
         self.movesCollectedScreenshotsToTrash = movesCollectedScreenshotsToTrash
+        self.moveReusedToTop = moveReusedToTop
+        self.encryptLocalStorage = encryptLocalStorage
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -506,6 +512,7 @@ public struct OmniClipboardPreferences: Sendable, Equatable, Hashable, Codable {
         case clearOnQuit, clearSystemClipboardOnClear, suppressClearAlert
         case pinShortcut, deleteShortcut, togglePreviewShortcut, pinOrder
         case autoCollectScreenshots, movesCollectedScreenshotsToTrash
+        case moveReusedToTop, encryptLocalStorage
     }
 
     public init(from decoder: any Decoder) throws {
@@ -557,7 +564,9 @@ public struct OmniClipboardPreferences: Sendable, Equatable, Hashable, Codable {
             togglePreviewShortcut: c.contains(.togglePreviewShortcut) ? try c.decodeIfPresent(OmniHotKeyCombo.self, forKey: .togglePreviewShortcut) : d.togglePreviewShortcut,
             pinOrder: try c.decodeIfPresent([String].self, forKey: .pinOrder) ?? d.pinOrder,
             autoCollectScreenshots: try c.decodeIfPresent(Bool.self, forKey: .autoCollectScreenshots) ?? d.autoCollectScreenshots,
-            movesCollectedScreenshotsToTrash: try c.decodeIfPresent(Bool.self, forKey: .movesCollectedScreenshotsToTrash) ?? d.movesCollectedScreenshotsToTrash
+            movesCollectedScreenshotsToTrash: try c.decodeIfPresent(Bool.self, forKey: .movesCollectedScreenshotsToTrash) ?? d.movesCollectedScreenshotsToTrash,
+            moveReusedToTop: try c.decodeIfPresent(Bool.self, forKey: .moveReusedToTop) ?? d.moveReusedToTop,
+            encryptLocalStorage: try c.decodeIfPresent(Bool.self, forKey: .encryptLocalStorage) ?? d.encryptLocalStorage
         )
     }
 }

@@ -28,7 +28,7 @@
 
 <p>
   <strong><a href="https://torus.lunvexai.com">官方網站（線上實驗室）</a></strong> &nbsp;·&nbsp;
-  <strong><a href="https://github.com/LunvexAI/Torus/releases/latest">下載 v1.0.3 DMG 安裝檔</a></strong> &nbsp;·&nbsp;
+  <strong><a href="https://github.com/LunvexAI/Torus/releases/latest">下載 v1.1.0 DMG 安裝檔</a></strong> &nbsp;·&nbsp;
   <a href="docs/zh-Hant/INSTALL_GUIDE.md">安裝與自簽名指南</a> &nbsp;·&nbsp;
   <a href="#實機預覽">實機預覽</a> &nbsp;·&nbsp;
   <a href="#11-大模組與-13-類可選膠囊">功能矩陣</a> &nbsp;·&nbsp;
@@ -181,7 +181,7 @@
 
 ## 快速開始與常見問題
 
-1. 自 [GitHub Releases](https://github.com/LunvexAI/Torus/releases/latest) 下載 `Torus-1.0.3.dmg` 並將 **Torus.app** 拖入 **Applications**。
+1. 自 [GitHub Releases](https://github.com/LunvexAI/Torus/releases/latest) 下載 `Torus-1.1.0.dmg` 並將 **Torus.app** 拖入 **Applications**。
 2. 首次開啟因社群版採用純 Ad-hoc 簽名，請於終端機執行一次：
    ```bash
    xattr -cr /Applications/Torus.app && open /Applications/Torus.app
@@ -192,7 +192,7 @@
    git clone https://github.com/LunvexAI/Torus.git && cd Torus
    bash scripts/verify-local.sh
    bash scripts/release-preflight.sh
-   VERSION=1.0.3 REQUIRE_SIGNING=0 bash scripts/release.sh
+   VERSION=1.1.0 REQUIRE_SIGNING=0 bash scripts/release.sh
    ```
 
 ---

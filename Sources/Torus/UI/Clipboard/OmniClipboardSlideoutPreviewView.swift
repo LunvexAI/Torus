@@ -155,6 +155,7 @@ public struct OmniClipboardSlideoutPreviewView: View {
     public let onSearchByTag: @MainActor (String) -> Void
     public let onSmartSaveSnippetWithAI: @MainActor (OmniClipboardEntry) async -> OmniAISnippetSuggestion?
     public let onPinToScreen: @MainActor (OmniClipboardEntry) -> Void
+    public let onShareViaAirDrop: @MainActor (OmniClipboardEntry) -> Void
     public let onTogglePin: @MainActor (OmniClipboardEntry) -> Void
     public let onEditEntry: @MainActor (OmniClipboardEntry) -> Void
     public let onDeleteEntry: @MainActor (OmniClipboardEntry) -> Void
@@ -200,6 +201,7 @@ public struct OmniClipboardSlideoutPreviewView: View {
         onSearchByTag: @escaping @MainActor (String) -> Void = { _ in },
         onSmartSaveSnippetWithAI: @escaping @MainActor (OmniClipboardEntry) async -> OmniAISnippetSuggestion? = { _ in nil },
         onPinToScreen: @escaping @MainActor (OmniClipboardEntry) -> Void = { _ in },
+        onShareViaAirDrop: @escaping @MainActor (OmniClipboardEntry) -> Void = { _ in },
         onTogglePin: @escaping @MainActor (OmniClipboardEntry) -> Void,
         onEditEntry: @escaping @MainActor (OmniClipboardEntry) -> Void,
         onDeleteEntry: @escaping @MainActor (OmniClipboardEntry) -> Void,
@@ -224,6 +226,7 @@ public struct OmniClipboardSlideoutPreviewView: View {
         self.onSearchByTag = onSearchByTag
         self.onSmartSaveSnippetWithAI = onSmartSaveSnippetWithAI
         self.onPinToScreen = onPinToScreen
+        self.onShareViaAirDrop = onShareViaAirDrop
         self.onTogglePin = onTogglePin
         self.onEditEntry = onEditEntry
         self.onDeleteEntry = onDeleteEntry
@@ -452,6 +455,18 @@ public struct OmniClipboardSlideoutPreviewView: View {
                             .buttonStyle(.plain)
                             .help(OmniL10n.tr("clipboard.preview.pinToScreen"))
                         }
+
+                        Button {
+                            onShareViaAirDrop(entry)
+                        } label: {
+                            Image(systemName: "paperplane.fill")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(brandAccent)
+                                .frame(width: 24, height: 24)
+                                .omniGlassCapsule(tint: brandAccent.opacity(0.14), interactive: true, fallbackFillOpacity: 0.08)
+                        }
+                        .buttonStyle(.plain)
+                        .help(OmniL10n.tr("clipboard.preview.shareAirDrop"))
 
                         Button {
                             onTogglePin(entry)

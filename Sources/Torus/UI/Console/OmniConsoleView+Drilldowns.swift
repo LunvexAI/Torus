@@ -974,6 +974,112 @@ extension OmniConsoleView {
             .padding(12)
             .omniGlassCard(cornerRadius: 12)
 
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Label(OmniL10n.tr("console.drill.input.autoSwitchTitle"), systemImage: "app.badge.checkmark")
+                        .font(.system(size: 13, weight: .bold))
+                    Spacer()
+                    Toggle(
+                        "",
+                        isOn: Binding(
+                            get: { scene.autoSwitchInputSourceEnabled },
+                            set: { viewModel.onUpdateAutoSwitchInputSourceEnabled($0) }
+                        )
+                    )
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                }
+
+                if let recentApp = viewModel.lastActiveExternalApp,
+                   let activeSource = scene.inputSources.first(where: \.isCurrent) {
+                    Button {
+                        let rule = OmniAppInputSourceRule(
+                            bundleIdentifier: recentApp.bundleID,
+                            appName: recentApp.name,
+                            inputSourceID: activeSource.id,
+                            inputSourceName: activeSource.localizedName,
+                            isEnabled: true
+                        )
+                        if !scene.autoSwitchInputSourceEnabled {
+                            viewModel.onUpdateAutoSwitchInputSourceEnabled(true)
+                        }
+                        viewModel.onUpsertAppInputSourceRule(rule)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "plus.circle.fill")
+                                .font(.caption)
+                                .foregroundStyle(brandAccent)
+                            Text(
+                                OmniL10n.trFormat(
+                                    "console.drill.input.bindRecentApp",
+                                    recentApp.name,
+                                    activeSource.localizedName
+                                )
+                            )
+                            .font(.caption.weight(.medium))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            Spacer()
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(brandAccent.opacity(colorScheme == .dark ? 0.14 : 0.08))
+                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                if scene.appInputSourceRules.isEmpty {
+                    Text(OmniL10n.tr("console.drill.input.autoSwitchEmpty"))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Divider()
+                    ForEach(scene.appInputSourceRules) { rule in
+                        HStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 1.5) {
+                                Text(rule.appName)
+                                    .font(.caption.weight(.semibold))
+                                    .lineLimit(1)
+                                Text("\(rule.bundleIdentifier) -> \(rule.inputSourceName)")
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                            }
+                            Spacer()
+                            Toggle(
+                                "",
+                                isOn: Binding(
+                                    get: { rule.isEnabled },
+                                    set: { viewModel.onToggleAppInputSourceRule(rule.id, $0) }
+                                )
+                            )
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                            .controlSize(.mini)
+                            Button {
+                                viewModel.onRemoveAppInputSourceRule(rule.id)
+                            } label: {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 10.5))
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 20, height: 20)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .help(OmniL10n.tr("console.drill.input.deleteRule"))
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+            }
+            .padding(12)
+            .omniGlassCard(cornerRadius: 12)
+
             HStack {
                 Button(OmniL10n.tr("btn.keyboardSettings")) {
                     viewModel.onOpenSystemSettings("x-apple.systempreferences:com.apple.Keyboard-Settings.extension")
@@ -1320,11 +1426,41 @@ extension OmniConsoleView {
                     detailKVRow(OmniL10n.tr("console.drill.vitals.cpuFreq"), String(format: "%.2f GHz", ghz))
                 }
                 detailKVRow(OmniL10n.tr("console.drill.vitals.cpuTotal"), String(format: "%.1f%%", vitals.cpuUsagePercent))
+                if let maxTemp = vitals.cpuMaxTemperatureCelsius {
+                    detailKVRow(OmniL10n.tr("console.drill.vitals.cpuMaxTemp"), String(format: "%.0f°C", maxTemp))
+                }
+                if vitals.performanceCoreCount > 0 || vitals.efficiencyCoreCount > 0 {
+                    HStack(spacing: 8) {
+                        if vitals.performanceCoreCount > 0 {
+                            vitalsClusterMiniCard(
+                                title: OmniL10n.tr("console.drill.vitals.pCores"),
+                                coreCount: vitals.performanceCoreCount,
+                                usagePercent: vitals.performanceCoreUsagePercent,
+                                tint: brandAccent
+                            )
+                        }
+                        if vitals.efficiencyCoreCount > 0 {
+                            vitalsClusterMiniCard(
+                                title: OmniL10n.tr("console.drill.vitals.eCores"),
+                                coreCount: vitals.efficiencyCoreCount,
+                                usagePercent: vitals.efficiencyCoreUsagePercent,
+                                tint: .cyan
+                            )
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
                 detailKVRow(
                     OmniL10n.tr("console.drill.vitals.cpuBreakdown"),
                     String(format: "User %.1f%% / Sys %.1f%%", vitals.cpuUserPercent, vitals.cpuSystemPercent)
                 )
-                detailKVRow(OmniL10n.tr("console.drill.vitals.cores"), "\(vitals.cpuCoreCount)")
+                let coresValue: String = {
+                    if let summary = vitals.coreCompositionSummary {
+                        return "\(vitals.cpuCoreCount) (\(summary))"
+                    }
+                    return "\(vitals.cpuCoreCount)"
+                }()
+                detailKVRow(OmniL10n.tr("console.drill.vitals.cores"), coresValue)
                 detailKVRow(
                     OmniL10n.tr("console.drill.vitals.loadAvg"),
                     String(format: "%.2f / %.2f / %.2f", vitals.loadAverage1m, vitals.loadAverage5m, vitals.loadAverage15m)
@@ -1349,17 +1485,23 @@ extension OmniConsoleView {
                 Label(OmniL10n.tr("console.drill.vitals.memSection"), systemImage: "memorychip")
                     .font(.system(size: 13, weight: .bold))
                 Divider()
+                let effectiveMemUsed = vitals.effectiveMemoryUsedBytes(includingPurgeable: scene.includesPurgeableInUsedMemory)
+                let effectiveMemFrac = vitals.effectiveMemoryUsedFraction(includingPurgeable: scene.includesPurgeableInUsedMemory)
                 detailKVRow(
                     OmniL10n.tr("console.drill.vitals.memUsed"),
-                    "\(OmniSystemVitalsSnapshot.formatByteSize(vitals.memoryUsedBytes)) / \(OmniSystemVitalsSnapshot.formatByteSize(vitals.memoryTotalBytes))"
+                    "\(OmniSystemVitalsSnapshot.formatByteSize(effectiveMemUsed)) / \(OmniSystemVitalsSnapshot.formatByteSize(vitals.memoryTotalBytes))"
                 )
-                ProgressView(value: vitals.memoryUsedFraction)
+                ProgressView(value: effectiveMemFrac)
                     .tint(vitals.memoryPressure == .critical ? .red : (vitals.memoryPressure == .warning ? .orange : .green))
                 OmniMiniSparklineBars(values: vitals.memoryHistory, maxScale: 100, tint: vitals.memoryPressure == .critical ? .red : brandAccent)
                 detailKVRow(OmniL10n.tr("console.drill.vitals.memApp"), OmniSystemVitalsSnapshot.formatByteSize(vitals.memoryAppBytes))
                 detailKVRow(OmniL10n.tr("console.drill.vitals.memWired"), OmniSystemVitalsSnapshot.formatByteSize(vitals.memoryWiredBytes))
                 detailKVRow(OmniL10n.tr("console.drill.vitals.memCompressed"), OmniSystemVitalsSnapshot.formatByteSize(vitals.memoryCompressedBytes))
                 detailKVRow(OmniL10n.tr("console.drill.vitals.memCached"), OmniSystemVitalsSnapshot.formatByteSize(vitals.memoryCachedBytes))
+                let purgeableText = scene.includesPurgeableInUsedMemory
+                    ? "\(OmniSystemVitalsSnapshot.formatByteSize(vitals.memoryPurgeableBytes)) · \(OmniL10n.tr("console.drill.vitals.memPurgeableIncluded"))"
+                    : OmniSystemVitalsSnapshot.formatByteSize(vitals.memoryPurgeableBytes)
+                detailKVRow(OmniL10n.tr("console.drill.vitals.memPurgeable"), purgeableText)
                 detailKVRow(
                     OmniL10n.tr("console.drill.vitals.memSwap"),
                     "\(OmniSystemVitalsSnapshot.formatByteSize(vitals.swapUsedBytes)) / \(OmniSystemVitalsSnapshot.formatByteSize(vitals.swapTotalBytes))"
@@ -1463,8 +1605,22 @@ extension OmniConsoleView {
             .id(OmniVitalsFocusSection.temperature)
 
             VStack(alignment: .leading, spacing: 8) {
-                Label(OmniL10n.tr("console.drill.vitals.diskSection"), systemImage: "internaldrive")
-                    .font(.system(size: 13, weight: .bold))
+                HStack(spacing: 6) {
+                    Label(OmniL10n.tr("console.drill.vitals.diskSection"), systemImage: "internaldrive")
+                        .font(.system(size: 13, weight: .bold))
+                    Spacer()
+                    let ejectableVolumes = OmniVolumeEjector.ejectableVolumes(from: vitals.mountedVolumes)
+                    if !ejectableVolumes.isEmpty {
+                        Button {
+                            viewModel.onEjectAllExternalVolumes()
+                        } label: {
+                            Label(OmniL10n.tr("console.drill.vitals.ejectAllExternal"), systemImage: "eject.fill")
+                                .font(.caption2.weight(.semibold))
+                        }
+                        .controlSize(.mini)
+                        .omniGlassActionButton(prominent: false)
+                    }
+                }
                 Divider()
                 if vitals.mountedVolumes.isEmpty {
                     let usedDisk = vitals.diskTotalBytes >= vitals.diskAvailableBytes
@@ -1480,7 +1636,7 @@ extension OmniConsoleView {
                     ForEach(Array(vitals.mountedVolumes.enumerated()), id: \.element.id) { idx, vol in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(spacing: 5) {
-                                Image(systemName: vol.isRemovable ? "externaldrive.fill" : "internaldrive.fill")
+                                Image(systemName: vol.isEjectable ? "externaldrive.fill" : "internaldrive.fill")
                                     .font(.caption2)
                                     .foregroundStyle(vol.isRootVolume ? brandAccent : Color.secondary)
                                 Text(vol.name)
@@ -1498,6 +1654,28 @@ extension OmniConsoleView {
                                 Text("\(OmniSystemVitalsSnapshot.formatByteSize(vol.usedBytes)) / \(OmniSystemVitalsSnapshot.formatByteSize(vol.totalBytes))")
                                     .font(.caption2.monospacedDigit())
                                     .foregroundStyle(.secondary)
+                                if vol.isEjectable {
+                                    let isEjecting = viewModel.ejectingVolumePaths.contains(vol.mountPath)
+                                    if isEjecting {
+                                        ProgressView()
+                                            .controlSize(.mini)
+                                            .frame(width: 18, height: 18)
+                                    } else {
+                                        Button {
+                                            viewModel.onEjectVolume(vol.mountPath, vol.name)
+                                        } label: {
+                                            Image(systemName: "eject.fill")
+                                                .font(.system(size: 10, weight: .semibold))
+                                                .foregroundStyle(brandAccent)
+                                                .frame(width: 20, height: 18)
+                                                .background(brandAccent.opacity(colorScheme == .dark ? 0.16 : 0.10))
+                                                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                                                .contentShape(Rectangle())
+                                        }
+                                        .buttonStyle(.plain)
+                                        .help(OmniL10n.tr("console.drill.vitals.ejectVolume"))
+                                    }
+                                }
                             }
                             ProgressView(value: vol.usedFraction)
                                 .tint(vol.usedFraction >= 0.85 ? .red : brandAccent)
@@ -1541,7 +1719,15 @@ extension OmniConsoleView {
                 onOpenActivityMonitor: { viewModel.onOpenActivityMonitor() }
             )
             .id(OmniVitalsFocusSection.processes)
+
+            OmniSystemMaintenanceAndCleanupCardView(
+                viewModel: viewModel,
+                brandAccent: brandAccent
+            )
             }
+        }
+        .onAppear {
+            viewModel.onRefreshMaintenanceState()
         }
     }
 
@@ -1556,6 +1742,360 @@ extension OmniConsoleView {
         default:
             return raw
         }
+    }
+
+    @ViewBuilder
+    private func vitalsClusterMiniCard(
+        title: String,
+        coreCount: Int,
+        usagePercent: Double?,
+        tint: Color
+    ) -> some View {
+        let clampedFraction = max(0.0, min(1.0, (usagePercent ?? 0.0) / 100.0))
+        let pctText = usagePercent.map { String(format: "%.0f%%", $0) } ?? "--"
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 4) {
+                Text(title)
+                    .font(.system(size: 11, weight: .semibold))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Text(OmniL10n.trFormat("console.drill.vitals.coreCountBadge", coreCount))
+                    .font(.system(size: 10, weight: .medium).monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            Text(pctText)
+                .font(.system(size: 15, weight: .bold).monospacedDigit())
+                .foregroundStyle(.primary)
+            ProgressView(value: clampedFraction)
+                .tint(tint)
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color.primary.opacity(0.05))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.7)
+        )
+    }
+}
+
+@MainActor
+private struct OmniSystemMaintenanceAndCleanupCardView: View {
+    @ObservedObject var viewModel: OmniConsoleViewModel
+    let brandAccent: Color
+
+    @State private var selectedCleanupPaths: Set<String> = []
+    @State private var confirmEmptyTrash = false
+    @State private var confirmQuitAll = false
+    @State private var isDropTargeted = false
+
+    var body: some View {
+        let entries = viewModel.storageCleanupEntries
+        let selectedEntries = entries.filter { selectedCleanupPaths.contains($0.id) }
+        let selectedTotalBytes = selectedEntries.reduce(UInt64(0)) { $0 &+ $1.byteSize }
+
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 6) {
+                Label(OmniL10n.tr("maintenance.section.title"), systemImage: "wrench.and.screwdriver.fill")
+                    .font(.system(size: 13, weight: .bold))
+                Spacer()
+                Button {
+                    viewModel.onScanStorageCleanup()
+                } label: {
+                    if viewModel.isScanningStorageCleanup {
+                        ProgressView()
+                            .controlSize(.mini)
+                    } else {
+                        Text(OmniL10n.tr("maintenance.storage.scanButton"))
+                            .font(.caption2.weight(.semibold))
+                    }
+                }
+                .controlSize(.mini)
+                .disabled(viewModel.isScanningStorageCleanup)
+            }
+
+            Divider()
+
+            // 系统开关维护快捷操作网格
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
+                maintenanceToggleButton(
+                    title: OmniL10n.tr("maintenance.action.stageManager"),
+                    symbol: "squares.leading.rectangle",
+                    isActive: viewModel.maintenanceState.isStageManagerEnabled
+                ) {
+                    viewModel.onToggleStageManager()
+                }
+                maintenanceToggleButton(
+                    title: OmniL10n.tr("maintenance.action.hiddenFiles"),
+                    symbol: "eye",
+                    isActive: viewModel.maintenanceState.showsHiddenFiles
+                ) {
+                    viewModel.onToggleHiddenFiles()
+                }
+                maintenanceToggleButton(
+                    title: OmniL10n.tr("maintenance.action.dockAutoHide"),
+                    symbol: "dock.rectangle",
+                    isActive: viewModel.maintenanceState.isDockAutoHideEnabled
+                ) {
+                    viewModel.onToggleDockAutoHide()
+                }
+                maintenanceToggleButton(
+                    title: OmniL10n.tr("maintenance.action.colorPicker"),
+                    symbol: "eyedropper",
+                    isActive: false
+                ) {
+                    viewModel.onPickScreenColor()
+                }
+            }
+
+            HStack(spacing: 6) {
+                if confirmEmptyTrash {
+                    Button(OmniL10n.tr("maintenance.action.emptyTrashConfirm")) {
+                        confirmEmptyTrash = false
+                        viewModel.onEmptyTrash()
+                    }
+                    .omniGlassActionButton(prominent: true, tint: .red, placement: .listRow)
+                    .controlSize(.mini)
+                    Button(OmniL10n.tr("console.bt.powerOffConfirm.btn.cancel")) {
+                        confirmEmptyTrash = false
+                    }
+                    .controlSize(.mini)
+                } else {
+                    Button {
+                        confirmEmptyTrash = true
+                    } label: {
+                        Label(
+                            OmniL10n.trFormat(
+                                "maintenance.action.emptyTrashWithSize",
+                                OmniSystemVitalsSnapshot.formatByteSize(viewModel.maintenanceState.trashByteSize)
+                            ),
+                            systemImage: "trash"
+                        )
+                        .font(.caption2.weight(.semibold))
+                    }
+                    .controlSize(.mini)
+                    .omniGlassActionButton(prominent: false)
+                }
+
+                Spacer(minLength: 4)
+
+                if confirmQuitAll {
+                    Button(OmniL10n.tr("maintenance.action.quitAllConfirm")) {
+                        confirmQuitAll = false
+                        viewModel.onQuitAllApps()
+                    }
+                    .omniGlassActionButton(prominent: true, tint: .orange, placement: .listRow)
+                    .controlSize(.mini)
+                    Button(OmniL10n.tr("console.bt.powerOffConfirm.btn.cancel")) {
+                        confirmQuitAll = false
+                    }
+                    .controlSize(.mini)
+                } else {
+                    Button {
+                        confirmQuitAll = true
+                    } label: {
+                        Label(OmniL10n.tr("maintenance.action.quitAllApps"), systemImage: "xmark.rectangle.portrait")
+                            .font(.caption2.weight(.semibold))
+                    }
+                    .controlSize(.mini)
+                    .omniGlassActionButton(prominent: false)
+                }
+            }
+
+            Divider()
+
+            // 应用隔离属性 (com.apple.quarantine) 检查与修复
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Text(OmniL10n.tr("maintenance.quarantine.title"))
+                        .font(.caption.weight(.semibold))
+                    Spacer()
+                    Button(OmniL10n.tr("maintenance.quarantine.chooseApp")) {
+                        viewModel.onBrowseQuarantineApp()
+                    }
+                    .controlSize(.mini)
+                }
+                if let inspection = viewModel.quarantinedInspection {
+                    HStack(spacing: 6) {
+                        Image(systemName: inspection.hasQuarantineAttribute ? "exclamationmark.shield.fill" : "checkmark.shield.fill")
+                            .foregroundStyle(inspection.hasQuarantineAttribute ? .orange : .green)
+                            .font(.caption)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(inspection.appName)
+                                .font(.caption.weight(.semibold))
+                                .lineLimit(1)
+                            if inspection.hasQuarantineAttribute {
+                                Text(
+                                    OmniL10n.trFormat(
+                                        "maintenance.quarantine.detected",
+                                        inspection.agentName ?? "macOS Gatekeeper"
+                                    )
+                                )
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                            } else {
+                                Text(OmniL10n.tr("maintenance.quarantine.clean"))
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer()
+                        if inspection.hasQuarantineAttribute {
+                            Button(OmniL10n.tr("maintenance.quarantine.repairButton")) {
+                                viewModel.onRepairQuarantine(URL(fileURLWithPath: inspection.targetPath))
+                            }
+                            .omniGlassActionButton(prominent: true, tint: .orange, placement: .listRow)
+                            .controlSize(.mini)
+                        }
+                    }
+                    .padding(7)
+                    .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                } else {
+                    Text(OmniL10n.tr("maintenance.quarantine.dropHint"))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .padding(7)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .strokeBorder(
+                                    isDropTargeted ? brandAccent : Color.primary.opacity(0.15),
+                                    style: StrokeStyle(lineWidth: 1, dash: [4, 3])
+                                )
+                        )
+                }
+            }
+            .onDrop(of: ["public.file-url"], isTargeted: $isDropTargeted) { providers in
+                guard let first = providers.first else { return false }
+                first.loadItem(forTypeIdentifier: "public.file-url", options: nil) { item, _ in
+                    if let data = item as? Data,
+                       let url = URL(dataRepresentation: data, relativeTo: nil) {
+                        Task { @MainActor in
+                            viewModel.onInspectQuarantineURL(url)
+                        }
+                    }
+                }
+                return true
+            }
+
+            // 开发缓存与下载大文件扫描结果列表
+            if !entries.isEmpty {
+                Divider()
+                HStack(spacing: 6) {
+                    Text(OmniL10n.trFormat("maintenance.storage.foundCount", entries.count))
+                        .font(.caption.weight(.semibold))
+                    Spacer()
+                    Button(
+                        selectedCleanupPaths.count == entries.count
+                            ? OmniL10n.tr("maintenance.storage.deselectAll")
+                            : OmniL10n.tr("maintenance.storage.selectAll")
+                    ) {
+                        if selectedCleanupPaths.count == entries.count {
+                            selectedCleanupPaths.removeAll()
+                        } else {
+                            selectedCleanupPaths = Set(entries.map(\.id))
+                        }
+                    }
+                    .controlSize(.mini)
+                }
+
+                VStack(spacing: 4) {
+                    ForEach(entries.prefix(15)) { entry in
+                        let checked = selectedCleanupPaths.contains(entry.id)
+                        Button {
+                            if checked {
+                                selectedCleanupPaths.remove(entry.id)
+                            } else {
+                                selectedCleanupPaths.insert(entry.id)
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: checked ? "checkmark.circle.fill" : "circle")
+                                    .font(.caption)
+                                    .foregroundStyle(checked ? brandAccent : .secondary)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(entry.name)
+                                        .font(.caption2.weight(.medium))
+                                        .lineLimit(1)
+                                    Text(OmniL10n.tr("maintenance.storage.cat." + entry.category.rawValue))
+                                        .font(.system(size: 9))
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text(OmniSystemVitalsSnapshot.formatByteSize(entry.byteSize))
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 4)
+                            .background(Color.primary.opacity(checked ? 0.07 : 0.03), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                if !selectedEntries.isEmpty {
+                    Button {
+                        let targets = selectedEntries
+                        selectedCleanupPaths.removeAll()
+                        viewModel.onTrashStorageCleanupEntries(targets)
+                    } label: {
+                        Text(
+                            OmniL10n.trFormat(
+                                "maintenance.storage.trashSelected",
+                                selectedEntries.count,
+                                OmniSystemVitalsSnapshot.formatByteSize(selectedTotalBytes)
+                            )
+                        )
+                        .font(.caption.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                    }
+                    .omniGlassActionButton(prominent: true, tint: .red)
+                    .controlSize(.small)
+                }
+            }
+        }
+        .padding(12)
+        .omniGlassCard(cornerRadius: 12)
+    }
+
+    @ViewBuilder
+    private func maintenanceToggleButton(
+        title: String,
+        symbol: String,
+        isActive: Bool,
+        action: @escaping @MainActor () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: symbol)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(isActive ? brandAccent : .secondary)
+                Text(title)
+                    .font(.caption2.weight(isActive ? .semibold : .medium))
+                    .lineLimit(1)
+                Spacer(minLength: 2)
+                if isActive {
+                    Circle()
+                        .fill(brandAccent)
+                        .frame(width: 5, height: 5)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background((isActive ? brandAccent.opacity(0.14) : Color.primary.opacity(0.05)), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .strokeBorder(isActive ? brandAccent.opacity(0.35) : Color.primary.opacity(0.08), lineWidth: 0.7)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -1720,9 +2260,25 @@ private struct OmniTopProcessesCardView: View {
                 ForEach(activeList) { item in
                     let isArmed = (armedProcessID == item.id)
                     HStack(spacing: 6) {
+                        #if canImport(AppKit)
+                        if let appIcon = OmniRunningAppIconCache.icon(forPID: item.primaryPID, fallbackName: item.name) {
+                            Image(nsImage: appIcon)
+                                .resizable()
+                                .interpolation(.high)
+                                .frame(width: 14, height: 14)
+                                .clipShape(RoundedRectangle(cornerRadius: 3.5, style: .continuous))
+                        } else {
+                            Image(systemName: "app.fill")
+                                .font(.caption2)
+                                .foregroundStyle(accent)
+                                .frame(width: 14, height: 14)
+                        }
+                        #else
                         Image(systemName: "app.fill")
                             .font(.caption2)
                             .foregroundStyle(accent)
+                            .frame(width: 14, height: 14)
+                        #endif
                         Text(item.name)
                             .font(.caption.weight(.medium))
                             .lineLimit(1)
@@ -1832,26 +2388,44 @@ private enum OmniRunningAppIconCache {
 private struct OmniStartupItemsDrilldownView: View {
     @ObservedObject var viewModel: OmniConsoleViewModel
     @State private var selectedDomainFilter: OmniStartupItemDomain? = nil
+    @State private var filterMode: OmniStartupFilterMode = .all
+    @State private var searchText: String = ""
     @State private var pendingTrashID: String?
+    @State private var expandedPlistItemID: String?
+    @State private var expandedPlistXML: String?
 
     private var filteredItems: [OmniStartupItem] {
-        if let filter = selectedDomainFilter {
-            return viewModel.startupItems.filter { $0.domain == filter }
-        }
-        return viewModel.startupItems
+        OmniStartupItemsParser.filterItems(
+            viewModel.startupItems,
+            query: searchText,
+            domain: selectedDomainFilter,
+            mode: filterMode
+        )
     }
 
-    private var unsignedOrAdhocCount: Int {
-        viewModel.startupItems.filter { $0.signatureTrust == .adhocOrUnsigned }.count
+    private var masqueradingCount: Int {
+        viewModel.startupItems.filter(\.isMasquerading).count
+    }
+
+    private var riskOrUnsignedCount: Int {
+        viewModel.startupItems.filter { $0.signatureTrust.isRiskyOrUnverified }.count
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Label(OmniL10n.tr("console.startup.title"), systemImage: "checklist")
                     .font(.system(size: 13, weight: .bold))
-                if unsignedOrAdhocCount > 0 {
-                    Text(OmniL10n.trFormat("console.startup.unsignedBadge", unsignedOrAdhocCount))
+                if masqueradingCount > 0 {
+                    Text(OmniL10n.trFormat("console.startup.masqueradingBadge", masqueradingCount))
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.red)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Color.red.opacity(0.14)))
+                }
+                if riskOrUnsignedCount > 0 {
+                    Text(OmniL10n.trFormat("console.startup.unsignedBadge", riskOrUnsignedCount))
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.orange)
                         .padding(.horizontal, 6)
@@ -1869,14 +2443,46 @@ private struct OmniStartupItemsDrilldownView: View {
             }
 
             HStack(spacing: 6) {
-                domainFilterPill(title: OmniL10n.tr("console.startup.filter.all"), domain: nil)
-                ForEach(OmniStartupItemDomain.allCases, id: \.self) { domain in
-                    domainFilterPill(title: domainLabel(domain), domain: domain)
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.secondary)
+                TextField(OmniL10n.tr("console.startup.searchPlaceholder"), text: $searchText)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 11))
+                if !searchText.isEmpty {
+                    Button {
+                        searchText = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Color.primary.opacity(0.05))
+            )
+
+            HStack(spacing: 5) {
+                ForEach(OmniStartupFilterMode.allCases) { mode in
+                    modeFilterPill(title: modeLabel(mode), mode: mode)
                 }
                 Spacer()
                 Text(OmniL10n.trFormat("console.startup.totalCount", filteredItems.count))
                     .font(.system(size: 10, design: .monospaced))
                     .foregroundStyle(.secondary)
+            }
+
+            HStack(spacing: 5) {
+                domainFilterPill(title: OmniL10n.tr("console.startup.filter.all"), domain: nil)
+                ForEach(OmniStartupItemDomain.allCases, id: \.self) { domain in
+                    domainFilterPill(title: domainLabel(domain), domain: domain)
+                }
+                Spacer()
             }
 
             if viewModel.isLoadingStartupItems && viewModel.startupItems.isEmpty {
@@ -1900,6 +2506,26 @@ private struct OmniStartupItemsDrilldownView: View {
                 }
             }
 
+            HStack(spacing: 8) {
+                Button {
+                    viewModel.onOpenStartupBackupsFolder()
+                } label: {
+                    Label(OmniL10n.tr("console.startup.openBackups"), systemImage: "externaldrive.badge.timemachine")
+                        .font(.system(size: 10.5))
+                }
+                .controlSize(.mini)
+
+                Button {
+                    viewModel.onOpenSystemSettings("x-apple.systempreferences:com.apple.LoginItems-Settings.extension")
+                } label: {
+                    Label(OmniL10n.tr("console.startup.openLoginItemsSettings"), systemImage: "gearshape")
+                        .font(.system(size: 10.5))
+                }
+                .controlSize(.mini)
+
+                Spacer()
+            }
+
             Text(OmniL10n.tr("console.startup.rootBoundaryHint"))
                 .font(.system(size: 10))
                 .foregroundStyle(.secondary)
@@ -1910,6 +2536,31 @@ private struct OmniStartupItemsDrilldownView: View {
             if viewModel.startupItems.isEmpty {
                 viewModel.onRefreshStartupItems()
             }
+        }
+    }
+
+    private func modeFilterPill(title: String, mode: OmniStartupFilterMode) -> some View {
+        let selected = filterMode == mode
+        let tint: Color = (mode == .alerts && masqueradingCount > 0) ? .red : .accentColor
+        return Button {
+            filterMode = mode
+        } label: {
+            Text(title)
+                .font(.system(size: 10, weight: selected ? .semibold : .regular))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(
+                    Capsule().fill(selected ? tint.opacity(0.22) : Color.primary.opacity(0.06))
+                )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func modeLabel(_ mode: OmniStartupFilterMode) -> String {
+        switch mode {
+        case .all: return OmniL10n.tr("console.startup.mode.all")
+        case .running: return OmniL10n.tr("console.startup.mode.running")
+        case .alerts: return OmniL10n.tr("console.startup.mode.alerts")
         }
     }
 
@@ -1942,9 +2593,15 @@ private struct OmniStartupItemsDrilldownView: View {
             switch item.signatureTrust {
             case .apple:
                 return (OmniL10n.tr("console.startup.sig.apple"), .blue)
+            case .appStore:
+                return (OmniL10n.tr("console.startup.sig.appStore"), .teal)
             case .signedThirdParty:
                 let team = item.signingAuthority ?? OmniL10n.tr("console.startup.sig.signed")
                 return (team, .green)
+            case .untrustedCertificate:
+                return (OmniL10n.tr("console.startup.sig.untrusted"), .red)
+            case .invalid:
+                return (OmniL10n.tr("console.startup.sig.invalid"), .red)
             case .adhocOrUnsigned:
                 return (OmniL10n.tr("console.startup.sig.unsigned"), .orange)
             case .unknown:
@@ -1960,22 +2617,63 @@ private struct OmniStartupItemsDrilldownView: View {
             .background(Capsule().fill(color.opacity(0.14)))
     }
 
+    private func runDotColor(for item: OmniStartupItem) -> Color {
+        switch item.runState {
+        case .running:
+            return .green
+        case .loadedIdle:
+            return .orange
+        case .notLoaded:
+            return .secondary
+        }
+    }
+
+    private func togglePlistInspector(for item: OmniStartupItem) {
+        if expandedPlistItemID == item.id {
+            expandedPlistItemID = nil
+            expandedPlistXML = nil
+        } else {
+            expandedPlistItemID = item.id
+            expandedPlistXML = OmniStartupItemsProvider.loadReadablePlistXML(atPath: item.plistPath)
+        }
+    }
+
     private func startupRow(_ item: OmniStartupItem) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Circle()
-                    .fill(item.isRunning ? Color.green : (item.isDisabled ? Color.secondary : Color.orange))
+                    .fill(runDotColor(for: item))
                     .frame(width: 7, height: 7)
                 Text(item.label)
                     .font(.system(size: 11.5, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
                 signatureBadge(for: item)
+                if item.isMasquerading {
+                    Text(OmniL10n.tr("console.startup.masqueradingTag"))
+                        .font(.system(size: 9.5, weight: .bold))
+                        .foregroundStyle(.red)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1.5)
+                        .background(Capsule().fill(Color.red.opacity(0.15)))
+                }
+                if item.isExecutableMissing {
+                    Text(OmniL10n.tr("console.startup.missingExecutableTag"))
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(.orange)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1.5)
+                        .background(Capsule().fill(Color.orange.opacity(0.14)))
+                }
                 Spacer(minLength: 4)
-                if let pid = item.pid {
+                if case .running(let pid) = item.runState {
                     Text("PID \(pid)")
                         .font(.system(size: 9.5, design: .monospaced))
                         .foregroundStyle(.green)
+                } else if item.runState == .loadedIdle {
+                    Text(OmniL10n.tr("console.startup.state.loadedIdle"))
+                        .font(.system(size: 9.5))
+                        .foregroundStyle(.orange)
                 } else {
                     Text(domainLabel(item.domain))
                         .font(.system(size: 9.5))
@@ -1989,7 +2687,27 @@ private struct OmniStartupItemsDrilldownView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                if let sched = item.scheduleSummary {
+                    Text(sched)
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Capsule().fill(Color.primary.opacity(0.06)))
+                }
                 Spacer(minLength: 4)
+                Button {
+                    togglePlistInspector(for: item)
+                } label: {
+                    Image(systemName: expandedPlistItemID == item.id ? "doc.text.fill" : "doc.text")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(expandedPlistItemID == item.id ? Color.accentColor : Color.secondary)
+                        .frame(width: 22, height: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(OmniL10n.tr("console.startup.viewPlist"))
+
                 Button {
                     viewModel.onRevealStartupItemInFinder(item)
                 } label: {
@@ -2042,12 +2760,53 @@ private struct OmniStartupItemsDrilldownView: View {
                         .background(Capsule().fill(Color.primary.opacity(0.06)))
                 }
             }
+
+            if expandedPlistItemID == item.id {
+                plistInspectorBox(for: item)
+            }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .background(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Color.primary.opacity(0.04))
+                .fill(item.isMasquerading ? Color.red.opacity(0.06) : Color.primary.opacity(0.04))
+        )
+    }
+
+    @ViewBuilder
+    private func plistInspectorBox(for item: OmniStartupItem) -> some View {
+        let xml = expandedPlistXML ?? ""
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(item.plistPath)
+                    .font(.system(size: 9.5, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer()
+                if !xml.isEmpty {
+                    Button(OmniL10n.tr("console.startup.plistCopy")) {
+                        viewModel.onCopyStartupPlistXML(xml)
+                    }
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accentColor)
+                }
+            }
+            if !xml.isEmpty {
+                ScrollView {
+                    Text(xml)
+                        .font(.system(size: 9.5, design: .monospaced))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: 140)
+            }
+        }
+        .padding(8)
+        .background(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(Color.primary.opacity(0.05))
         )
     }
 }
@@ -2078,12 +2837,23 @@ private struct OmniNowPlayingDrilldownCard: View {
             } else {
                 playerHeaderCard
                 playbackProgressAndControlsCard
+                if scene.enablesSyncedLyrics {
+                    syncedLyricsCard
+                }
                 quickPreferencesCard
             }
         }
         .onAppear {
             if scene.readsRunningMediaTrackInfo || scene.showsNowPlayingCapsule {
                 viewModel.onRefreshNowPlayingNow()
+            }
+            if scene.enablesSyncedLyrics {
+                viewModel.onRefreshSyncedLyrics()
+            }
+        }
+        .onChange(of: track.title) { _, _ in
+            if scene.enablesSyncedLyrics {
+                viewModel.onRefreshSyncedLyrics()
             }
         }
     }
@@ -2436,6 +3206,54 @@ private struct OmniNowPlayingDrilldownCard: View {
             ))
             .toggleStyle(OmniSwitchToggleStyle(theme: scene.accentTheme))
             .font(.system(size: 12))
+
+            Toggle(OmniL10n.tr("console.drill.nowPlaying.syncedLyricsToggle"), isOn: Binding(
+                get: { scene.enablesSyncedLyrics },
+                set: { enabled in
+                    viewModel.onUpdateEnablesSyncedLyrics(enabled)
+                }
+            ))
+            .toggleStyle(OmniSwitchToggleStyle(theme: scene.accentTheme))
+            .font(.system(size: 12))
+        }
+        .padding(12)
+        .omniGlassCard(cornerRadius: OmniDesign.cardCornerRadius)
+    }
+
+    @ViewBuilder
+    private var syncedLyricsCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Label(OmniL10n.tr("console.drill.nowPlaying.syncedLyricsTitle"), systemImage: "text.quote")
+                    .font(.system(size: 12, weight: .semibold))
+                Spacer()
+                if viewModel.isLoadingSyncedLyrics {
+                    ProgressView()
+                        .controlSize(.mini)
+                }
+            }
+
+            if let doc = viewModel.activeSyncedLyrics, !doc.lines.isEmpty {
+                let pos = isSeeking ? dragPosition : (track.positionSeconds ?? 0)
+                let activeIdx = doc.activeLineIndex(at: pos) ?? 0
+                let startIdx = max(0, activeIdx - 1)
+                let endIdx = min(doc.lines.count - 1, activeIdx + 2)
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(startIdx...endIdx, id: \.self) { idx in
+                        let isCurrent = (idx == activeIdx)
+                        Text(doc.lines[idx].text)
+                            .font(.system(size: isCurrent ? 12.5 : 11, weight: isCurrent ? .bold : .regular))
+                            .foregroundStyle(isCurrent ? brandAccent : Color.secondary)
+                            .lineLimit(2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding(.vertical, 2)
+            } else if !viewModel.isLoadingSyncedLyrics {
+                Text(OmniL10n.tr("console.drill.nowPlaying.syncedLyricsEmpty"))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
         }
         .padding(12)
         .omniGlassCard(cornerRadius: OmniDesign.cardCornerRadius)

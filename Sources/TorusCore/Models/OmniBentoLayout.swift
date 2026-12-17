@@ -53,6 +53,17 @@ public enum OmniPanelBackdropStyle: String, CaseIterable, Identifiable, Sendable
     public var id: String { rawValue }
 }
 
+/// 状态面板打开入场动画（自动遵循系统「减弱动态效果」无障碍设置）
+public enum OmniPanelOpenAnimation: String, CaseIterable, Identifiable, Sendable, Codable, Hashable {
+    case fade
+    case drop
+    case slide
+    case quick
+    case none
+
+    public var id: String { rawValue }
+}
+
 /// Liquid Glass 液态玻璃通透度档位（供界面与测试语义判定）
 public enum OmniLiquidGlassTier: String, Sendable, Equatable {
     case solid
@@ -97,17 +108,18 @@ public struct OmniLiquidGlassProfile: Sendable, Equatable {
         let atmosphereBaseOpacity: Double = {
             if !usesNativeGlass { return 1.0 }
             if isClassicTheme {
-                return 0.94 - effective * 0.82
+                // Classic 模式下大幅降低背板遮罩不透明度，让 macOS 26 原生 NSGlassEffectView 充分呈现清澈通透的物理折射
+                return max(0.0, 0.22 - effective * 0.22)
             }
-            return 0.96 - effective * 0.72
+            return max(0.06, 0.42 - effective * 0.36)
         }()
         let atmosphereGlowOpacity = 1.0 - effective * 0.18
         let nativeTintAlphaMultiplier = 0.45 + effective * 0.85
 
-        let cardFillOpacityLightClassic = 0.92 - effective * 0.56
-        let cardFillOpacityLightThemed = 0.84 - effective * 0.54
+        let cardFillOpacityLightClassic = 0.54 - effective * 0.34
+        let cardFillOpacityLightThemed = 0.50 - effective * 0.32
         let cardFillOpacityDarkClassic = 0.14 - effective * 0.06
-        let cardFillOpacityDarkThemed = 0.54 - effective * 0.40
+        let cardFillOpacityDarkThemed = 0.38 - effective * 0.26
         let specularHighlightOpacity = effective * 0.42
 
         return OmniLiquidGlassProfile(
@@ -309,17 +321,17 @@ public enum OmniCapsuleSpacingPreset: String, CaseIterable, Identifiable, Sendab
 
     public var gapPt: Double {
         switch self {
-        case .ultraCompact: return 1.0
-        case .compact: return 2.0
-        case .comfortable: return 5.0
+        case .ultraCompact: return 0.5
+        case .compact: return 1.0
+        case .comfortable: return 3.0
         }
     }
 
     public var horizontalInsetPt: Double {
         switch self {
-        case .ultraCompact: return 0.5
-        case .compact: return 1.0
-        case .comfortable: return 2.0
+        case .ultraCompact: return 0.0
+        case .compact: return 0.0
+        case .comfortable: return 1.0
         }
     }
 }
@@ -358,21 +370,19 @@ public struct OmniStatusBarStripLayout: Sendable, Equatable {
         let extraClipWidth = max(0.0, min(110.0, clipboardTrailingTextWidthPt))
         switch kind {
         case .clipboard:
-            return clampedIcon + extraClipWidth
+            return max(14.0, (clampedIcon * 0.80).rounded()) + extraClipWidth
         case .network:
-            return max(34.0, (clampedIcon * 1.58).rounded())
+            return max(30.0, (clampedIcon * 1.35).rounded())
         case .plugin:
-            return max(30.0, (clampedIcon * 1.40).rounded())
+            return max(26.0, (clampedIcon * 1.20).rounded())
         case .nowPlaying:
             return nowPlayingHasMetadata
-                ? max(56.0, (clampedIcon * 2.55).rounded())
-                : clampedIcon
+                ? max(48.0, (clampedIcon * 2.20).rounded())
+                : max(16.0, (clampedIcon * 0.84).rounded())
         case .cpu, .gpu, .memory, .temperature, .fps, .disk, .power:
-            return max(26.0, (clampedIcon * 1.22).rounded())
-        case .primary:
-            return clampedIcon
-        case .focusMic, .vitals:
-            return clampedIcon
+            return max(23.0, (clampedIcon * 1.06).rounded())
+        case .primary, .focusMic, .vitals:
+            return max(15.0, (clampedIcon * 0.92).rounded())
         }
     }
 
@@ -422,7 +432,7 @@ public struct OmniStatusBarStripLayout: Sendable, Equatable {
                 x += gap
             }
         }
-        let totalWidth = max(clampedIcon + inset * 2.0, x + inset)
+        let totalWidth = max(16.0, x + inset)
         return OmniStatusBarStripLayout(slots: slots, totalWidth: totalWidth, barHeight: height)
     }
 

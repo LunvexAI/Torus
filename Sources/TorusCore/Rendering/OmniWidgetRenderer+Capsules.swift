@@ -346,15 +346,6 @@ extension OmniWidgetRenderer {
         let iconStyle = scene.clipboardPreferences.menuIconStyle
 
         let templateImage = makeFlippedCanvasImage(size: size, isTemplate: true) { ctx in
-            // makeFlippedCanvasImage 已按 bounds.width / 120 缩放，此处统一对齐到 min(width, height) / 120 并居中，避免二次压扁
-            if size.width > 1.0 && size.height > 1.0 && abs(size.width - size.height) > 0.5 {
-                let fitRatio = min(size.width, size.height) / size.width
-                let logicalW = 120.0
-                let logicalH = 120.0 * (size.height / size.width)
-                let scaledSide = 120.0 * fitRatio
-                ctx.translateBy(x: (logicalW - scaledSide) / 2.0, y: (logicalH - scaledSide) / 2.0)
-                ctx.scaleBy(x: fitRatio, y: fitRatio)
-            }
             switch iconStyle {
             case .board:
                 let boardRect = CGRect(x: 19.0, y: 18.0, width: 82.0, height: 90.0)
@@ -400,7 +391,7 @@ extension OmniWidgetRenderer {
             }
 
             if (isPaused || ignoresNextOnly) && !showsPausedAmber {
-                let badgeRect = CGRect(x: 92.0, y: 8.0, width: 22.0, height: 22.0)
+                let badgeRect = CGRect(x: 84.0, y: 10.0, width: 20.0, height: 20.0)
                 if ignoresNextOnly {
                     ctx.setStrokeColor(NSColor.black.cgColor)
                     ctx.setLineWidth(5.5)
@@ -417,15 +408,7 @@ extension OmniWidgetRenderer {
         }
 
         let chromaticImage = makeFlippedCanvasImage(size: size, isTemplate: false) { ctx in
-            if size.width > 1.0 && size.height > 1.0 && abs(size.width - size.height) > 0.5 {
-                let fitRatio = min(size.width, size.height) / size.width
-                let logicalW = 120.0
-                let logicalH = 120.0 * (size.height / size.width)
-                let scaledSide = 120.0 * fitRatio
-                ctx.translateBy(x: (logicalW - scaledSide) / 2.0, y: (logicalH - scaledSide) / 2.0)
-                ctx.scaleBy(x: fitRatio, y: fitRatio)
-            }
-            let badgeRect = CGRect(x: 90.0, y: 6.0, width: 24.0, height: 24.0)
+            let badgeRect = CGRect(x: 83.0, y: 9.0, width: 22.0, height: 22.0)
             if ignoresNextOnly {
                 ctx.setStrokeColor(NSColor.systemOrange.cgColor)
                 ctx.setLineWidth(6.0)
@@ -445,7 +428,7 @@ extension OmniWidgetRenderer {
         scene: OmniSceneState
     ) -> (templateImage: NSImage, chromaticImage: NSImage?) {
         let content = labeledMetricContent(for: kind, scene: scene)
-        let w = max(24.0, size.width)
+        let w = max(21.0, size.width)
         let h = max(16.0, size.height)
         let scale = max(0.75, min(1.16, h / 22.0))
         let topBaselineY = h * 0.41
@@ -479,7 +462,7 @@ extension OmniWidgetRenderer {
                     content.topText,
                     in: ctx,
                     centerX: w / 2.0,
-                    maxWidth: w - 2.4,
+                    maxWidth: w - 1.8,
                     baselineY: topBaselineY,
                     font: topFont,
                     color: NSColor.black.withAlphaComponent(isEqualTwoLine ? 0.90 : 0.72)
@@ -490,7 +473,7 @@ extension OmniWidgetRenderer {
                     content.bottomText,
                     in: ctx,
                     centerX: w / 2.0,
-                    maxWidth: w - 2.4,
+                    maxWidth: w - 1.8,
                     baselineY: bottomBaselineY,
                     font: bottomFont,
                     color: .black
@@ -508,7 +491,7 @@ extension OmniWidgetRenderer {
                     content.topText,
                     in: ctx,
                     centerX: w / 2.0,
-                    maxWidth: w - 2.4,
+                    maxWidth: w - 1.8,
                     baselineY: topBaselineY,
                     font: topFont,
                     color: topAlertColor
@@ -519,7 +502,7 @@ extension OmniWidgetRenderer {
                     content.bottomText,
                     in: ctx,
                     centerX: w / 2.0,
-                    maxWidth: w - 2.4,
+                    maxWidth: w - 1.8,
                     baselineY: bottomBaselineY,
                     font: bottomFont,
                     color: bottomAlertColor
@@ -680,7 +663,7 @@ extension OmniWidgetRenderer {
         nowPlayingMarqueeOffsetPt: CGFloat = 0
     ) -> (templateImage: NSImage, chromaticImage: NSImage?) {
         let stripSize = CGSize(width: layout.totalWidth, height: layout.barHeight)
-        let slotSize = CGSize(width: iconPt, height: iconPt)
+        let clipboardIconWidth = OmniStatusBarStripLayout.slotWidth(for: .clipboard, iconSizePt: iconPt)
 
         var slotLayers: [(rect: CGRect, template: NSImage, chromatic: NSImage?)] = []
         slotLayers.reserveCapacity(layout.slots.count)
@@ -692,7 +675,7 @@ extension OmniWidgetRenderer {
             switch slot.kind {
             case .clipboard:
                 clipboardSlotRect = slot.frame
-                let iconRectWidth = min(slot.frame.width, iconPt)
+                let iconRectWidth = min(slot.frame.width, clipboardIconWidth)
                 layers = renderClipboardCapsuleLayers(
                     size: CGSize(width: iconRectWidth, height: iconPt),
                     scene: scene,
@@ -704,9 +687,9 @@ extension OmniWidgetRenderer {
                 slotLayers.append((iconOnlyRect, layers.templateImage, layers.chromaticImage))
                 continue
             case .focusMic:
-                layers = renderFocusMicCapsuleLayers(size: slotSize, scene: scene)
+                layers = renderFocusMicCapsuleLayers(size: slot.frame.size, scene: scene)
             case .vitals:
-                layers = renderVitalsCapsuleLayers(size: slotSize, scene: scene)
+                layers = renderVitalsCapsuleLayers(size: slot.frame.size, scene: scene)
             case .nowPlaying:
                 layers = renderNowPlayingCapsuleLayers(
                     size: slot.frame.size,
@@ -739,7 +722,7 @@ extension OmniWidgetRenderer {
             }
             if let clipRect = clipboardSlotRect,
                let recent = trimmedRecent, !recent.isEmpty,
-               clipRect.width > iconPt + 6.0 {
+               clipRect.width > clipboardIconWidth + 6.0 {
                 let font = NSFont.menuBarFont(ofSize: 11.5)
                 let style = NSMutableParagraphStyle()
                 style.lineBreakMode = .byTruncatingTail
@@ -750,9 +733,9 @@ extension OmniWidgetRenderer {
                 ]
                 let textHeight = ceil(font.ascender - font.descender + 2.0)
                 let textRect = CGRect(
-                    x: clipRect.minX + iconPt + 2.0,
+                    x: clipRect.minX + clipboardIconWidth + 2.0,
                     y: ((layout.barHeight - textHeight) / 2.0).rounded(.toNearestOrEven),
-                    width: clipRect.width - iconPt - 4.0,
+                    width: clipRect.width - clipboardIconWidth - 3.5,
                     height: textHeight
                 )
                 (recent as NSString).draw(in: textRect, withAttributes: attrs)

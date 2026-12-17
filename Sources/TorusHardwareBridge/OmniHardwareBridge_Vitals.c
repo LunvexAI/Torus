@@ -188,6 +188,87 @@ bool omni_compute_cpu_usage_percent(
     return true;
 }
 
+omni_cpu_cluster_ticks_t omni_read_cpu_cluster_ticks(void) {
+    omni_cpu_cluster_ticks_t snap = {0};
+#ifdef __APPLE__
+    int32_t nperf = 0;
+    size_t nperf_len = sizeof(nperf);
+    if (sysctlbyname("hw.nperflevels", &nperf, &nperf_len, NULL, 0) != 0 || nperf < 2) {
+        return snap;
+    }
+    int32_t p_cores = 0;
+    int32_t e_cores = 0;
+    size_t p_len = sizeof(p_cores);
+    size_t e_len = sizeof(e_cores);
+    if (sysctlbyname("hw.perflevel0.logicalcpu", &p_cores, &p_len, NULL, 0) != 0 ||
+        sysctlbyname("hw.perflevel1.logicalcpu", &e_cores, &e_len, NULL, 0) != 0 ||
+        p_cores <= 0 || e_cores <= 0) {
+        return snap;
+    }
+
+    omni_cpu_ticks_t base_refresh = omni_read_cpu_ticks();
+    if (!base_refresh.success) {
+        return snap;
+    }
+
+    pthread_mutex_lock(&g_cpu_ticks_mutex);
+    natural_t total_tracked = g_cpu_tracked_cores;
+    uint32_t needed = (uint32_t)e_cores + (uint32_t)p_cores;
+    if (total_tracked >= needed && needed <= 256) {
+        // Apple Silicon XNU 逻辑核排序：前段 0..<e_cores 为能效核，随后 p_cores 为性能核
+        for (uint32_t i = 0; i < (uint32_t)e_cores; i++) {
+            uint64_t active = g_cpu_accum64[i][CPU_STATE_USER] +
+                              g_cpu_accum64[i][CPU_STATE_SYSTEM] +
+                              g_cpu_accum64[i][CPU_STATE_NICE];
+            snap.e_active_ticks += active;
+            snap.e_total_ticks += active + g_cpu_accum64[i][CPU_STATE_IDLE];
+        }
+        for (uint32_t i = (uint32_t)e_cores; i < needed; i++) {
+            uint64_t active = g_cpu_accum64[i][CPU_STATE_USER] +
+                              g_cpu_accum64[i][CPU_STATE_SYSTEM] +
+                              g_cpu_accum64[i][CPU_STATE_NICE];
+            snap.p_active_ticks += active;
+            snap.p_total_ticks += active + g_cpu_accum64[i][CPU_STATE_IDLE];
+        }
+        snap.p_core_count = (uint32_t)p_cores;
+        snap.e_core_count = (uint32_t)e_cores;
+        snap.supported = true;
+    }
+    pthread_mutex_unlock(&g_cpu_ticks_mutex);
+#endif
+    return snap;
+}
+
+bool omni_compute_cpu_cluster_usage_percent(
+    omni_cpu_cluster_ticks_t prev,
+    omni_cpu_cluster_ticks_t curr,
+    double *out_p_percent,
+    double *out_e_percent
+) {
+    if (!prev.supported || !curr.supported ||
+        curr.p_total_ticks <= prev.p_total_ticks ||
+        curr.e_total_ticks <= prev.e_total_ticks ||
+        curr.p_active_ticks < prev.p_active_ticks ||
+        curr.e_active_ticks < prev.e_active_ticks) {
+        return false;
+    }
+    uint64_t p_total_d = curr.p_total_ticks - prev.p_total_ticks;
+    uint64_t p_act_d = curr.p_active_ticks - prev.p_active_ticks;
+    uint64_t e_total_d = curr.e_total_ticks - prev.e_total_ticks;
+    uint64_t e_act_d = curr.e_active_ticks - prev.e_active_ticks;
+
+    double p_pct = ((double)p_act_d / (double)p_total_d) * 100.0;
+    double e_pct = ((double)e_act_d / (double)e_total_d) * 100.0;
+    if (p_pct < 0.0) p_pct = 0.0;
+    if (p_pct > 100.0) p_pct = 100.0;
+    if (e_pct < 0.0) e_pct = 0.0;
+    if (e_pct > 100.0) e_pct = 100.0;
+
+    if (out_p_percent != NULL) *out_p_percent = p_pct;
+    if (out_e_percent != NULL) *out_e_percent = e_pct;
+    return true;
+}
+
 bool omni_compute_memory_pressure_percent(int32_t raw_available_level, int32_t *out_percent) {
     if (out_percent == NULL || raw_available_level < 0 || raw_available_level > 100) {
         return false;
@@ -227,6 +308,7 @@ omni_memory_snapshot_t omni_read_memory_snapshot(void) {
             snap.used_bytes = snap.total_bytes;
         }
         snap.cached_bytes = ((uint64_t)vm_stat.external_page_count + (uint64_t)vm_stat.purgeable_count) * ps;
+        snap.purgeable_bytes = (uint64_t)vm_stat.purgeable_count * ps;
         snap.free_bytes = (snap.total_bytes > snap.used_bytes)
             ? (snap.total_bytes - snap.used_bytes)
             : (uint64_t)vm_stat.free_count * ps;
@@ -345,17 +427,23 @@ omni_thermal_snapshot_t omni_read_thermal_snapshot(void) {
                 "TC1C", "TC2C", "TC3C", "TC4C"
             };
             double cpu_sum = 0.0;
+            double cpu_max = 0.0;
             int cpu_cnt = 0;
             for (size_t i = 0; i < sizeof(cpu_keys) / sizeof(cpu_keys[0]); i++) {
                 double val = 0.0;
                 if (omni_smc_read_float_key(conn, cpu_keys[i], &val) && val >= 15.0 && val <= 120.0) {
                     cpu_sum += val;
+                    if (cpu_cnt == 0 || val > cpu_max) {
+                        cpu_max = val;
+                    }
                     cpu_cnt++;
                 }
             }
             if (cpu_cnt > 0) {
                 snap.cpu_celsius = cpu_sum / (double)cpu_cnt;
                 snap.has_cpu_celsius = true;
+                snap.cpu_max_celsius = cpu_max;
+                snap.has_cpu_max_celsius = true;
             }
 
             static const char *gpu_keys[] = {
@@ -420,9 +508,9 @@ omni_thermal_snapshot_t omni_read_thermal_snapshot(void) {
                         g_hid_set_matching(client, match);
                         CFArrayRef services = g_hid_copy_services(client);
                         if (services != NULL) {
-                            double hid_cpu_sum = 0.0; int hid_cpu_cnt = 0;
+                            double hid_cpu_sum = 0.0; double hid_cpu_max = 0.0; int hid_cpu_cnt = 0;
                             double hid_gpu_sum = 0.0; int hid_gpu_cnt = 0;
-                            double hid_soc_sum = 0.0; int hid_soc_cnt = 0;
+                            double hid_soc_sum = 0.0; double hid_soc_max = 0.0; int hid_soc_cnt = 0;
                             char seen_names[64][64];
                             memset(seen_names, 0, sizeof(seen_names));
                             size_t seen_count = 0;
@@ -464,18 +552,26 @@ omni_thermal_snapshot_t omni_read_thermal_snapshot(void) {
                                 }
                                 if (strstr(name_buf, "pACC") != NULL || strstr(name_buf, "eACC") != NULL || strstr(name_buf, "tdie") != NULL || strstr(name_buf, "CPU") != NULL) {
                                     hid_cpu_sum += temp;
+                                    if (hid_cpu_cnt == 0 || temp > hid_cpu_max) {
+                                        hid_cpu_max = temp;
+                                    }
                                     hid_cpu_cnt++;
                                 } else if (strstr(name_buf, "GPU") != NULL) {
                                     hid_gpu_sum += temp;
                                     hid_gpu_cnt++;
                                 } else {
                                     hid_soc_sum += temp;
+                                    if (hid_soc_cnt == 0 || temp > hid_soc_max) {
+                                        hid_soc_max = temp;
+                                    }
                                     hid_soc_cnt++;
                                 }
                             }
                             if (!snap.has_cpu_celsius && hid_cpu_cnt > 0) {
                                 snap.cpu_celsius = hid_cpu_sum / (double)hid_cpu_cnt;
                                 snap.has_cpu_celsius = true;
+                                snap.cpu_max_celsius = hid_cpu_max;
+                                snap.has_cpu_max_celsius = true;
                             }
                             if (!snap.has_gpu_celsius && hid_gpu_cnt > 0) {
                                 snap.gpu_celsius = hid_gpu_sum / (double)hid_gpu_cnt;
@@ -487,6 +583,8 @@ omni_thermal_snapshot_t omni_read_thermal_snapshot(void) {
                             } else if (!snap.has_cpu_celsius && hid_soc_cnt > 0) {
                                 snap.cpu_celsius = hid_soc_sum / (double)hid_soc_cnt;
                                 snap.has_cpu_celsius = true;
+                                snap.cpu_max_celsius = hid_soc_max;
+                                snap.has_cpu_max_celsius = true;
                             }
                             CFRelease(services);
                         }

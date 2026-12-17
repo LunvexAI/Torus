@@ -3,26 +3,57 @@ import Foundation
 import Darwin
 #endif
 
+/// 有界外部进程执行结果：包含真实退出码、捕获数据与是否超时标志。
+public struct OmniProcessRunResult: Sendable, Equatable {
+    public let exitCode: Int32
+    public let output: Data
+    public let timedOut: Bool
+
+    public init(exitCode: Int32, output: Data, timedOut: Bool) {
+        self.exitCode = exitCode
+        self.output = output
+        self.timedOut = timedOut
+    }
+}
+
 /// 统一的有界外部进程执行器：独立后台线程排空 stdout 防止 64KB Pipe 写满死锁，
-/// 主调用方带超时等待，超时即 terminate 子进程并安全返回 nil。
-enum OmniBoundedProcessRunner {
+/// 主调用方带超时等待，超时即 terminate 子进程并安全返回 nil / 超时状态。
+public enum OmniBoundedProcessRunner: Sendable {
     private final class OutputBox: @unchecked Sendable {
         var data = Data()
     }
 
-    static func run(
+    public static func run(
         executablePath: String,
         arguments: [String],
         timeout: TimeInterval
     ) -> Data? {
-        guard FileManager.default.isExecutableFile(atPath: executablePath) else { return nil }
+        let result = runWithStatus(
+            executablePath: executablePath,
+            arguments: arguments,
+            timeout: timeout,
+            mergeStderr: false
+        )
+        guard !result.timedOut, result.exitCode == 0 else { return nil }
+        return result.output
+    }
+
+    public static func runWithStatus(
+        executablePath: String,
+        arguments: [String],
+        timeout: TimeInterval,
+        mergeStderr: Bool = false
+    ) -> OmniProcessRunResult {
+        guard FileManager.default.isExecutableFile(atPath: executablePath) else {
+            return OmniProcessRunResult(exitCode: -1, output: Data(), timedOut: false)
+        }
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executablePath)
         process.arguments = arguments
         let stdout = Pipe()
         process.standardOutput = stdout
-        process.standardError = FileHandle.nullDevice
+        process.standardError = mergeStderr ? stdout : FileHandle.nullDevice
 
         let exitSignal = DispatchSemaphore(value: 0)
         process.terminationHandler = { _ in exitSignal.signal() }
@@ -33,7 +64,7 @@ enum OmniBoundedProcessRunner {
         do {
             try process.run()
         } catch {
-            return nil
+            return OmniProcessRunResult(exitCode: -1, output: Data(), timedOut: false)
         }
 
         // 先启动后台读线程排空 stdout，避免输出超过 64KB 时子进程阻塞在 write()
@@ -47,13 +78,12 @@ enum OmniBoundedProcessRunner {
         if exitSignal.wait(timeout: .now() + max(0.01, timeout)) == .timedOut {
             process.terminate()
             try? readHandle.close()
-            _ = readGroup.wait(timeout: .now() + 0.2)
-            return nil
+            _ = readGroup.wait(timeout: .now() + 0.25)
+            return OmniProcessRunResult(exitCode: -1, output: Data(), timedOut: true)
         }
 
         _ = readGroup.wait(timeout: .now() + 0.5)
-        guard process.terminationStatus == 0 else { return nil }
-        return outputBox.data
+        return OmniProcessRunResult(exitCode: process.terminationStatus, output: outputBox.data, timedOut: false)
     }
 }
 

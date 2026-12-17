@@ -12,6 +12,14 @@ public enum OmniAutomationTrigger: Sendable, Equatable, Hashable, Codable {
     case externalDisplayConnected
     /// 接入外接电源适配器
     case externalPowerPluggedIn
+    /// 每日固定时刻触发（24 小时制）
+    case dailySchedule(hour: Int, minute: Int)
+    /// 指定应用启动时触发（匹配应用名或 Bundle ID）
+    case appLaunched(String)
+    /// 专注计时器或番茄钟进入运行态时触发
+    case focusTimerStarted
+    /// 专注计时器或番茄钟完成倒计时时触发
+    case focusTimerCompleted
 
     public static let defaultMeetingApps: [String] = [
         "zoom.us",
@@ -46,11 +54,24 @@ public enum OmniAutomationTrigger: Sendable, Equatable, Hashable, Codable {
             return context.hasExternalDisplay
         case .externalPowerPluggedIn:
             return context.isPluggedIn
+        case .dailySchedule(let hour, let minute):
+            guard let curH = context.currentHour, let curM = context.currentMinute else { return false }
+            let targetH = max(0, min(23, hour))
+            let targetM = max(0, min(59, minute))
+            return curH == targetH && curM == targetM
+        case .appLaunched(let target):
+            let trimmed = target.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            guard !trimmed.isEmpty, let launched = context.lastLaunchedAppName?.lowercased() else { return false }
+            return launched.contains(trimmed)
+        case .focusTimerStarted:
+            return context.focusTimerPhase == .running
+        case .focusTimerCompleted:
+            return context.focusTimerPhase == .completed
         }
     }
 }
 
-/// 自动化规则命中后执行的联动动作
+/// 自动化工作流命中后按顺序执行的联动动作（支持延迟步骤）
 public enum OmniAutomationAction: Sendable, Equatable, Hashable, Codable {
     case muteOutput(Bool)
     case muteMicrophone(Bool)
@@ -60,9 +81,46 @@ public enum OmniAutomationAction: Sendable, Equatable, Hashable, Codable {
     case pauseClipboard(Bool)
     case applySceneProfile(OmniSceneProfile)
     case setRefreshCadence(OmniRefreshCadencePreset)
+    case delaySeconds(Int)
+    case setDarkMode(Bool)
+    case setNightShift(Bool)
+    case setTrueTone(Bool)
+    case startFocusTimer(minutes: Int)
+    case ejectAllExternalVolumes
+    case showLiveHUD(title: String, detail: String?)
 }
 
-/// 单条「条件 → 联动动作」自动化规则
+/// 工作流动作序列规范化（钳制单步延迟至 1...60 秒，并合并冗余边界）
+public enum OmniWorkflowExecutionPlan: Sendable {
+    public static let minDelaySeconds = 1
+    public static let maxDelaySeconds = 60
+
+    public static func clampedDelaySeconds(_ seconds: Int) -> Int {
+        max(minDelaySeconds, min(maxDelaySeconds, seconds))
+    }
+
+    public static func normalize(_ actions: [OmniAutomationAction]) -> [OmniAutomationAction] {
+        actions.map { action in
+            switch action {
+            case .delaySeconds(let seconds):
+                return .delaySeconds(clampedDelaySeconds(seconds))
+            case .startFocusTimer(let minutes):
+                return .startFocusTimer(minutes: max(1, min(360, minutes)))
+            case .showLiveHUD(let title, let detail):
+                let safeTitle = String(title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
+                let safeDetail = detail?.trimmingCharacters(in: .whitespacesAndNewlines)
+                return .showLiveHUD(
+                    title: safeTitle.isEmpty ? "Torus" : safeTitle,
+                    detail: (safeDetail?.isEmpty == false) ? String(safeDetail!.prefix(120)) : nil
+                )
+            default:
+                return action
+            }
+        }
+    }
+}
+
+/// 单条「条件 → 联动动作」自动化规则 / 多步骤工作流
 public struct OmniAutomationRule: Identifiable, Sendable, Equatable, Hashable, Codable {
     public var id: UUID
     public var name: String
@@ -118,6 +176,10 @@ public struct OmniAutomationContext: Sendable, Equatable {
     public var hasInternalBattery: Bool
     public var batteryPercent: Int
     public var hasExternalDisplay: Bool
+    public var currentHour: Int?
+    public var currentMinute: Int?
+    public var lastLaunchedAppName: String?
+    public var focusTimerPhase: OmniFocusTimerPhase
 
     public init(
         activeWifiSSID: String? = nil,
@@ -125,7 +187,11 @@ public struct OmniAutomationContext: Sendable, Equatable {
         isPluggedIn: Bool = true,
         hasInternalBattery: Bool = true,
         batteryPercent: Int = 100,
-        hasExternalDisplay: Bool = false
+        hasExternalDisplay: Bool = false,
+        currentHour: Int? = nil,
+        currentMinute: Int? = nil,
+        lastLaunchedAppName: String? = nil,
+        focusTimerPhase: OmniFocusTimerPhase = .idle
     ) {
         self.activeWifiSSID = activeWifiSSID
         self.runningAppNames = runningAppNames
@@ -133,6 +199,10 @@ public struct OmniAutomationContext: Sendable, Equatable {
         self.hasInternalBattery = hasInternalBattery
         self.batteryPercent = max(0, min(100, batteryPercent))
         self.hasExternalDisplay = hasExternalDisplay
+        self.currentHour = currentHour
+        self.currentMinute = currentMinute
+        self.lastLaunchedAppName = lastLaunchedAppName
+        self.focusTimerPhase = focusTimerPhase
     }
 }
 
