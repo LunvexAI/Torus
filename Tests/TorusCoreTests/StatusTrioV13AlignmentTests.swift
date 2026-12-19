@@ -57,11 +57,12 @@ final class StatusTrioV13AlignmentTests: XCTestCase {
         XCTAssertEqual(restoredScene.panelOpenAnimation, .drop)
         XCTAssertTrue(restoredScene.includesPurgeableInUsedMemory)
 
-        // 旧版本 JSON 缺失新字段时必须回退至 .fade 与 false
+        // 旧版本 JSON 缺失新字段时必须回退至 .fade 与 false，并将超限的 0.75 自动钳制到 0.70
         let legacyJSON = #"{"panelBackdropStyle":"glass","liquidGlassIntensity":0.75}"#.data(using: .utf8)!
         let decodedLegacy = try JSONDecoder().decode(OmniPreferencesStore.AppearancePreferences.self, from: legacyJSON)
         XCTAssertEqual(decodedLegacy.panelOpenAnimation, .fade)
         XCTAssertFalse(decodedLegacy.includesPurgeableInUsedMemory)
+        XCTAssertEqual(decodedLegacy.liquidGlassIntensity, OmniLiquidGlassProfile.maxGlassTransparency, accuracy: 0.0001)
     }
 
     // MARK: - 3. Liquid Glass 新通透曲线参数校验
@@ -73,7 +74,8 @@ final class StatusTrioV13AlignmentTests: XCTestCase {
             reduceTransparency: false
         )
         XCTAssertTrue(classicCrystal.usesNativeGlass)
-        XCTAssertTrue(classicCrystal.prefersClearGlassStyle)
+        XCTAssertFalse(classicCrystal.prefersClearGlassStyle)
+        XCTAssertEqual(classicCrystal.effectiveIntensity, OmniLiquidGlassProfile.maxGlassTransparency, accuracy: 0.0001)
         XCTAssertLessThan(classicCrystal.atmosphereBaseOpacity, 0.05)
         XCTAssertLessThan(classicCrystal.cardFillOpacityLightClassic, 0.35)
 
@@ -118,5 +120,83 @@ final class StatusTrioV13AlignmentTests: XCTestCase {
 
         let catalog = OmniCommandPaletteEngine.buildCatalog(scene: OmniSceneState())
         XCTAssertTrue(catalog.contains(where: { $0.action == .toggleKeyboardCleaning }))
+    }
+
+    // MARK: - 5. Apple 原生三段 Liquid Glass 策略与亮度恒定校验
+    func testSmokedDarkGlassAppearancePolicyAndScrimBounds() {
+        XCTAssertTrue(OmniPanelAppearancePolicy.usesSmokedDarkGlass(backdropStyle: .glass, reduceTransparency: false))
+        XCTAssertFalse(OmniPanelAppearancePolicy.usesSmokedDarkGlass(backdropStyle: .solid, reduceTransparency: false))
+        XCTAssertFalse(OmniPanelAppearancePolicy.usesSmokedDarkGlass(backdropStyle: .glass, reduceTransparency: true))
+
+        // 1. 25% 磨砂通透：使用 .regular 玻璃，叠加较高比例等亮度柔雾层且零黑蒙版
+        let pFrosted = OmniLiquidGlassProfile.resolve(
+            backdropStyle: .glass,
+            intensity: 0.25,
+            isClassicTheme: true,
+            reduceTransparency: false
+        )
+        XCTAssertTrue(pFrosted.usesNativeGlass)
+        XCTAssertFalse(pFrosted.prefersClearGlassStyle)
+        XCTAssertEqual(pFrosted.darkSmokedScrimOpacity, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(pFrosted.darkClassicCardScrimOpacity, 0.12, accuracy: 0.0001)
+
+        // 2. 50% 均衡玻璃：柔雾层平滑递减，明暗亮度完全恒定
+        let pBalanced = OmniLiquidGlassProfile.resolve(
+            backdropStyle: .glass,
+            intensity: 0.50,
+            isClassicTheme: true,
+            reduceTransparency: false
+        )
+        XCTAssertTrue(pBalanced.usesNativeGlass)
+        XCTAssertFalse(pBalanced.prefersClearGlassStyle)
+        XCTAssertLessThan(pBalanced.frostedOverlayOpacity, pFrosted.frostedOverlayOpacity)
+        XCTAssertEqual(pBalanced.darkSmokedScrimOpacity, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(pBalanced.darkClassicCardScrimOpacity, 0.12, accuracy: 0.0001)
+
+        // 3. 70%（及超限 92%）清晰液态上限：锁定 Glass.regular，绝不进入 raw .clear，保留 0.22 基准柔雾底线
+        let pClear = OmniLiquidGlassProfile.resolve(
+            backdropStyle: .glass,
+            intensity: 0.92,
+            isClassicTheme: true,
+            reduceTransparency: false
+        )
+        XCTAssertTrue(pClear.usesNativeGlass)
+        XCTAssertEqual(pClear.effectiveIntensity, OmniLiquidGlassProfile.maxGlassTransparency, accuracy: 0.0001)
+        XCTAssertFalse(pClear.prefersClearGlassStyle)
+        XCTAssertEqual(pClear.frostedOverlayOpacity, 0.22, accuracy: 0.0001)
+        XCTAssertLessThan(pClear.frostedOverlayOpacity, pBalanced.frostedOverlayOpacity)
+        XCTAssertEqual(pClear.darkSmokedScrimOpacity, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(pClear.darkClassicCardScrimOpacity, 0.12, accuracy: 0.0001)
+
+        let themedProfile = OmniLiquidGlassProfile.resolve(
+            backdropStyle: .glass,
+            intensity: 0.65,
+            isClassicTheme: false,
+            reduceTransparency: false
+        )
+        XCTAssertFalse(themedProfile.prefersClearGlassStyle)
+        XCTAssertEqual(themedProfile.darkSmokedScrimOpacity, 0.0, accuracy: 0.0001)
+
+        let solidProfile = OmniLiquidGlassProfile.resolve(
+            backdropStyle: .solid,
+            intensity: 0.92,
+            isClassicTheme: true,
+            reduceTransparency: false
+        )
+        XCTAssertEqual(solidProfile.darkSmokedGlassTintAlpha, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(solidProfile.darkSmokedScrimOpacity, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(solidProfile.darkClassicCardScrimOpacity, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(solidProfile.frostedOverlayOpacity, 0.0, accuracy: 0.0001)
+
+        let reducedProfile = OmniLiquidGlassProfile.resolve(
+            backdropStyle: .glass,
+            intensity: 0.92,
+            isClassicTheme: false,
+            reduceTransparency: true
+        )
+        XCTAssertEqual(reducedProfile.darkSmokedGlassTintAlpha, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(reducedProfile.darkSmokedScrimOpacity, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(reducedProfile.darkClassicCardScrimOpacity, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(reducedProfile.frostedOverlayOpacity, 0.0, accuracy: 0.0001)
     }
 }

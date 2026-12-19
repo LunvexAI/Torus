@@ -118,7 +118,7 @@ extension OmniConsoleView {
                             : OmniL10n.tr("console.battery.status.acPower")
                     )
                         .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(OmniDesign.glassSecondaryInk(usesLiquidGlass: usesLiquidGlassChrome))
                         .lineLimit(1)
                 }
                 Spacer(minLength: 4)
@@ -184,6 +184,7 @@ extension OmniConsoleView {
 
     private func modeChip(title: String, mode: OmniAwakeMode) -> some View {
         let isSelected = (scene.awakeMode == mode)
+        let dark = (colorScheme == .dark)
         return Button {
             viewModel.onSelectAwakeMode(mode)
         } label: {
@@ -195,14 +196,18 @@ extension OmniConsoleView {
                 .padding(.vertical, 4)
                 .background {
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(isSelected ? brandAccent.opacity(0.18) : Color.primary.opacity(0.05))
+                        .fill(
+                            isSelected
+                                ? brandAccent.opacity(dark ? 0.34 : 0.18)
+                                : (dark ? Color.white.opacity(0.07) : Color.primary.opacity(0.05))
+                        )
                         .overlay {
                             RoundedRectangle(cornerRadius: 7, style: .continuous)
                                 .fill(OmniDesign.liquidGlassSheenGradient(colorScheme: colorScheme, prominent: isSelected))
                                 .opacity(isSelected ? 0.75 : 0.45)
                         }
                 }
-                .foregroundStyle(isSelected ? brandAccent : .secondary)
+                .foregroundStyle(isSelected ? (dark ? Color.white : brandAccent) : Color.primary.opacity(dark ? 0.78 : 0.72))
                 .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
@@ -221,6 +226,7 @@ extension OmniConsoleView {
 
     private func durationPresetButton(label: String, seconds: Int?) -> some View {
         let isSelected = (scene.awakeSelectedDuration == seconds)
+        let dark = (colorScheme == .dark)
         return Button {
             viewModel.onSelectAwakeDuration(seconds)
         } label: {
@@ -231,14 +237,18 @@ extension OmniConsoleView {
                 .padding(.vertical, 4)
                 .background {
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(isSelected ? brandAccent.opacity(0.20) : Color.primary.opacity(0.05))
+                        .fill(
+                            isSelected
+                                ? brandAccent.opacity(dark ? 0.34 : 0.20)
+                                : (dark ? Color.white.opacity(0.07) : Color.primary.opacity(0.05))
+                        )
                         .overlay {
                             RoundedRectangle(cornerRadius: 6, style: .continuous)
                                 .fill(OmniDesign.liquidGlassSheenGradient(colorScheme: colorScheme, prominent: isSelected))
                                 .opacity(isSelected ? 0.75 : 0.45)
                         }
                 }
-                .foregroundStyle(isSelected ? brandAccent : .secondary)
+                .foregroundStyle(isSelected ? (dark ? Color.white : brandAccent) : Color.primary.opacity(dark ? 0.78 : 0.72))
                 .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -456,22 +466,30 @@ extension OmniConsoleView {
     }
 
     private func powerNodeBox(title: String, watts: String, tint: Color) -> some View {
-        VStack(spacing: 2) {
+        let usesGlass = usesLiquidGlassChrome
+        let isSemanticAlert = (tint == .orange || tint == .red || tint == .green)
+        let valueColor: Color = usesGlass
+            ? (isSemanticAlert ? tint : OmniDesign.glassPrimaryInk(usesLiquidGlass: true))
+            : tint
+        let boxBackground: Color = usesGlass
+            ? (isSemanticAlert ? tint.opacity(0.14) : Color.white.opacity(0.08))
+            : tint.opacity(0.09)
+        return VStack(spacing: 2) {
             Text(title)
                 .font(.system(size: 9))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(OmniDesign.glassSecondaryInk(usesLiquidGlass: usesGlass))
                 .lineLimit(1)
                 .minimumScaleFactor(0.82)
             Text(watts)
                 .font(.system(size: 10.5, weight: .bold).monospacedDigit())
-                .foregroundStyle(tint)
+                .foregroundStyle(valueColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.82)
         }
         .padding(.vertical, 4)
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity)
-        .background(tint.opacity(0.09))
+        .background(boxBackground)
         .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
     }
 
@@ -1014,7 +1032,7 @@ extension OmniConsoleView {
                         ? OmniL10n.tr("console.audio.btn.collapseOut")
                         : OmniL10n.trFormat("console.audio.btn.expandOut", allOutputs.count))
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(OmniDesign.glassSecondaryInk(usesLiquidGlass: usesLiquidGlassChrome))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 3)
                         .contentShape(Rectangle())
@@ -1174,7 +1192,7 @@ extension OmniConsoleView {
                 } else {
                     Text(OmniL10n.tr("console.audio.ddcUnavailable"))
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(OmniDesign.glassSecondaryInk(usesLiquidGlass: usesLiquidGlassChrome))
                 }
                 externalDisplayQuickControlsRow(for: display)
             }
@@ -2094,10 +2112,11 @@ extension OmniConsoleView {
                 )
             }
             HStack(spacing: 4) {
+                let diskEnabled = OmniVitalsCollectorController.shared.flags.diskAndVolumes && vitals.diskTotalBytes > 0
                 powerNodeBox(
                     title: OmniL10n.tr("console.vitals.disk"),
-                    watts: OmniSystemVitalsSnapshot.formatByteSize(vitals.diskAvailableBytes),
-                    tint: vitals.diskUsedFraction >= 0.85 ? .red : brandAccent
+                    watts: diskEnabled ? OmniSystemVitalsSnapshot.formatByteSize(vitals.diskAvailableBytes) : "--",
+                    tint: (diskEnabled && vitals.diskUsedFraction >= 0.85) ? .red : brandAccent
                 )
                 powerNodeBox(
                     title: OmniL10n.tr("console.vitals.uptimeShort"),
@@ -2166,7 +2185,7 @@ extension OmniConsoleView {
                 if vitals.loadAverage1m > 0 {
                     Text(String(format: "Load %.2f", vitals.loadAverage1m))
                         .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(OmniDesign.glassSecondaryInk(usesLiquidGlass: usesLiquidGlassChrome))
                         .lineLimit(1)
                         .fixedSize()
                 }
@@ -2210,7 +2229,7 @@ extension OmniConsoleView {
                 .frame(width: 5, height: 5)
             Text(title)
                 .font(.system(size: 8.5))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(OmniDesign.glassSecondaryInk(usesLiquidGlass: usesLiquidGlassChrome))
                 .lineLimit(1)
         }
     }

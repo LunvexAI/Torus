@@ -9,8 +9,21 @@ import SwiftUI
 public struct OmniIconDesignerView: View {
     @ObservedObject public var viewModel: OmniConsoleViewModel
     @State private var scenario: OmniIconPreviewScenario = .live
-    @State private var isDarkStage: Bool = false
+    @State private var stageDarkOverride: Bool? = nil
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.omniPanelBackdropStyle) private var panelBackdropStyle
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private var effectiveDarkStage: Bool {
+        stageDarkOverride ?? (colorScheme == .dark)
+    }
+
+    private var usesLiquidGlass: Bool {
+        OmniPanelAppearancePolicy.usesSmokedDarkGlass(
+            backdropStyle: panelBackdropStyle,
+            reduceTransparency: reduceTransparency
+        )
+    }
 
     public init(viewModel: OmniConsoleViewModel) {
         self.viewModel = viewModel
@@ -65,8 +78,9 @@ public struct OmniIconDesignerView: View {
             scale: 2.0,
             scene: simulated
         )
-        let dividerColor = isDarkStage ? Color.white.opacity(0.12) : Color.black.opacity(0.10)
-        let stageLabelColor = isDarkStage ? Color.white.opacity(0.62) : Color.black.opacity(0.55)
+        let isDarkStage = effectiveDarkStage
+        let dividerColor = OmniDesign.previewStageBorder(isDark: isDarkStage)
+        let stageLabelColor = isDarkStage ? Color.white.opacity(0.74) : Color.black.opacity(0.55)
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
@@ -94,7 +108,7 @@ public struct OmniIconDesignerView: View {
                 }
                 Spacer(minLength: 4)
                 Button(isDarkStage ? OmniL10n.tr("btn.lightBackground") : OmniL10n.tr("btn.darkBackground")) {
-                    isDarkStage.toggle()
+                    stageDarkOverride = !isDarkStage
                 }
                 .omniGlassActionButton(prominent: false)
                 .controlSize(.small)
@@ -102,7 +116,7 @@ public struct OmniIconDesignerView: View {
 
             ZStack {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(isDarkStage ? Color(white: 0.11) : Color(white: 0.93))
+                    .fill(OmniDesign.previewStageFill(isDark: isDarkStage, usesLiquidGlass: usesLiquidGlass))
                     .overlay(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .strokeBorder(dividerColor, lineWidth: 0.8)

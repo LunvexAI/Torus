@@ -261,6 +261,7 @@ public actor OmniPreferencesStore {
         public var showsPowerCapsule: Bool
         public var showsPluginCapsule: Bool
         public var showsNowPlayingCapsule: Bool
+        public var showsWorkBreakCapsule: Bool
         public var showsNowPlayingMediaBar: Bool
         public var readsRunningMediaTrackInfo: Bool
         public var capsuleSpacingPreset: OmniCapsuleSpacingPreset
@@ -383,6 +384,7 @@ public actor OmniPreferencesStore {
             showsPowerCapsule: Bool = false,
             showsPluginCapsule: Bool = false,
             showsNowPlayingCapsule: Bool = false,
+            showsWorkBreakCapsule: Bool = false,
             showsNowPlayingMediaBar: Bool = true,
             readsRunningMediaTrackInfo: Bool = false,
             capsuleSpacingPreset: OmniCapsuleSpacingPreset = .compact,
@@ -411,7 +413,7 @@ public actor OmniPreferencesStore {
             bluetoothTakeoverGlyph: OmniBluetoothTakeoverGlyph = .auto,
             remembersLastPanelRoute: Bool = false,
             panelBackdropStyle: OmniPanelBackdropStyle = .glass,
-            liquidGlassIntensity: Double = 0.65,
+            liquidGlassIntensity: Double = OmniLiquidGlassProfile.defaultGlassTransparency,
             preferredReleaseMirror: OmniReleaseMirror = .direct,
             airPodsOuterRingDualSplit: Bool = true,
             networkIndicatorCapMbps: Double = 100.0,
@@ -496,6 +498,7 @@ public actor OmniPreferencesStore {
             self.showsPowerCapsule = showsPowerCapsule
             self.showsPluginCapsule = showsPluginCapsule
             self.showsNowPlayingCapsule = showsNowPlayingCapsule
+            self.showsWorkBreakCapsule = showsWorkBreakCapsule
             self.showsNowPlayingMediaBar = showsNowPlayingMediaBar
             self.readsRunningMediaTrackInfo = readsRunningMediaTrackInfo
             self.capsuleSpacingPreset = capsuleSpacingPreset
@@ -530,7 +533,7 @@ public actor OmniPreferencesStore {
             self.bluetoothTakeoverGlyph = bluetoothTakeoverGlyph
             self.remembersLastPanelRoute = remembersLastPanelRoute
             self.panelBackdropStyle = panelBackdropStyle
-            self.liquidGlassIntensity = max(0.0, min(1.0, liquidGlassIntensity))
+            self.liquidGlassIntensity = max(0.0, min(OmniLiquidGlassProfile.maxGlassTransparency, liquidGlassIntensity))
             self.preferredReleaseMirror = preferredReleaseMirror
             self.airPodsOuterRingDualSplit = airPodsOuterRingDualSplit
             self.networkIndicatorCapMbps = max(10.0, min(2000.0, networkIndicatorCapMbps))
@@ -613,6 +616,7 @@ public actor OmniPreferencesStore {
             case showsPowerCapsule
             case showsPluginCapsule
             case showsNowPlayingCapsule
+            case showsWorkBreakCapsule
             case showsNowPlayingMediaBar
             case readsRunningMediaTrackInfo
             case capsuleSpacingPreset
@@ -726,6 +730,7 @@ public actor OmniPreferencesStore {
             showsPowerCapsule = try container.decodeIfPresent(Bool.self, forKey: .showsPowerCapsule) ?? false
             showsPluginCapsule = try container.decodeIfPresent(Bool.self, forKey: .showsPluginCapsule) ?? false
             showsNowPlayingCapsule = try container.decodeIfPresent(Bool.self, forKey: .showsNowPlayingCapsule) ?? false
+            showsWorkBreakCapsule = try container.decodeIfPresent(Bool.self, forKey: .showsWorkBreakCapsule) ?? false
             showsNowPlayingMediaBar = try container.decodeIfPresent(Bool.self, forKey: .showsNowPlayingMediaBar) ?? true
             readsRunningMediaTrackInfo = try container.decodeIfPresent(Bool.self, forKey: .readsRunningMediaTrackInfo) ?? false
             capsuleSpacingPreset = try container.decodeIfPresent(OmniCapsuleSpacingPreset.self, forKey: .capsuleSpacingPreset) ?? .compact
@@ -779,7 +784,7 @@ public actor OmniPreferencesStore {
             bluetoothTakeoverGlyph = try container.decodeIfPresent(OmniBluetoothTakeoverGlyph.self, forKey: .bluetoothTakeoverGlyph) ?? .auto
             remembersLastPanelRoute = try container.decodeIfPresent(Bool.self, forKey: .remembersLastPanelRoute) ?? false
             panelBackdropStyle = try container.decodeIfPresent(OmniPanelBackdropStyle.self, forKey: .panelBackdropStyle) ?? .glass
-            liquidGlassIntensity = max(0.0, min(1.0, try container.decodeIfPresent(Double.self, forKey: .liquidGlassIntensity) ?? 0.65))
+            liquidGlassIntensity = max(0.0, min(OmniLiquidGlassProfile.maxGlassTransparency, try container.decodeIfPresent(Double.self, forKey: .liquidGlassIntensity) ?? OmniLiquidGlassProfile.defaultGlassTransparency))
             preferredReleaseMirror = try container.decodeIfPresent(OmniReleaseMirror.self, forKey: .preferredReleaseMirror) ?? .direct
             airPodsOuterRingDualSplit = try container.decodeIfPresent(Bool.self, forKey: .airPodsOuterRingDualSplit) ?? true
             networkIndicatorCapMbps = max(10.0, min(2000.0, try container.decodeIfPresent(Double.self, forKey: .networkIndicatorCapMbps) ?? 100.0))
@@ -869,6 +874,7 @@ public actor OmniPreferencesStore {
             self.showsPowerCapsule = scene.showsPowerCapsule
             self.showsPluginCapsule = scene.showsPluginCapsule
             self.showsNowPlayingCapsule = scene.showsNowPlayingCapsule
+            self.showsWorkBreakCapsule = scene.showsWorkBreakCapsule
             self.showsNowPlayingMediaBar = scene.showsNowPlayingMediaBar
             self.readsRunningMediaTrackInfo = scene.readsRunningMediaTrackInfo
             self.capsuleSpacingPreset = scene.capsuleSpacingPreset
@@ -892,7 +898,7 @@ public actor OmniPreferencesStore {
             self.bluetoothTakeoverGlyph = scene.bluetoothTakeoverGlyph
             self.remembersLastPanelRoute = scene.remembersLastPanelRoute
             self.panelBackdropStyle = scene.panelBackdropStyle
-            self.liquidGlassIntensity = max(0.0, min(1.0, scene.liquidGlassIntensity))
+            self.liquidGlassIntensity = max(0.0, min(OmniLiquidGlassProfile.maxGlassTransparency, scene.liquidGlassIntensity))
             self.preferredReleaseMirror = scene.preferredReleaseMirror
             self.airPodsOuterRingDualSplit = scene.airPodsOuterRingDualSplit
             self.networkIndicatorCapMbps = scene.networkIndicatorCapMbps
@@ -977,6 +983,7 @@ public actor OmniPreferencesStore {
             scene.showsPowerCapsule = showsPowerCapsule
             scene.showsPluginCapsule = showsPluginCapsule
             scene.showsNowPlayingCapsule = showsNowPlayingCapsule
+            scene.showsWorkBreakCapsule = showsWorkBreakCapsule
             scene.showsNowPlayingMediaBar = showsNowPlayingMediaBar
             scene.readsRunningMediaTrackInfo = readsRunningMediaTrackInfo
             scene.capsuleSpacingPreset = capsuleSpacingPreset
@@ -1000,7 +1007,7 @@ public actor OmniPreferencesStore {
             scene.bluetoothTakeoverGlyph = bluetoothTakeoverGlyph
             scene.remembersLastPanelRoute = remembersLastPanelRoute
             scene.panelBackdropStyle = panelBackdropStyle
-            scene.liquidGlassIntensity = max(0.0, min(1.0, liquidGlassIntensity))
+            scene.liquidGlassIntensity = max(0.0, min(OmniLiquidGlassProfile.maxGlassTransparency, liquidGlassIntensity))
             scene.preferredReleaseMirror = preferredReleaseMirror
             scene.airPodsOuterRingDualSplit = airPodsOuterRingDualSplit
             scene.networkIndicatorCapMbps = max(10.0, min(2000.0, networkIndicatorCapMbps))
@@ -1340,6 +1347,7 @@ public struct OmniSettingsTransferPreview: Sendable, Equatable {
         record("appearance.showsPowerCapsule", "\(current.appearance.showsPowerCapsule)", "\(next.appearance.showsPowerCapsule)")
         record("appearance.showsPluginCapsule", "\(current.appearance.showsPluginCapsule)", "\(next.appearance.showsPluginCapsule)")
         record("appearance.showsNowPlayingCapsule", "\(current.appearance.showsNowPlayingCapsule)", "\(next.appearance.showsNowPlayingCapsule)")
+        record("appearance.showsWorkBreakCapsule", "\(current.appearance.showsWorkBreakCapsule)", "\(next.appearance.showsWorkBreakCapsule)")
         record("appearance.fastRefreshInterval", "\(current.appearance.hardwareRefreshSchedule.fastMetricsIntervalSeconds)s", "\(next.appearance.hardwareRefreshSchedule.fastMetricsIntervalSeconds)s")
         record("appearance.slowRefreshInterval", "\(current.appearance.hardwareRefreshSchedule.slowMetricsIntervalSeconds)s", "\(next.appearance.hardwareRefreshSchedule.slowMetricsIntervalSeconds)s")
         record("slotMapping.outerRing", current.slotMapping.outerRing.rawValue, next.slotMapping.outerRing.rawValue)

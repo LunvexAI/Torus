@@ -2103,6 +2103,13 @@ extension OmniAppDelegate {
             self.refreshUI()
         }
 
+        viewModel.onResetMenuBarPositionToRightmost = { [weak self] in
+            guard let self else { return }
+            self.statusController?.resetStatusItemPositionToRightmost()
+            self.refreshUI()
+            self.viewModel.showToast(OmniL10n.tr("toast.menuBarPositionReset"))
+        }
+
         viewModel.onUpdateIconSize = { [weak self] pt in
             guard let self else { return }
             self.currentScene.iconSizePt = pt

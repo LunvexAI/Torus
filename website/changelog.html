@@ -88,7 +88,7 @@
             <div class="cl-release-head">
               <div class="cl-ver-left">
                 <span class="cl-ver-pill">v1.1.0 (Build 110)</span>
-                <span class="cl-date">2026-12-18 · 最新正式版</span>
+                <span class="cl-date">2026-12-19 · 最新正式版</span>
               </div>
               <div class="legal-badge-row">
                 <a id="cl-latest-dmg-link" href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn">下载 Torus-1.1.0.dmg</a>
@@ -100,7 +100,7 @@
               <ul class="cl-list">
                 <li data-cl-tags="ui">
                   <span class="cl-tag ui">视觉</span>
-                  <span><strong>Liquid Glass 视觉校准与菜单栏紧凑排布</strong>：精细校准深浅主题下的 Liquid Glass 半透明材质与主图标渲染效果，收紧胶囊左右间距，大幅降低多胶囊开启时的菜单栏横向占用；新增音量/亮度/专注切换的按需 <strong>Live HUD</strong> 浮层，并集成原生 <code>NSColorSampler</code> 屏幕取色器与 8 色板历史。</span>
+                  <span><strong>Liquid Glass 官方清晰度对齐、设置导航升级与菜单栏默认定位</strong>：将全应用 Liquid Glass 通透度上限锁定为 <code>0%–70%</code>（基于单层 <code>Glass.regular</code> 与等亮度中性柔雾垫层，零黑雾降明暗、移除整树脏黑阴影，提亮深色航电冷蓝至 <code>#7AC4FF</code> 并强化纯白字阶对比）；统一设置页 3 处图标预览舞台深透玻璃底色，升级彩色圆角徽章与可折叠 4 分组侧栏（尾行淡显版本号）；首次启动自动靠拢系统 Wi-Fi / 电池图标旁（支持 <code>⌘ + 拖动</code> 与一键重置）；同步收紧菜单栏间距、新增按需 <strong>Live HUD</strong> 与原生 <code>NSColorSampler</code> 取色器。</span>
                 </li>
                 <li data-cl-tags="hw,fix">
                   <span class="cl-tag hw">硬件</span>
@@ -111,6 +111,14 @@
                   <span><strong>AES-256-GCM 剪贴板加密、文件暂存架与日程/番茄钟联动</strong>：本地 SQLite 剪贴板新增 Keychain 密钥保护的 <code>AES-256-GCM</code> 加密存储与复选自动置顶，剪贴板面板集成支持拖放、ZIP 打包、图片格式转换与 AirDrop 分享的<strong>文件暂存架（File Shelf）</strong>；支持可选 EventKit 近期会议提醒与 Zoom/Teams/Meet/飞书/腾讯会议/Webex 一键入会；新增<strong>番茄钟（Pomodoro）</strong>周期与按需菜单栏倒计时胶囊。</span>
                 </li>
                 <li data-cl-tags="workflow,ui">
+                  <span class="cl-tag workflow">健康</span>
+                  <span><strong>全新「工作休息提醒」（Work &amp; Break Reminder）与自定义热气杯胶囊</strong>：支持工作/休息节律（预设胶囊 + 自定义分钟数输入）、20-20-20 护眼远眺、饮水打卡与<strong>用户自定义周期提醒</strong>增删改；默认使用温和的右上角 Liquid Glass 角落浮窗（不抢焦点），可选系统通知（含完整 macOS 通知权限状态检测与授权引导）或全屏遮罩；全屏休息支持<strong>「再休息 5 分钟」</strong>、手动锁屏/休眠、以及<strong>无操作 2 分钟默认启动屏保</strong>（可切换为自动锁屏或一键开关，退出屏保仍回到休息界面）；新增自定义矢量<strong>「热气杯 + 进度微环」</strong>菜单栏胶囊（状态持久化跨重启保留），并入统一主面板显示各提醒实时倒计时、就地快捷设置与近 14 日 <code>MM/dd</code> 柱状统计图及 JSON 导入导出。</span>
+                </li>
+                <li data-cl-tags="hw,fix">
+                  <span class="cl-tag hw">性能</span>
+                  <span><strong>7 项逐项设备状态采集开关与稳定性修复</strong>：在「性能与传感器」频道新增 <code>CPU / 内存 / GPU / FPS / 温度与风扇 / 磁盘与卷 / Top 进程与能耗</code> 独立采集开关与三档预设（精简省电 / 均衡推荐默认 / 完整监控），关闭某项直接跳过底层传感器调用并联动隐藏对应菜单栏胶囊（未采集项诚实显示 <code>--</code>，杜绝假 <code>0 KB</code>）；修复全部 11 处下拉面板（含剪贴板与设置页）卡片空隙处滚轮滑不动的问题；将截屏目录监听移至后台队列异步执行，杜绝桌面权限弹窗阻塞应用启动；全站页脚补齐独立开源项目与 Apple 非隶属声明。</span>
+                </li>
+                <li data-cl-tags="workflow,ui">
                   <span class="cl-tag workflow">生态</span>
                   <span><strong>多步骤延时自动化、<code>⌘K</code> 窗口平铺、同步歌词与脚本联动</strong>：自动化规则支持每日定时/应用启动/专注触发及延时等待、外观/夜览/原彩显示/番茄钟/推出外置卷/Live HUD 等步骤与手动试跑；<code>⌘K</code> 新增窗口切换与基于 <code>AXUIElement</code> 的 6 预设窗口平铺、按应用自动切换输入法；新增默认关闭的 LRC 同步歌词（本地缓存 + <code>lrclib.net</code>）以及 <code>torus://</code> / <code>live-hud-push.json</code> 外部推送接口。</span>
                 </li>
@@ -119,7 +127,7 @@
 
             <div class="sha-pill" style="margin:16px 0 0;">
               <span>SHA-256:</span>
-              <code id="cl-sha-v110">45b72f7188e0e54b8ccf2475d932db7c71a9608072d7b4066c9e524b36765ad7</code>
+              <code id="cl-sha-v110">d81cd334791b0bbaef3e5b5503b895bc0f3aa9ec03203048e02f094aa2d5f223</code>
               <button type="button" class="sha-copy" data-copy-target="cl-sha-v110" data-i18n="common.copy">复制</button>
             </div>
           </article>
@@ -328,7 +336,7 @@
             <div class="cl-release-head">
               <div class="cl-ver-left">
                 <span class="cl-ver-pill">v1.1.0 (Build 110)</span>
-                <span class="cl-date">2026-12-18 · Latest Release</span>
+                <span class="cl-date">2026-12-19 · Latest Release</span>
               </div>
               <div class="legal-badge-row">
                 <a href="https://github.com/LunvexAI/Torus/releases/latest" target="_blank" rel="noopener" class="apple-pill-btn">Download Torus-1.1.0.dmg</a>
@@ -340,7 +348,7 @@
               <ul class="cl-list">
                 <li data-cl-tags="ui">
                   <span class="cl-tag ui">UI</span>
-                  <span><strong>Liquid Glass Calibration, Compact Menu Bar, Live HUD &amp; Color Sampler</strong>: Calibrates Liquid Glass surfaces across light/dark themes and primary ring rendering, tightens menu bar capsule gaps, adds an on-demand <strong>Live HUD</strong> synced with volume/brightness/focus state, and integrates a native <code>NSColorSampler</code> eyedropper with an 8-swatch history bar.</span>
+                  <span><strong>Official Liquid Glass Clarity Ceiling, Sidebar Refresh &amp; Smart Menu Bar Placement</strong>: Caps Liquid Glass intensity at <code>0%–70%</code> on single-layer <code>Glass.regular</code> with equal-luminance frost (zero dark scrim, removes whole-tree drop shadows, lifts dark Cobalt accent to <code>#7AC4FF</code> for crisp white typography); unifies preview stage glass surfaces in Settings, upgrades the collapsible 4-group sidebar with color-coded badges and inline version readout; seeds first-launch menu bar placement near the system Wi-Fi / Battery icons (preserving <code>⌘-drag</code> plus one-click reset); tightens capsule spacing and ships on-demand <strong>Live HUD</strong> and native <code>NSColorSampler</code>.</span>
                 </li>
                 <li data-cl-tags="hw,fix">
                   <span class="cl-tag hw">Hardware</span>
@@ -351,6 +359,14 @@
                   <span><strong>AES-256-GCM Clipboard Vault, File Shelf, Calendar Join &amp; Pomodoro</strong>: Encrypts local SQLite clipboard entries with Keychain-backed <code>AES-256-GCM</code> (preserving legacy plaintext reads) and reuse auto-bump, embeds a File Shelf (drag/drop, ZIP, PNG/JPEG/HEIC conversion, AirDrop), adds opt-in EventKit meeting reminders with one-click multi-platform Join links, and ships a Pomodoro engine with an on-demand menu bar badge.</span>
                 </li>
                 <li data-cl-tags="workflow,ui">
+                  <span class="cl-tag workflow">Wellness</span>
+                  <span><strong>New Work &amp; Break Reminder &amp; Steaming-Cup Ring Capsule</strong>: Ships unified Work/Break intervals (quick presets + direct minute typing), 20-20-20 eye rest, hydration logging, and <strong>user-defined custom recurring reminders</strong>; defaults to a gentle non-activating top-right Liquid Glass corner card with optional system notifications (real <code>UNUserNotificationCenter</code> status detection and authorization guidance) or full-screen break mask; full-screen mode adds <strong>+5m Break</strong>, manual Lock Screen / Sleep, and <strong>default 2-minute idle Screen Saver</strong> (switchable to Lock Screen with inline toggle — exiting Screen Saver returns right to the active break mask); adds a persistent custom vector <strong>steaming cup + progress micro-ring</strong> menu bar capsule inside the unified panel with live per-reminder countdowns, inline controls, a uniform 14-day <code>MM/dd</code> bar chart, and JSON backup/merge.</span>
+                </li>
+                <li data-cl-tags="hw,fix">
+                  <span class="cl-tag hw">Performance</span>
+                  <span><strong>7 Per-Metric Telemetry Collectors &amp; Stability Fixes</strong>: Adds independent toggles for <code>CPU / Memory / GPU / FPS / Thermals &amp; Fans / Disk &amp; Volumes / Top Processes &amp; Energy</code> with Minimal / Balanced (default) / Full presets — disabled collectors skip underlying hardware calls and hide linked menu bar capsules while displaying honest <code>--</code> instead of stale <code>0 KB</code>; fixes scroll-wheel dead-zones across the gaps of all 11 dropdown <code>ScrollView</code> panes (plus Clipboard &amp; Settings); moves <code>OmniScreenshotWatcher</code> startup off the main thread so Desktop TCC prompts never block launch; adds independent open-source / Apple non-affiliation disclaimer to the website footer.</span>
+                </li>
+                <li data-cl-tags="workflow,ui">
                   <span class="cl-tag workflow">Ecosystem</span>
                   <span><strong>Multi-Step Workflows, Window Tiling, Synced Lyrics &amp; Script HUD Push</strong>: Adds daily/app-launch/focus triggers, delayed steps, manual workflow test runs, 6-preset <code>AXUIElement</code> window tiling and switcher in <code>⌘K</code>, per-app input source rules, opt-in LRC synced lyrics (local cache + <code>lrclib.net</code>), and <code>torus://</code> / <code>live-hud-push.json</code> external automation hooks.</span>
                 </li>
@@ -359,7 +375,7 @@
 
             <div class="sha-pill" style="margin:16px 0 0;">
               <span>SHA-256:</span>
-              <code id="cl-sha-v110-en">45b72f7188e0e54b8ccf2475d932db7c71a9608072d7b4066c9e524b36765ad7</code>
+              <code id="cl-sha-v110-en">d81cd334791b0bbaef3e5b5503b895bc0f3aa9ec03203048e02f094aa2d5f223</code>
               <button type="button" class="sha-copy" data-copy-target="cl-sha-v110-en" data-i18n="common.copy">Copy</button>
             </div>
           </article>
@@ -549,7 +565,7 @@
   <footer class="apple-footer">
     <div class="apple-container footer-wrap">
       <div class="footer-top">
-        <span data-i18n="footer.note">Torus 完全在本地 Mac 运行，不收集任何使用统计、硬件序列号或剪贴板内容。</span>
+        <span data-i18n="footer.note">Torus 完全在本地 Mac 运行，不收集任何使用统计、硬件序列号或剪贴板内容。Torus 为独立开源项目，与 Apple Inc. 不存在隶属、赞助或官方合作关系。</span>
       </div>
       <div class="footer-bottom">
         <span>Copyright &copy; 2026 LunvexAI / Torus contributors.</span>

@@ -57,6 +57,22 @@ extension OmniSettingsView {
                 },
                 theme: scene.accentTheme
             )
+            if scene.iconPlacement != .dock {
+                Divider()
+                HStack(alignment: .center, spacing: 10) {
+                    Text(OmniL10n.tr("settings.menuBarPosition.hint"))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    Button(OmniL10n.tr("settings.menuBarPosition.resetButton")) {
+                        viewModel.onResetMenuBarPositionToRightmost()
+                    }
+                    .omniGlassActionButton(prominent: false)
+                    .controlSize(.small)
+                    .fixedSize()
+                }
+            }
         }
 
         settingsCard(title: OmniL10n.tr("settings.section.iconSize"), hintKey: "settings.hint.iconSize") {
@@ -821,6 +837,8 @@ struct OmniMenuBarCapsuleBadgeView: View {
                 Image(systemName: "gauge.with.dots.needle.33percent")
             case .nowPlaying:
                 Image(systemName: "music.note")
+            case .workBreak:
+                Image(systemName: "cup.and.saucer.fill")
             case .primary:
                 Image(systemName: "circle.dotted")
             }

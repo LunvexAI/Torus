@@ -402,7 +402,7 @@ extension OmniAppDelegate {
             guard let self else { return }
             self.currentScene.panelBackdropStyle = style
             if style == .glass && self.currentScene.liquidGlassIntensity < 0.10 {
-                self.currentScene.liquidGlassIntensity = 0.65
+                self.currentScene.liquidGlassIntensity = OmniLiquidGlassProfile.defaultGlassTransparency
             }
             self.syncPanelNativeGlassBackdrop()
             self.refreshUI()
@@ -410,7 +410,7 @@ extension OmniAppDelegate {
 
         viewModel.onUpdateLiquidGlassIntensity = { [weak self] intensity in
             guard let self else { return }
-            let clamped = max(0.0, min(1.0, intensity))
+            let clamped = max(0.0, min(OmniLiquidGlassProfile.maxGlassTransparency, intensity))
             self.currentScene.liquidGlassIntensity = clamped
             self.currentScene.panelBackdropStyle = clamped <= 0.005 ? .solid : .glass
             self.syncPanelNativeGlassBackdrop()
@@ -1148,7 +1148,16 @@ extension OmniAppDelegate {
         window.title = OmniL10n.tr("updater.sheet.title")
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
+        window.isOpaque = false
+        window.backgroundColor = .clear
         window.isReleasedWhenClosed = false
+        let usesCrystalDarkGlass = OmniPanelAppearancePolicy.usesSmokedDarkGlass(
+            backdropStyle: currentScene.panelBackdropStyle,
+            reduceTransparency: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        )
+        window.appearance = usesCrystalDarkGlass
+            ? NSAppearance(named: .darkAqua)
+            : OmniSystemAppearance.current().nsAppearance
         let controller = NSWindowController(window: window)
         let rootView = OmniUpdateSheetView(viewModel: viewModel) { [weak window] in
             window?.close()

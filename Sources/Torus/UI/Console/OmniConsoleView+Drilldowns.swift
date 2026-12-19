@@ -1130,7 +1130,7 @@ extension OmniConsoleView {
                     get: { profile.effectiveIntensity },
                     set: { viewModel.onUpdateLiquidGlassIntensity($0) }
                 ),
-                in: 0.0...1.0,
+                in: 0.0...OmniLiquidGlassProfile.maxGlassTransparency,
                 step: 0.01,
                 accentColor: brandAccent
             )
@@ -1623,15 +1623,19 @@ extension OmniConsoleView {
                 }
                 Divider()
                 if vitals.mountedVolumes.isEmpty {
-                    let usedDisk = vitals.diskTotalBytes >= vitals.diskAvailableBytes
-                        ? (vitals.diskTotalBytes - vitals.diskAvailableBytes)
-                        : 0
-                    detailKVRow(
-                        OmniL10n.tr("console.drill.vitals.diskUsage"),
-                        "\(OmniSystemVitalsSnapshot.formatByteSize(usedDisk)) / \(OmniSystemVitalsSnapshot.formatByteSize(vitals.diskTotalBytes))"
-                    )
-                    ProgressView(value: vitals.diskUsedFraction)
-                        .tint(vitals.diskUsedFraction >= 0.85 ? .red : brandAccent)
+                    if vitals.diskTotalBytes > 0 {
+                        let usedDisk = vitals.diskTotalBytes >= vitals.diskAvailableBytes
+                            ? (vitals.diskTotalBytes - vitals.diskAvailableBytes)
+                            : 0
+                        detailKVRow(
+                            OmniL10n.tr("console.drill.vitals.diskUsage"),
+                            "\(OmniSystemVitalsSnapshot.formatByteSize(usedDisk)) / \(OmniSystemVitalsSnapshot.formatByteSize(vitals.diskTotalBytes))"
+                        )
+                        ProgressView(value: vitals.diskUsedFraction)
+                            .tint(vitals.diskUsedFraction >= 0.85 ? .red : brandAccent)
+                    } else {
+                        detailKVRow(OmniL10n.tr("console.drill.vitals.diskUsage"), "--")
+                    }
                 } else {
                     ForEach(Array(vitals.mountedVolumes.enumerated()), id: \.element.id) { idx, vol in
                         VStack(alignment: .leading, spacing: 4) {

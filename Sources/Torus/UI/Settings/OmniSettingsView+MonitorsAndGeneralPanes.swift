@@ -205,21 +205,24 @@ extension OmniSettingsView {
     var performanceAndSensorsSettingsPane: some View {
         VStack(alignment: .leading, spacing: 12) {
             if scene.systemVitals.isSupported {
+                let flags = OmniVitalsCollectorController.shared.flags
                 HStack(spacing: 8) {
-                    Text("CPU \(Int(scene.systemVitals.cpuUsagePercent.rounded()))%")
-                        .font(.system(size: 11, weight: .semibold).monospacedDigit())
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(brandAccent.opacity(0.12), in: Capsule())
+                    if flags.cpu {
+                        Text("CPU \(Int(scene.systemVitals.cpuUsagePercent.rounded()))%")
+                            .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(brandAccent.opacity(0.12), in: Capsule())
+                    }
 
-                    if let gpu = scene.systemVitals.gpuUsagePercent {
+                    if flags.gpu, let gpu = scene.systemVitals.gpuUsagePercent {
                         Text("GPU \(Int(gpu.rounded()))%")
                             .font(.system(size: 11, weight: .semibold).monospacedDigit())
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
                             .background(Color.primary.opacity(0.06), in: Capsule())
                     }
-                    if scene.systemVitals.memoryTotalBytes > 0 {
+                    if flags.memory, scene.systemVitals.memoryTotalBytes > 0 {
                         let memFrac = scene.systemVitals.effectiveMemoryUsedFraction(includingPurgeable: scene.includesPurgeableInUsedMemory)
                         Text("RAM \(Int((memFrac * 100.0).rounded()))%")
                             .font(.system(size: 11, weight: .semibold).monospacedDigit())
@@ -227,7 +230,7 @@ extension OmniSettingsView {
                             .padding(.vertical, 4)
                             .background(Color.primary.opacity(0.06), in: Capsule())
                     }
-                    if let temp = scene.systemVitals.primaryTemperatureCelsius {
+                    if flags.thermalAndFans, let temp = scene.systemVitals.primaryTemperatureCelsius {
                         Text(String(format: "%.0f°C", temp))
                             .font(.system(size: 11, weight: .semibold).monospacedDigit())
                             .padding(.horizontal, 8)
@@ -237,6 +240,17 @@ extension OmniSettingsView {
                     Spacer()
                 }
             }
+
+            // 7 项逐项设备采集开关与一键预设矩阵
+            OmniVitalsCollectorMatrixCard(
+                accentTheme: scene.accentTheme,
+                visualTheme: scene.visualTheme,
+                fastIntervalSeconds: scene.hardwareRefreshSchedule.fastMetricsIntervalSeconds,
+                slowIntervalSeconds: scene.hardwareRefreshSchedule.slowMetricsIntervalSeconds,
+                onLinkedCapsuleDisabled: { capsule in
+                    viewModel.onUpdateCapsuleEnabled(capsule, false)
+                }
+            )
 
             // 统一合并后的唯一系统性能遥测卡片
             systemVitalsTuningCard
@@ -277,6 +291,8 @@ extension OmniSettingsView {
             switch viewModel.selectedAutomationAISegment {
             case .scenesAndRules:
                 scenesAndRulesCards
+            case .workBreak:
+                OmniWorkBreakSettingsPane(accentTheme: scene.accentTheme, visualTheme: scene.visualTheme)
             case .aiAndPlugins:
                 aiAndLocalPluginsCards
             }
@@ -615,7 +631,7 @@ extension OmniSettingsView {
                     get: { profile.effectiveIntensity },
                     set: { viewModel.onUpdateLiquidGlassIntensity($0) }
                 ),
-                in: 0.0...1.0,
+                in: 0.0...OmniLiquidGlassProfile.maxGlassTransparency,
                 step: 0.01,
                 accentColor: brandAccent
             )
@@ -623,9 +639,9 @@ extension OmniSettingsView {
             OmniGlassControlGroup(spacing: 6) {
                 HStack(spacing: 6) {
                     liquidGlassPresetChip(0.0, tierKey: "solid")
-                    liquidGlassPresetChip(0.35, tierKey: "frosted")
-                    liquidGlassPresetChip(0.65, tierKey: "balanced")
-                    liquidGlassPresetChip(0.95, tierKey: "crystal")
+                    liquidGlassPresetChip(0.25, tierKey: "frosted")
+                    liquidGlassPresetChip(0.50, tierKey: "balanced")
+                    liquidGlassPresetChip(OmniLiquidGlassProfile.maxGlassTransparency, tierKey: "crystal")
                     Spacer(minLength: 0)
                 }
             }
@@ -635,7 +651,9 @@ extension OmniSettingsView {
 
     @ViewBuilder
     private func liquidGlassPresetChip(_ value: Double, tierKey: String) -> some View {
-        let currentEffective = scene.panelBackdropStyle == .solid ? 0.0 : scene.liquidGlassIntensity
+        let currentEffective = scene.panelBackdropStyle == .solid
+            ? 0.0
+            : min(OmniLiquidGlassProfile.maxGlassTransparency, scene.liquidGlassIntensity)
         let isActive = abs(currentEffective - value) < 0.03
         Button {
             viewModel.onUpdateLiquidGlassIntensity(value)

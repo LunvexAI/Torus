@@ -37,6 +37,7 @@ public final class OmniSettingsWindowController: NSWindowController, NSWindowDel
         }
         let win = window ?? buildWindow()
         self.window = win
+        syncWindowAppearance(backdropStyle: viewModel.scene.panelBackdropStyle)
         win.collectionBehavior.insert(.moveToActiveSpace)
         if win.isMiniaturized {
             win.deminiaturize(nil)
@@ -55,6 +56,7 @@ public final class OmniSettingsWindowController: NSWindowController, NSWindowDel
         let wasVisible = window?.isVisible ?? false
         let win = window ?? buildWindow()
         self.window = win
+        syncWindowAppearance(backdropStyle: viewModel.scene.panelBackdropStyle)
         win.collectionBehavior.insert(.moveToActiveSpace)
         if win.isMiniaturized {
             win.deminiaturize(nil)
@@ -152,6 +154,21 @@ public final class OmniSettingsWindowController: NSWindowController, NSWindowDel
         showSettings(initialTab: .menuBarAndIcons)
     }
 
+    /// 根据当前面板外观策略同步设置/引导窗口的 AppKit 外观，使纯色高对比与水晶液态玻璃跨窗口保持一致。
+    public func syncWindowAppearance(backdropStyle: OmniPanelBackdropStyle) {
+        guard let win = window else { return }
+        let usesCrystalDarkGlass = OmniPanelAppearancePolicy.usesSmokedDarkGlass(
+            backdropStyle: backdropStyle,
+            reduceTransparency: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        )
+        let targetAppearance = usesCrystalDarkGlass
+            ? NSAppearance(named: .darkAqua)
+            : OmniSystemAppearance.current().nsAppearance
+        if win.appearance != targetAppearance {
+            win.appearance = targetAppearance
+        }
+    }
+
     private func buildWindow() -> NSWindow {
         let initialScreen = activeTargetScreen()
         let visibleFrame = initialScreen?.visibleFrame ?? .zero
@@ -173,7 +190,13 @@ public final class OmniSettingsWindowController: NSWindowController, NSWindowDel
         win.isReleasedWhenClosed = false
         win.isOpaque = false
         win.backgroundColor = .clear
-        win.appearance = OmniSystemAppearance.current().nsAppearance
+        let usesCrystalDarkGlass = OmniPanelAppearancePolicy.usesSmokedDarkGlass(
+            backdropStyle: viewModel.scene.panelBackdropStyle,
+            reduceTransparency: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        )
+        win.appearance = usesCrystalDarkGlass
+            ? NSAppearance(named: .darkAqua)
+            : OmniSystemAppearance.current().nsAppearance
 
         var placedSavedRect = false
         if let savedString = UserDefaults.standard.string(forKey: Self.frameDefaultsKey) {
@@ -256,7 +279,9 @@ private final class OmniSettingsWindow: NSWindow {
 public struct OmniIconGuideView: View {
     @ObservedObject public var viewModel: OmniConsoleViewModel
     @Environment(\.colorScheme) private var colorScheme
-    @State private var isDarkPreview = false
+    @Environment(\.omniPanelBackdropStyle) private var panelBackdropStyle
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @State private var previewDarkOverride: Bool? = nil
     @State private var selectedGuideStyle: OmniPrimaryIconStyle
 
     public init(viewModel: OmniConsoleViewModel) {
@@ -318,6 +343,11 @@ public struct OmniIconGuideView: View {
     }
 
     public var body: some View {
+        let usesLiquidGlass = OmniPanelAppearancePolicy.usesSmokedDarkGlass(
+            backdropStyle: panelBackdropStyle,
+            reduceTransparency: reduceTransparency
+        )
+        let effectiveDarkPreview = previewDarkOverride ?? (colorScheme == .dark)
         let brandAccent = OmniDesign.accent(
             for: viewModel.scene.accentTheme,
             visualTheme: viewModel.scene.visualTheme,
@@ -350,8 +380,8 @@ public struct OmniIconGuideView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 8)
-                    Button(isDarkPreview ? OmniL10n.tr("btn.lightPreview") : OmniL10n.tr("btn.darkPreview")) {
-                        isDarkPreview.toggle()
+                    Button(effectiveDarkPreview ? OmniL10n.tr("btn.lightPreview") : OmniL10n.tr("btn.darkPreview")) {
+                        previewDarkOverride = !effectiveDarkPreview
                     }
                     .omniGlassActionButton(prominent: false)
                     .controlSize(.small)
@@ -368,12 +398,16 @@ public struct OmniIconGuideView: View {
                 HStack(alignment: .center, spacing: 10) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(isDarkPreview ? Color(white: 0.14) : Color(white: 0.92))
+                            .fill(OmniDesign.previewStageFill(isDark: effectiveDarkPreview, usesLiquidGlass: usesLiquidGlass))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .strokeBorder(OmniDesign.previewStageBorder(isDark: effectiveDarkPreview), lineWidth: 0.75)
+                            )
                             .frame(width: 40, height: 40)
                         ZStack {
                             Image(nsImage: bannerLayers.templateImage)
                                 .renderingMode(.template)
-                                .foregroundStyle(isDarkPreview ? Color.white : Color(white: 0.12))
+                                .foregroundStyle(effectiveDarkPreview ? Color.white : Color(white: 0.12))
                             if let chrom = bannerLayers.chromaticImage {
                                 Image(nsImage: chrom)
                             }
@@ -423,7 +457,8 @@ public struct OmniIconGuideView: View {
                     accentTheme: viewModel.scene.accentTheme,
                     dockBackgroundStyle: viewModel.scene.dockBackgroundStyle,
                     primaryIconStyle: selectedGuideStyle,
-                    isDarkPreview: isDarkPreview,
+                    isDarkPreview: effectiveDarkPreview,
+                    usesLiquidGlass: usesLiquidGlass,
                     demos: styleDemos
                 )
                 .equatable()
@@ -449,7 +484,8 @@ public struct OmniIconGuideView: View {
                     accentTheme: viewModel.scene.accentTheme,
                     primaryIconStyle: selectedGuideStyle,
                     enabledCapsules: enabledOptionalCapsules,
-                    isDarkPreview: isDarkPreview,
+                    isDarkPreview: effectiveDarkPreview,
+                    usesLiquidGlass: usesLiquidGlass,
                     brandAccent: brandAccent,
                     sampleCapsuleScene: sampleCapsuleScene
                 )
@@ -469,6 +505,7 @@ private struct OmniIconGuideThemeDemosGrid: View, Equatable {
     let dockBackgroundStyle: OmniDockBackgroundStyle
     let primaryIconStyle: OmniPrimaryIconStyle
     let isDarkPreview: Bool
+    let usesLiquidGlass: Bool
     let demos: [OmniIconGuideDemoItem]
 
     init(
@@ -476,12 +513,14 @@ private struct OmniIconGuideThemeDemosGrid: View, Equatable {
         dockBackgroundStyle: OmniDockBackgroundStyle,
         primaryIconStyle: OmniPrimaryIconStyle,
         isDarkPreview: Bool,
+        usesLiquidGlass: Bool,
         demos: [OmniIconGuideDemoItem]
     ) {
         self.accentTheme = accentTheme
         self.dockBackgroundStyle = dockBackgroundStyle
         self.primaryIconStyle = primaryIconStyle
         self.isDarkPreview = isDarkPreview
+        self.usesLiquidGlass = usesLiquidGlass
         self.demos = demos
     }
 
@@ -490,6 +529,7 @@ private struct OmniIconGuideThemeDemosGrid: View, Equatable {
             && lhs.dockBackgroundStyle == rhs.dockBackgroundStyle
             && lhs.primaryIconStyle == rhs.primaryIconStyle
             && lhs.isDarkPreview == rhs.isDarkPreview
+            && lhs.usesLiquidGlass == rhs.usesLiquidGlass
     }
 
     var body: some View {
@@ -504,7 +544,11 @@ private struct OmniIconGuideThemeDemosGrid: View, Equatable {
                 HStack(spacing: 12) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(isDarkPreview ? Color(white: 0.14) : Color(white: 0.92))
+                            .fill(OmniDesign.previewStageFill(isDark: isDarkPreview, usesLiquidGlass: usesLiquidGlass))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .strokeBorder(OmniDesign.previewStageBorder(isDark: isDarkPreview), lineWidth: 0.75)
+                            )
                             .frame(width: 52, height: 52)
                         ZStack {
                             Image(nsImage: layers.templateImage)
@@ -538,6 +582,7 @@ private struct OmniIconGuideCapsulesGrid: View, Equatable {
     let primaryIconStyle: OmniPrimaryIconStyle
     let enabledCapsules: Set<OmniMenuBarCapsuleKind>
     let isDarkPreview: Bool
+    let usesLiquidGlass: Bool
     let brandAccent: Color
     let sampleCapsuleScene: OmniSceneState
 
@@ -546,6 +591,7 @@ private struct OmniIconGuideCapsulesGrid: View, Equatable {
             && lhs.primaryIconStyle == rhs.primaryIconStyle
             && lhs.enabledCapsules == rhs.enabledCapsules
             && lhs.isDarkPreview == rhs.isDarkPreview
+            && lhs.usesLiquidGlass == rhs.usesLiquidGlass
             && lhs.brandAccent == rhs.brandAccent
     }
 
@@ -557,7 +603,11 @@ private struct OmniIconGuideCapsulesGrid: View, Equatable {
                 HStack(spacing: 12) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(isDarkPreview ? Color(white: 0.14) : Color(white: 0.92))
+                            .fill(OmniDesign.previewStageFill(isDark: isDarkPreview, usesLiquidGlass: usesLiquidGlass))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .strokeBorder(OmniDesign.previewStageBorder(isDark: isDarkPreview), lineWidth: 0.75)
+                            )
                             .frame(width: 66, height: 42)
                         capsuleGuidePreview(for: kind)
                     }
@@ -614,6 +664,8 @@ private struct OmniIconGuideCapsulesGrid: View, Equatable {
                 return OmniWidgetRenderer.renderVitalsCapsuleLayers(size: slotSize, scene: sampleCapsuleScene)
             case .nowPlaying:
                 return OmniWidgetRenderer.renderNowPlayingCapsuleLayers(size: slotSize, scene: sampleCapsuleScene)
+            case .workBreak:
+                return OmniWidgetRenderer.renderWorkBreakCapsuleLayers(size: slotSize, scene: sampleCapsuleScene)
             case .cpu, .gpu, .memory, .network, .temperature, .fps, .disk, .power, .plugin:
                 return OmniWidgetRenderer.renderLabeledMetricCapsuleLayers(kind: kind, size: slotSize, scene: sampleCapsuleScene)
             case .primary:
@@ -642,10 +694,22 @@ public struct OmniSettingsView: View {
     @ObservedObject public var viewModel: OmniConsoleViewModel
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @State var previewIsDark = false
+    @State var previewDarkOverride: Bool? = nil
     @State var launchAtLoginEnabled = false
     @State private var tabScrollOffsets: [String: CGFloat] = [:]
+    @State private var collapsedSidebarGroups: Set<OmniSettingsSidebarGroup> = []
     @FocusState private var isSearchFieldFocused: Bool
+
+    private var effectivePreviewIsDark: Bool {
+        previewDarkOverride ?? (colorScheme == .dark)
+    }
+
+    private var usesLiquidGlassPreview: Bool {
+        OmniPanelAppearancePolicy.usesSmokedDarkGlass(
+            backdropStyle: scene.panelBackdropStyle,
+            reduceTransparency: reduceTransparency
+        )
+    }
 
     public init(viewModel: OmniConsoleViewModel) {
         self.viewModel = viewModel
@@ -664,7 +728,11 @@ public struct OmniSettingsView: View {
     }
 
     public var body: some View {
-        GeometryReader { proxy in
+        let usesCrystalDarkGlass = OmniPanelAppearancePolicy.usesSmokedDarkGlass(
+            backdropStyle: scene.panelBackdropStyle,
+            reduceTransparency: reduceTransparency
+        )
+        return GeometryReader { proxy in
             let isCompactWidth = proxy.size.width > 0 && proxy.size.width < OmniSettingsWindowGeometry.compactBreakpointWidth
             let isCompactHeight = proxy.size.height > 0 && proxy.size.height < OmniSettingsWindowGeometry.compactBreakpointHeight
             let sidebarWidth: CGFloat = isCompactWidth ? 176 : 208
@@ -681,25 +749,50 @@ public struct OmniSettingsView: View {
                             let sidebarTint: Color? = scene.visualTheme == .classic
                                 ? nil
                                 : OmniDesign.themeSurfaceTint(for: scene.visualTheme, colorScheme: colorScheme)
-                                    .opacity(colorScheme == .dark ? 0.20 : 0.14)
+                                    .opacity(colorScheme == .dark ? 0.18 : 0.14)
+                            let sidebarShape = RoundedRectangle(cornerRadius: OmniDesign.sidebarCornerRadius, style: .continuous)
                             sidebarNavigation
                                 .frame(width: sidebarWidth)
-                                .omniGlassRounded(
-                                    cornerRadius: OmniDesign.sidebarCornerRadius,
-                                    tint: sidebarTint,
-                                    interactive: false,
-                                    fallbackFillOpacity: colorScheme == .dark ? 0.05 : 0.04
-                                )
+                                .background {
+                                    if usesCrystalDarkGlass {
+                                        ZStack {
+                                            sidebarShape.fill(Color.black.opacity(0.10))
+                                            if let sidebarTint {
+                                                sidebarShape.fill(sidebarTint)
+                                            }
+                                        }
+                                        .clipShape(sidebarShape)
+                                    }
+                                }
                                 .overlay {
-                                    if scene.visualTheme != .classic {
-                                        RoundedRectangle(cornerRadius: OmniDesign.sidebarCornerRadius, style: .continuous)
+                                    if usesCrystalDarkGlass {
+                                        sidebarShape
                                             .strokeBorder(
-                                                OmniDesign.themeRimGradient(for: scene.visualTheme, colorScheme: colorScheme),
-                                                lineWidth: 0.85
+                                                scene.visualTheme == .classic
+                                                    ? AnyShapeStyle(
+                                                        LinearGradient(
+                                                            colors: [Color.white.opacity(0.28), Color.white.opacity(0.08)],
+                                                            startPoint: .topLeading,
+                                                            endPoint: .bottomTrailing
+                                                        )
+                                                    )
+                                                    : AnyShapeStyle(OmniDesign.themeRimGradient(for: scene.visualTheme, colorScheme: colorScheme)),
+                                                lineWidth: 0.9
                                             )
                                             .allowsHitTesting(false)
                                     }
                                 }
+                                .modifier(
+                                    OmniConditionalGlassSidebarModifier(
+                                        usesLegacyGlassContainer: !usesCrystalDarkGlass,
+                                        cornerRadius: OmniDesign.sidebarCornerRadius,
+                                        tint: sidebarTint,
+                                        fallbackFillOpacity: colorScheme == .dark ? 0.05 : 0.04,
+                                        showsThemedRim: scene.visualTheme != .classic,
+                                        visualTheme: scene.visualTheme,
+                                        colorScheme: colorScheme
+                                    )
+                                )
                                 .padding(.leading, OmniDesign.sidebarInset)
                                 .padding(.top, 0)
                                 .padding(.bottom, OmniDesign.sidebarInset)
@@ -724,6 +817,9 @@ public struct OmniSettingsView: View {
                                             detailPane
                                         }
                                     }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(Color.black.opacity(0.001))
+                                    .contentShape(Rectangle())
                                     .background {
                                         OmniSettingsTabScrollBridge(
                                             savedOffset: isSearching ? 0 : (tabScrollOffsets[scrollKey] ?? 0),
@@ -765,6 +861,7 @@ public struct OmniSettingsView: View {
         .environment(\.omniVisualTheme, scene.visualTheme)
         .environment(\.omniLiquidGlassIntensity, scene.liquidGlassIntensity)
         .environment(\.omniPanelBackdropStyle, scene.panelBackdropStyle)
+        .preferredColorScheme(usesCrystalDarkGlass ? .dark : nil)
         .tint(brandAccent)
         .overlay(alignment: .bottom) {
             if let toast = viewModel.toastMessage {
@@ -790,6 +887,12 @@ public struct OmniSettingsView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: OmniSettingsWindow.focusSearchNotification)) { _ in
             isSearchFieldFocused = true
+        }
+        .onChange(of: viewModel.selectedSettingsTab) { _, nextTab in
+            let targetGroup = nextTab.group
+            if collapsedSidebarGroups.contains(targetGroup) {
+                collapsedSidebarGroups.remove(targetGroup)
+            }
         }
     }
 
@@ -844,17 +947,40 @@ public struct OmniSettingsView: View {
             .padding(.top, 10)
 
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 10) {
                     ForEach(OmniSettingsSidebarGroup.allCases) { group in
+                        let isCollapsed = collapsedSidebarGroups.contains(group)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(OmniL10n.tr(group.l10nKey))
-                                .font(.system(size: 10.5, weight: .semibold))
-                                .foregroundStyle(.secondary.opacity(0.85))
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.18)) {
+                                    if isCollapsed {
+                                        collapsedSidebarGroups.remove(group)
+                                    } else {
+                                        collapsedSidebarGroups.insert(group)
+                                    }
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Text(OmniL10n.tr(group.l10nKey))
+                                        .font(.system(size: 10.5, weight: .semibold))
+                                        .foregroundStyle(.secondary.opacity(0.88))
+                                    Spacer(minLength: 4)
+                                    Image(systemName: "chevron.down")
+                                        .font(.system(size: 8.5, weight: .bold))
+                                        .foregroundStyle(.secondary.opacity(0.68))
+                                        .rotationEffect(.degrees(isCollapsed ? -90 : 0))
+                                }
                                 .padding(.horizontal, 10)
-                                .padding(.bottom, 1)
+                                .padding(.vertical, 3)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
 
-                            ForEach(group.channels) { channel in
-                                sidebarTabRow(channel)
+                            if !isCollapsed {
+                                ForEach(group.channels) { channel in
+                                    sidebarTabRow(channel)
+                                }
+                                .transition(.opacity.combined(with: .move(edge: .top)))
                             }
                         }
                     }
@@ -870,14 +996,16 @@ public struct OmniSettingsView: View {
 
     private func sidebarTabRow(_ tab: OmniSettingsChannel) -> some View {
         let isSelected = trimmedSearchQuery.isEmpty && (viewModel.selectedSettingsTab == tab)
+        let usesDarkGlass = usesLiquidGlassPreview && colorScheme == .dark
         return Button {
             viewModel.settingsSearchQuery = ""
             viewModel.selectedSettingsTab = tab
         } label: {
             HStack(spacing: 8) {
-                Image(systemName: tab.icon)
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .frame(width: 18)
+                OmniSidebarChannelBadge(
+                    icon: tab.icon,
+                    gradientColors: OmniSidebarChannelBadge.colors(for: tab)
+                )
                 Text(OmniL10n.tr(tab.l10nKey))
                     .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium))
                     .lineLimit(1)
@@ -887,18 +1015,34 @@ public struct OmniSettingsView: View {
                         .font(.system(size: 8.5, weight: .bold).monospaced())
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1.5)
-                        .background(isSelected ? brandAccent.opacity(0.22) : Color.primary.opacity(0.08))
-                        .foregroundStyle(isSelected ? brandAccent : Color.secondary)
+                        .background(isSelected ? brandAccent.opacity(0.28) : Color.primary.opacity(0.08))
+                        .foregroundStyle(isSelected ? (usesDarkGlass ? Color.white : brandAccent) : Color.secondary)
                         .clipShape(Capsule())
+                } else if tab == .generalAndAbout {
+                    OmniSidebarVersionAccessoryView(
+                        brandAccent: brandAccent,
+                        usesDarkGlass: usesDarkGlass
+                    )
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5.5)
             .background(
                 RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(isSelected ? brandAccent.opacity(0.16) : Color.clear)
+                    .fill(isSelected ? brandAccent.opacity(colorScheme == .dark ? 0.22 : 0.14) : Color.clear)
             )
-            .foregroundStyle(isSelected ? brandAccent : Color.primary.opacity(0.88))
+            .overlay(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .strokeBorder(
+                        isSelected ? brandAccent.opacity(colorScheme == .dark ? 0.36 : 0.22) : Color.clear,
+                        lineWidth: 0.75
+                    )
+            )
+            .foregroundStyle(
+                isSelected
+                    ? (usesDarkGlass ? Color.white.opacity(0.98) : brandAccent)
+                    : (usesDarkGlass ? Color.white.opacity(0.86) : Color.primary.opacity(0.88))
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1022,20 +1166,39 @@ public struct OmniSettingsView: View {
                 Image(nsImage: OmniWidgetRenderer.renderDockIcon(scene: scene, pixelSize: 34))
                     .resizable()
                     .frame(width: compact ? 26 : 30, height: compact ? 26 : 30)
+
+                Rectangle()
+                    .fill(OmniDesign.previewStageBorder(isDark: effectivePreviewIsDark))
+                    .frame(width: 1, height: compact ? 16 : 18)
+
+                HStack(spacing: 4) {
+                    Image(systemName: "wifi")
+                        .font(.system(size: compact ? 9.5 : 10.5, weight: .medium))
+                    Image(systemName: "battery.100percent")
+                        .font(.system(size: compact ? 10 : 11, weight: .medium))
+                    Text("9:41")
+                        .font(.system(size: compact ? 10 : 11, weight: .medium).monospacedDigit())
+                }
+                .foregroundStyle((effectivePreviewIsDark ? Color.white : Color.black).opacity(0.58))
+                .fixedSize()
             }
             .padding(.horizontal, compact ? 8 : 10)
 
             ZStack {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(previewIsDark ? Color(white: 0.12) : Color(white: 0.92))
+                    .fill(OmniDesign.previewStageFill(isDark: effectivePreviewIsDark, usesLiquidGlass: usesLiquidGlassPreview))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(OmniDesign.previewStageBorder(isDark: effectivePreviewIsDark), lineWidth: 0.8)
+                    )
                     .frame(height: compact ? 38 : 44)
-                    .frame(minWidth: 96, maxWidth: compact ? 200 : 310)
+                    .frame(minWidth: 150, maxWidth: compact ? 248 : 370)
                 ViewThatFits(in: .horizontal) {
                     previewStripRow
                     ScrollView(.horizontal, showsIndicators: false) {
                         previewStripRow
                     }
-                    .frame(maxWidth: compact ? 200 : 310)
+                    .frame(maxWidth: compact ? 248 : 370)
                 }
             }
             .fixedSize(horizontal: true, vertical: false)
@@ -1052,8 +1215,8 @@ public struct OmniSettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 4)
-            Button(previewIsDark ? OmniL10n.tr("btn.lightBackground") : OmniL10n.tr("btn.darkBackground")) {
-                previewIsDark.toggle()
+            Button(effectivePreviewIsDark ? OmniL10n.tr("btn.lightBackground") : OmniL10n.tr("btn.darkBackground")) {
+                previewDarkOverride = !effectivePreviewIsDark
             }
             .omniGlassActionButton(prominent: false)
             .controlSize(.small)
@@ -1073,7 +1236,7 @@ public struct OmniSettingsView: View {
         ZStack {
             Image(nsImage: layers.templateImage)
                 .renderingMode(.template)
-                .foregroundStyle(previewIsDark ? Color.white : Color.black)
+                .foregroundStyle(effectivePreviewIsDark ? Color.white : Color.black)
             if let chrom = layers.chromaticImage {
                 Image(nsImage: chrom)
             }
@@ -1260,6 +1423,119 @@ private final class OmniSettingsScrollAnchorNSView: NSView {
             } else {
                 self.isRestoring = false
             }
+        }
+    }
+}
+
+private struct OmniSidebarChannelBadge: View {
+    let icon: String
+    let gradientColors: [Color]
+
+    static func colors(for channel: OmniSettingsChannel) -> [Color] {
+        switch channel {
+        case .menuBarAndIcons:
+            return [Color(red: 0.310, green: 0.275, blue: 0.898), Color(red: 0.388, green: 0.400, blue: 0.945)]
+        case .themeAndConsole:
+            return [Color(red: 0.659, green: 0.333, blue: 0.969), Color(red: 0.925, green: 0.282, blue: 0.600)]
+        case .powerAndAwake:
+            return [Color(red: 0.063, green: 0.725, blue: 0.506), Color(red: 0.020, green: 0.588, blue: 0.412)]
+        case .hardwareAndNetwork:
+            return [Color(red: 0.055, green: 0.647, blue: 0.914), Color(red: 0.145, green: 0.388, blue: 0.922)]
+        case .performanceAndSensors:
+            return [Color(red: 0.024, green: 0.714, blue: 0.831), Color(red: 0.051, green: 0.580, blue: 0.533)]
+        case .clipboard:
+            return [Color(red: 0.961, green: 0.620, blue: 0.043), Color(red: 0.918, green: 0.345, blue: 0.047)]
+        case .automationAndAI:
+            return [Color(red: 0.545, green: 0.361, blue: 0.965), Color(red: 0.925, green: 0.282, blue: 0.600)]
+        case .generalAndAbout:
+            return generalColors
+        }
+    }
+
+    static let generalColors: [Color] = [
+        Color(red: 0.392, green: 0.455, blue: 0.545),
+        Color(red: 0.278, green: 0.333, blue: 0.412)
+    ]
+
+    static let aboutColors: [Color] = [
+        Color(red: 0.961, green: 0.620, blue: 0.043),
+        Color(red: 0.851, green: 0.467, blue: 0.024)
+    ]
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: gradientColors,
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.22), lineWidth: 0.6)
+                )
+            Image(systemName: icon)
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(Color.white)
+        }
+        .frame(width: 20, height: 20)
+        .accessibilityHidden(true)
+    }
+}
+
+@MainActor
+private struct OmniSidebarVersionAccessoryView: View {
+    @ObservedObject private var updater = OmniUpdaterController.shared
+    let brandAccent: Color
+    let usesDarkGlass: Bool
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if updater.availableUpdate != nil {
+                Circle()
+                    .fill(brandAccent)
+                    .frame(width: 6, height: 6)
+            }
+            Text("v\(updater.currentVersion)")
+                .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+                .foregroundStyle(usesDarkGlass ? Color.white.opacity(0.62) : Color.secondary)
+                .fixedSize()
+        }
+    }
+}
+
+private struct OmniConditionalGlassSidebarModifier: ViewModifier {
+    let usesLegacyGlassContainer: Bool
+    let cornerRadius: CGFloat
+    let tint: Color?
+    let fallbackFillOpacity: Double
+    let showsThemedRim: Bool
+    let visualTheme: OmniVisualTheme
+    let colorScheme: ColorScheme
+
+    func body(content: Content) -> some View {
+        if usesLegacyGlassContainer {
+            content
+                .omniGlassRounded(
+                    cornerRadius: cornerRadius,
+                    tint: tint,
+                    interactive: false,
+                    fallbackFillOpacity: fallbackFillOpacity
+                )
+                .overlay {
+                    if showsThemedRim {
+                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                            .strokeBorder(
+                                OmniDesign.themeRimGradient(for: visualTheme, colorScheme: colorScheme),
+                                lineWidth: 0.85
+                            )
+                            .allowsHitTesting(false)
+                    }
+                }
+        } else {
+            content
         }
     }
 }

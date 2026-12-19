@@ -203,6 +203,7 @@ public final class OmniConsoleViewModel: ObservableObject {
     // 外观、槽位与设置项回调
     public var onSlotMappingChanged: @MainActor (OmniSlotMapping) -> Void = { _ in }
     public var onUpdateIconPlacement: @MainActor (OmniIconPlacement) -> Void = { _ in }
+    public var onResetMenuBarPositionToRightmost: @MainActor () -> Void = {}
     public var onUpdateIconSize: @MainActor (Double) -> Void = { _ in }
     public var onUpdateRingStrokeStyle: @MainActor (OmniRingStrokeStyle) -> Void = { _ in }
     public var onUpdateDockBackgroundStyle: @MainActor (OmniDockBackgroundStyle) -> Void = { _ in }

@@ -37,6 +37,7 @@ public actor OmniSystemVitalsProvider: OmniStateProvider {
     private var continuousSamplingEnabled: Bool = false
     private var isDisplayAsleep: Bool = false
     private var temperatureMonitoringEnabled: Bool = true
+    private var collectorFlags: OmniVitalsCollectorFlags = .full
     private var refreshSchedule: OmniHardwareRefreshSchedule = .default
     private var samplingTask: Task<Void, Never>?
     private var lastSlowMetricsTimestamp: Date?
@@ -87,7 +88,39 @@ public actor OmniSystemVitalsProvider: OmniStateProvider {
         await reconcileSamplingLoop()
     }
 
+    public func setCollectorFlags(_ flags: OmniVitalsCollectorFlags) async {
+        collectorFlags = flags
+        temperatureMonitoringEnabled = flags.thermalAndFans
+        if !flags.cpu {
+            previousCPUTicks = nil
+            previousClusterTicks = nil
+            lastPCoreUsage = nil
+            lastECoreUsage = nil
+        }
+        if !flags.thermalAndFans {
+            cachedThermalSnap = nil
+        }
+        if !flags.diskAndVolumes {
+            previousDiskSnapshot = nil
+            cachedMountedVolumes = []
+        }
+        if !flags.fps {
+            previousSwapCounters = nil
+            previousSwapTimestamp = nil
+        }
+        if !flags.topProcesses {
+            cachedTopCPU = []
+            cachedTopMemory = []
+            cachedTopGPU = []
+            cachedTopNetwork = []
+            cachedTopEnergyApps = []
+            lastProcessSampleTimestamp = nil
+        }
+        await reconcileSamplingLoop()
+    }
+
     public func setTemperatureMonitoringEnabled(_ enabled: Bool) async {
+        collectorFlags.thermalAndFans = enabled
         temperatureMonitoringEnabled = enabled
         if !enabled {
             cachedThermalSnap = nil
@@ -135,21 +168,25 @@ public actor OmniSystemVitalsProvider: OmniStateProvider {
            now.timeIntervalSince(lastSampleTimestamp) < 0.4 {
             return lastSnapshot
         }
-        var cpuTicks = omni_read_cpu_ticks()
-        // 首次采样无前序 Mach Tick 基线时，等待 180ms 采集真实双帧差值，绝不用 loadavg 伪造首帧虚高百分比
-        if previousCPUTicks == nil, cpuTicks.success {
-            previousCPUTicks = cpuTicks
-            previousClusterTicks = omni_read_cpu_cluster_ticks()
-            try? await Task.sleep(nanoseconds: 180_000_000)
+        var cpuTicks = omni_cpu_ticks_t()
+        var clusterTicks = omni_cpu_cluster_ticks_t()
+        if collectorFlags.cpu {
             cpuTicks = omni_read_cpu_ticks()
+            // 首次采样无前序 Mach Tick 基线时，等待 180ms 采集真实双帧差值，绝不用 loadavg 伪造首帧虚高百分比
+            if previousCPUTicks == nil, cpuTicks.success {
+                previousCPUTicks = cpuTicks
+                previousClusterTicks = omni_read_cpu_cluster_ticks()
+                try? await Task.sleep(nanoseconds: 180_000_000)
+                cpuTicks = omni_read_cpu_ticks()
+            }
+            clusterTicks = omni_read_cpu_cluster_ticks()
         }
-        let clusterTicks = omni_read_cpu_cluster_ticks()
-        let memSnap = omni_read_memory_snapshot()
-        let gpuSnap = omni_read_gpu_utilization()
+        let memSnap = collectorFlags.memory ? omni_read_memory_snapshot() : omni_memory_snapshot_t()
+        let gpuSnap = collectorFlags.gpu ? omni_read_gpu_utilization() : omni_gpu_snapshot_t()
         let slowDue = forceProcesses
             || (lastSlowMetricsTimestamp.map { now.timeIntervalSince($0) >= Double(refreshSchedule.slowMetricsIntervalSeconds) } ?? true)
         let thermalSnap: omni_thermal_snapshot_t
-        if temperatureMonitoringEnabled {
+        if temperatureMonitoringEnabled && collectorFlags.thermalAndFans {
             if slowDue || cachedThermalSnap == nil {
                 let freshThermal = omni_read_thermal_snapshot()
                 cachedThermalSnap = freshThermal
@@ -160,8 +197,8 @@ public actor OmniSystemVitalsProvider: OmniStateProvider {
         } else {
             thermalSnap = omni_thermal_snapshot_t()
         }
-        let diskSnap = omni_read_disk_snapshot()
-        let swapCounters = omni_read_display_swap_counters()
+        let diskSnap = collectorFlags.diskAndVolumes ? omni_read_disk_snapshot() : omni_disk_snapshot_t()
+        let swapCounters = collectorFlags.fps ? omni_read_display_swap_counters() : omni_display_swap_counters_t()
 
         var cpuTotal = 0.0
         var cpuUser = 0.0
@@ -263,17 +300,21 @@ public actor OmniSystemVitalsProvider: OmniStateProvider {
         Self.appendHistory(&diskWriteHistory, value: Double(writePerSec) / 1024.0)
 
         let volumes: [OmniMountedVolumeInfo]
-        if slowDue || cachedMountedVolumes.isEmpty {
-            let freshVolumes = volumeCollector.sampleMountedVolumes(now: now)
-            cachedMountedVolumes = freshVolumes
-            volumes = freshVolumes
-            lastSlowMetricsTimestamp = now
+        if collectorFlags.diskAndVolumes {
+            if slowDue || cachedMountedVolumes.isEmpty {
+                let freshVolumes = volumeCollector.sampleMountedVolumes(now: now)
+                cachedMountedVolumes = freshVolumes
+                volumes = freshVolumes
+                lastSlowMetricsTimestamp = now
+            } else {
+                volumes = cachedMountedVolumes
+            }
         } else {
-            volumes = cachedMountedVolumes
+            volumes = []
         }
 
-        // 仅在面板展开期间按慢速刷新周期或手动强制刷新时采集四维度进程排行与 1 分钟 CPU+GPU 应用能耗窗口
-        if currentDemand == .panelActive || forceProcesses {
+        // 仅在面板展开期间且用户开启 Top 进程采集时，按慢速刷新周期或手动强制刷新采集四维度进程排行与能耗窗口
+        if collectorFlags.topProcesses && (currentDemand == .panelActive || forceProcesses) {
             let needsProcessRefresh = lastProcessSampleTimestamp.map {
                 now.timeIntervalSince($0) >= Double(refreshSchedule.slowMetricsIntervalSeconds)
             } ?? true

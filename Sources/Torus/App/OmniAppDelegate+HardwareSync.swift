@@ -257,11 +257,14 @@ extension OmniAppDelegate {
         let asleep = isDisplayAsleep
         let vitalsProvider = systemVitalsProvider
         let panelOpen = (panelDemandToken != nil)
+        let collectorFlags = OmniVitalsCollectorController.shared.flags
+        var effectiveFlags = collectorFlags
+        effectiveFlags.thermalAndFans = effectiveFlags.thermalAndFans && tempMonitoring
         Task {
             if !vitalsAllowed {
                 await vitalsProvider.deactivate()
             } else {
-                await vitalsProvider.setTemperatureMonitoringEnabled(tempMonitoring)
+                await vitalsProvider.setCollectorFlags(effectiveFlags)
                 await vitalsProvider.setRefreshSchedule(schedule)
                 await vitalsProvider.setDisplayAsleep(asleep)
                 await vitalsProvider.setContinuousSamplingRequired(requiresContinuousVitals)

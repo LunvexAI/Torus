@@ -77,31 +77,57 @@ public final class OmniScreenshotWatcher {
         }
         stop()
 
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: targetDir.path) else { return }
-        knownFileKeys = snapshotCandidateKeys(in: targetDir)
+        self.watchedDirectoryURL = targetDir
+        // 在后台 utility 队列执行目录读取与 open()，避免 ~/Desktop 触发 TCC 权限弹窗时阻塞主线程与启动流程
+        let snapshotter: @Sendable (URL) -> Set<String> = { url in
+            let fm = FileManager.default
+            guard let items = try? fm.contentsOfDirectory(
+                at: url,
+                includingPropertiesForKeys: [.creationDateKey, .contentModificationDateKey],
+                options: [.skipsHiddenFiles]
+            ) else {
+                return []
+            }
+            var keys = Set<String>()
+            for item in items where OmniScreenshotFileFilter.isScreenshotCandidate(fileName: item.lastPathComponent) {
+                let vals = try? item.resourceValues(forKeys: [.creationDateKey])
+                let stamp = Int((vals?.creationDate?.timeIntervalSince1970 ?? 0))
+                keys.insert("\(item.lastPathComponent)#\(stamp)")
+            }
+            return keys
+        }
 
-        let fd = open(targetDir.path, O_EVTONLY)
-        guard fd >= 0 else { return }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let fm = FileManager.default
+            guard fm.fileExists(atPath: targetDir.path) else { return }
+            let initialKeys = snapshotter(targetDir)
+            let fd = open(targetDir.path, O_EVTONLY)
+            guard fd >= 0 else { return }
 
-        let src = DispatchSource.makeFileSystemObjectSource(
-            fileDescriptor: fd,
-            eventMask: [.write, .rename, .extend],
-            queue: DispatchQueue.global(qos: .utility)
-        )
-        src.setEventHandler { [weak self] in
             Task { @MainActor [weak self] in
-                self?.scheduleDirectoryScan()
+                guard let self, self.watchedDirectoryURL == targetDir, self.source == nil else {
+                    close(fd)
+                    return
+                }
+                self.knownFileKeys = initialKeys
+                let src = DispatchSource.makeFileSystemObjectSource(
+                    fileDescriptor: fd,
+                    eventMask: [.write, .rename, .extend],
+                    queue: DispatchQueue.global(qos: .utility)
+                )
+                src.setEventHandler { [weak self] in
+                    Task { @MainActor [weak self] in
+                        self?.scheduleDirectoryScan()
+                    }
+                }
+                src.setCancelHandler {
+                    close(fd)
+                }
+                self.directoryFD = fd
+                self.source = src
+                src.resume()
             }
         }
-        src.setCancelHandler {
-            close(fd)
-        }
-
-        self.directoryFD = fd
-        self.watchedDirectoryURL = targetDir
-        self.source = src
-        src.resume()
     }
 
     public func stop() {

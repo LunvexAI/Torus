@@ -497,6 +497,7 @@ public struct OmniSceneState: Sendable, Equatable, Hashable {
     public var showsPowerCapsule: Bool
     public var showsPluginCapsule: Bool
     public var showsNowPlayingCapsule: Bool
+    public var showsWorkBreakCapsule: Bool
     public var showsNowPlayingMediaBar: Bool
     public var readsRunningMediaTrackInfo: Bool
     public var nowPlaying: OmniNowPlayingSnapshot
@@ -758,6 +759,7 @@ public struct OmniSceneState: Sendable, Equatable, Hashable {
         showsPowerCapsule: Bool = false,
         showsPluginCapsule: Bool = false,
         showsNowPlayingCapsule: Bool = false,
+        showsWorkBreakCapsule: Bool = false,
         showsNowPlayingMediaBar: Bool = true,
         readsRunningMediaTrackInfo: Bool = false,
         nowPlaying: OmniNowPlayingSnapshot = .empty,
@@ -781,7 +783,7 @@ public struct OmniSceneState: Sendable, Equatable, Hashable {
         bluetoothTakeoverGlyph: OmniBluetoothTakeoverGlyph = .auto,
         remembersLastPanelRoute: Bool = false,
         panelBackdropStyle: OmniPanelBackdropStyle = .glass,
-        liquidGlassIntensity: Double = 0.65,
+        liquidGlassIntensity: Double = OmniLiquidGlassProfile.defaultGlassTransparency,
         preferredReleaseMirror: OmniReleaseMirror = .direct,
         showsPeripheralBatteryPercentage: Bool = true,
         maxVisibleBluetoothDevices: Int = 4,
@@ -947,6 +949,7 @@ public struct OmniSceneState: Sendable, Equatable, Hashable {
         self.showsPowerCapsule = showsPowerCapsule
         self.showsPluginCapsule = showsPluginCapsule
         self.showsNowPlayingCapsule = showsNowPlayingCapsule
+        self.showsWorkBreakCapsule = showsWorkBreakCapsule
         self.showsNowPlayingMediaBar = showsNowPlayingMediaBar
         self.readsRunningMediaTrackInfo = readsRunningMediaTrackInfo
         self.nowPlaying = nowPlaying
@@ -975,7 +978,7 @@ public struct OmniSceneState: Sendable, Equatable, Hashable {
         self.bluetoothTakeoverGlyph = bluetoothTakeoverGlyph
         self.remembersLastPanelRoute = remembersLastPanelRoute
         self.panelBackdropStyle = panelBackdropStyle
-        self.liquidGlassIntensity = max(0.0, min(1.0, liquidGlassIntensity))
+        self.liquidGlassIntensity = max(0.0, min(OmniLiquidGlassProfile.maxGlassTransparency, liquidGlassIntensity))
         self.preferredReleaseMirror = preferredReleaseMirror
         self.showsPeripheralBatteryPercentage = showsPeripheralBatteryPercentage
         self.maxVisibleBluetoothDevices = max(2, min(8, maxVisibleBluetoothDevices))
@@ -1075,6 +1078,7 @@ public struct OmniSceneState: Sendable, Equatable, Hashable {
         case .power: return showsPowerCapsule
         case .plugin: return showsPluginCapsule
         case .nowPlaying: return showsNowPlayingCapsule
+        case .workBreak: return showsWorkBreakCapsule
         case .primary: return true
         }
     }
@@ -1095,6 +1099,7 @@ public struct OmniSceneState: Sendable, Equatable, Hashable {
         case .power: showsPowerCapsule = enabled
         case .plugin: showsPluginCapsule = enabled
         case .nowPlaying: showsNowPlayingCapsule = enabled
+        case .workBreak: showsWorkBreakCapsule = enabled
         case .primary: break
         }
         // 开启胶囊图标时自动联动开启其悬停预览开关；用户可再单独关闭悬停开关

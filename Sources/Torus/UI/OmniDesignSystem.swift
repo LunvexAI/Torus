@@ -39,10 +39,6 @@ private struct OmniPanelBackdropStyleEnvironmentKey: EnvironmentKey {
     static let defaultValue: OmniPanelBackdropStyle = .glass
 }
 
-private struct OmniWindowHostsNativeGlassEnvironmentKey: EnvironmentKey {
-    static let defaultValue: Bool = false
-}
-
 public extension EnvironmentValues {
     var omniVisualTheme: OmniVisualTheme {
         get { self[OmniVisualThemeEnvironmentKey.self] }
@@ -57,12 +53,6 @@ public extension EnvironmentValues {
     var omniPanelBackdropStyle: OmniPanelBackdropStyle {
         get { self[OmniPanelBackdropStyleEnvironmentKey.self] }
         set { self[OmniPanelBackdropStyleEnvironmentKey.self] = newValue }
-    }
-
-    /// 标识外层 NSWindow/NSPanel 已由原生 `NSGlassEffectView` 宿主承载，避免 SwiftUI `OmniPanelBackdrop` 重复叠加第二层玻璃渲染。
-    var omniWindowHostsNativeGlass: Bool {
-        get { self[OmniWindowHostsNativeGlassEnvironmentKey.self] }
-        set { self[OmniWindowHostsNativeGlassEnvironmentKey.self] = newValue }
     }
 }
 
@@ -169,8 +159,8 @@ public enum OmniDesign {
         intensityMultiplier: Double = 1.0
     ) -> NSColor? {
         let dark = (colorScheme == .dark)
-        let baseAlpha: CGFloat = dark ? 0.22 : 0.18
-        let alpha: CGFloat = max(0.02, min(0.45, baseAlpha * CGFloat(intensityMultiplier)))
+        let baseAlpha: CGFloat = dark ? 0.13 : 0.14
+        let alpha: CGFloat = max(0.02, min(0.28, baseAlpha * CGFloat(intensityMultiplier)))
         switch visualTheme {
         case .classic:
             return nil
@@ -314,11 +304,11 @@ public enum OmniDesign {
                 : Color(red: 0.122, green: 0.161, blue: 0.216) // #1F2937
         case .cobalt:
             return dark
-                ? Color(red: 0.357, green: 0.616, blue: 0.976) // #5B9DF9
+                ? Color(red: 0.478, green: 0.769, blue: 1.00) // #7AC4FF 高对比冰蓝（对齐 Liquid Glass 可读性）
                 : Color(red: 0.145, green: 0.388, blue: 0.922) // #2563EB
         case .amber:
             return dark
-                ? Color(red: 0.910, green: 0.545, blue: 0.157) // #E88B28
+                ? Color(red: 0.984, green: 0.749, blue: 0.141) // #FBBF24
                 : Color(red: 0.788, green: 0.427, blue: 0.071) // #C96D12
         }
     }
@@ -410,6 +400,29 @@ public enum OmniDesign {
             startPoint: .top,
             endPoint: .bottom
         )
+    }
+
+    /// 液态玻璃模式下的高对比纯净主墨色（对齐官方桌面小组件清晰纯白文字）
+    public static func glassPrimaryInk(usesLiquidGlass: Bool) -> Color {
+        usesLiquidGlass ? Color.white.opacity(0.96) : .primary
+    }
+
+    /// 液态玻璃模式下的高可读次级墨色（避免系统深色 .secondary 在多彩壁纸前过淡）
+    public static func glassSecondaryInk(usesLiquidGlass: Bool) -> Color {
+        usesLiquidGlass ? Color.white.opacity(0.78) : .secondary
+    }
+
+    /// 图标预览舞台与图鉴槽位统一底色（液态玻璃深色模式下呈现通透深色凹槽，消除突兀实心白底）
+    public static func previewStageFill(isDark: Bool, usesLiquidGlass: Bool) -> Color {
+        if isDark {
+            return usesLiquidGlass ? Color.black.opacity(0.24) : Color(white: 0.14)
+        }
+        return usesLiquidGlass ? Color.white.opacity(0.84) : Color(white: 0.92)
+    }
+
+    /// 图标预览舞台与图鉴槽位统一细描边与分隔线颜色
+    public static func previewStageBorder(isDark: Bool) -> Color {
+        isDark ? Color.white.opacity(0.14) : Color.black.opacity(0.10)
     }
 
     /// 显式计算原生玻璃与镜面按钮的高对比 concrete sRGB 前景墨色（绕开 .glassEffect 对语义色 .primary 的自适应冲淡/反白）
@@ -507,10 +520,18 @@ public struct OmniBrandMark: View {
 
 /// 精致细分隔线
 public struct OmniBrandDivider: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.omniPanelBackdropStyle) private var panelBackdropStyle
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     public init() {}
     public var body: some View {
+        let usesDarkGlass = OmniPanelAppearancePolicy.usesSmokedDarkGlass(
+            backdropStyle: panelBackdropStyle,
+            reduceTransparency: reduceTransparency
+        ) && colorScheme == .dark
         Rectangle()
-            .fill(Color.primary.opacity(0.08))
+            .fill(usesDarkGlass ? Color.white.opacity(0.16) : Color.primary.opacity(0.08))
             .frame(height: 1)
             .accessibilityHidden(true)
     }
@@ -551,6 +572,9 @@ public struct OmniGlassCard: ViewModifier {
         let baseFill: Color = {
             if isClassic {
                 if dark {
+                    if glassProfile.usesNativeGlass {
+                        return Color.black.opacity(glassProfile.darkClassicCardScrimOpacity)
+                    }
                     return Color.white.opacity(glassProfile.cardFillOpacityDarkClassic)
                 }
                 return Color.white.opacity(glassProfile.cardFillOpacityLightClassic)
@@ -577,7 +601,9 @@ public struct OmniGlassCard: ViewModifier {
             }
             return LinearGradient(
                 colors: dark
-                    ? [Color.white.opacity(0.18), Color.white.opacity(0.05)]
+                    ? (glassProfile.usesNativeGlass
+                        ? [Color.white.opacity(0.28), Color.white.opacity(0.08)]
+                        : [Color.white.opacity(0.20), Color.white.opacity(0.06)])
                     : [Color.white.opacity(0.75), Color.black.opacity(0.08)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
@@ -585,7 +611,7 @@ public struct OmniGlassCard: ViewModifier {
         }()
         let borderLineWidth: CGFloat = emphasized
             ? (isClassic ? 1.05 : 1.2)
-            : (isClassic ? 0.85 : 1.0)
+            : (isClassic ? (dark && glassProfile.usesNativeGlass ? 0.9 : 0.85) : 1.0)
         let cardShape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
 
         return content
@@ -618,7 +644,7 @@ public struct OmniGlassCard: ViewModifier {
                         startPoint: .top,
                         endPoint: .bottom
                     )
-                    .frame(height: 24)
+                    .frame(height: 18)
                     .allowsHitTesting(false)
                 }
             }
@@ -642,6 +668,16 @@ public extension View {
 
     func omniBrandForeground() -> some View {
         foregroundStyle(Color.primary)
+    }
+
+    /// 启用高透水晶玻璃时为文字与图标补充细腻暗色微投影，确保明亮壁纸背景前依然字字清晰
+    func omniCrystalLegibilityShadow(enabled: Bool = true) -> some View {
+        modifier(OmniCrystalLegibilityShadowModifier(enabled: enabled))
+    }
+
+    /// 仅在纯色高对比或降透明模式下裁切容器外框圆角，玻璃模式下交由原生 `.glassEffect` 保留完整边缘折射光晕
+    func omniSolidBackdropClip(cornerRadius: CGFloat, enabled: Bool) -> some View {
+        modifier(OmniSolidBackdropClipModifier(cornerRadius: cornerRadius, enabled: enabled))
     }
 
     /// 包裹标准胶囊或圆角控制项为交互式 macOS 26 Liquid Glass，旧系统自动回退描边胶囊
@@ -1044,80 +1080,43 @@ public struct OmniWindowGlass: ViewModifier {
 
 #if canImport(AppKit)
 private struct OmniVisualEffectBackdrop: NSViewRepresentable {
+    let material: NSVisualEffectView.Material
+    let opacity: Double
+
+    init(material: NSVisualEffectView.Material = .popover, opacity: Double = 1.0) {
+        self.material = material
+        self.opacity = opacity
+    }
+
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
-        view.material = .popover
+        view.material = material
         view.blendingMode = .behindWindow
         view.state = .active
+        view.alphaValue = CGFloat(max(0.0, min(1.0, opacity)))
         return view
     }
 
     func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
-        nsView.material = .popover
-        nsView.blendingMode = .behindWindow
-        nsView.state = .active
-    }
-}
-
-#if compiler(>=6.2)
-@available(macOS 26.0, *)
-private struct OmniNativeLiquidGlassBackdrop: NSViewRepresentable {
-    let cornerRadius: CGFloat
-    let style: NSGlassEffectView.Style
-    let tintColor: NSColor?
-
-    init(
-        cornerRadius: CGFloat = OmniDesign.panelCornerRadius,
-        style: NSGlassEffectView.Style = .regular,
-        tintColor: NSColor? = nil
-    ) {
-        self.cornerRadius = cornerRadius
-        self.style = style
-        self.tintColor = tintColor
-    }
-
-    func makeNSView(context: Context) -> NSGlassEffectView {
-        let view = NSGlassEffectView()
-        view.style = style
-        view.cornerRadius = cornerRadius
-        view.tintColor = tintColor
-        view.autoresizingMask = [.width, .height]
-        return view
-    }
-
-    func updateNSView(_ nsView: NSGlassEffectView, context: Context) {
-        if nsView.style != style {
-            nsView.style = style
+        if nsView.material != material {
+            nsView.material = material
         }
-        if abs(nsView.cornerRadius - cornerRadius) > 0.5 {
-            nsView.cornerRadius = cornerRadius
+        if nsView.blendingMode != .behindWindow {
+            nsView.blendingMode = .behindWindow
         }
-        if !Self.colorsRoughlyEqual(nsView.tintColor, tintColor) {
-            nsView.tintColor = tintColor
+        if nsView.state != .active {
+            nsView.state = .active
         }
-    }
-
-    private static func colorsRoughlyEqual(_ lhs: NSColor?, _ rhs: NSColor?) -> Bool {
-        switch (lhs, rhs) {
-        case (nil, nil):
-            return true
-        case let (l?, r?):
-            guard let lc = l.usingColorSpace(.sRGB), let rc = r.usingColorSpace(.sRGB) else {
-                return l == r
-            }
-            return abs(lc.redComponent - rc.redComponent) < 0.002
-                && abs(lc.greenComponent - rc.greenComponent) < 0.002
-                && abs(lc.blueComponent - rc.blueComponent) < 0.002
-                && abs(lc.alphaComponent - rc.alphaComponent) < 0.002
-        default:
-            return false
+        let targetAlpha = CGFloat(max(0.0, min(1.0, opacity)))
+        if abs(nsView.alphaValue - targetAlpha) > 0.005 {
+            nsView.alphaValue = targetAlpha
         }
     }
 }
-#endif
+
 #endif
 
-/// Bento Cockpit 纯净背板：macOS 26 启用原生 NSGlassEffectView 液态玻璃折射，兼容纯色高对比与无障碍降透明模式
+/// Bento Cockpit 纯净背板：macOS 26+ 使用完整原生 .glassEffect 液态玻璃折射，兼容纯色高对比与无障碍降透明模式
 /// 8 套主题统一氛围光场渲染层：为浅色与深色模式分别调校通透亮度、渐变光晕及静态图形纹理（零后台能耗）
 public struct OmniThemeAtmosphereLayer: View {
     @Environment(\.colorScheme) private var colorScheme
@@ -1149,8 +1148,21 @@ public struct OmniThemeAtmosphereLayer: View {
         )
 
         ZStack {
-            baseFillGradient(dark: dark)
-                .opacity(profile.atmosphereBaseOpacity)
+            if !(visualTheme == .classic && dark && !solidOpaque) {
+                baseFillGradient(dark: dark)
+                    .opacity(profile.atmosphereBaseOpacity)
+            }
+
+            if dark && !solidOpaque && profile.darkSmokedScrimOpacity > 0.005 {
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.06, green: 0.07, blue: 0.10).opacity(profile.darkSmokedScrimOpacity * 0.92),
+                        Color(red: 0.05, green: 0.06, blue: 0.09).opacity(profile.darkSmokedScrimOpacity * 1.08)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
 
             glowOverlay(dark: dark)
                 .opacity(profile.atmosphereGlowOpacity)
@@ -1652,7 +1664,6 @@ public struct OmniThemeAtmosphereLayer: View {
 public struct OmniPanelBackdrop: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.omniWindowHostsNativeGlass) private var windowHostsNativeGlass
     private let cornerRadius: CGFloat
     private let theme: OmniAccentTheme
     private let visualTheme: OmniVisualTheme
@@ -1684,23 +1695,40 @@ public struct OmniPanelBackdrop: View {
         )
 
         ZStack {
-            if profile.usesNativeGlass && !windowHostsNativeGlass {
+            if profile.usesNativeGlass {
                 #if canImport(AppKit) && compiler(>=6.2)
                 if #available(macOS 26.0, *) {
-                    OmniNativeLiquidGlassBackdrop(
-                        cornerRadius: cornerRadius,
-                        style: profile.prefersClearGlassStyle ? .clear : .regular,
-                        tintColor: OmniDesign.themeGlassNSColor(
-                            for: visualTheme,
-                            colorScheme: colorScheme,
-                            intensityMultiplier: profile.nativeTintAlphaMultiplier
-                        )
-                    )
+                    // 严格遵循 Apple Liquid Glass 规范：使用单层完整 alpha == 1.0 的原生 Glass.regular；
+                    // 全区间不叠加黑雾、不切换至 raw .clear，仅叠加等亮度中性 .ultraThinMaterial 柔雾垫层，
+                    // 在保持明暗亮度恒定的同时自然柔化底层壁纸细节与组件文字。
+                    let baseGlass: Glass = {
+                        var glass: Glass = .regular
+                        if visualTheme != .classic {
+                            let tint = OmniDesign.themeSurfaceTint(for: visualTheme, colorScheme: colorScheme)
+                                .opacity(max(0.06, min(0.24, 0.14 * profile.nativeTintAlphaMultiplier)))
+                            glass = glass.tint(tint)
+                        }
+                        return glass
+                    }()
+                    if cornerRadius > 0 {
+                        Color.clear
+                            .glassEffect(baseGlass, in: shape)
+                    } else {
+                        Color.clear
+                            .glassEffect(baseGlass, in: Rectangle())
+                    }
+                    if profile.frostedOverlayOpacity > 0.005 {
+                        shape
+                            .fill(.ultraThinMaterial)
+                            .opacity(profile.frostedOverlayOpacity)
+                    }
                 } else {
-                    OmniVisualEffectBackdrop()
+                    OmniVisualEffectBackdrop(material: .popover, opacity: 1.0)
+                        .clipShape(shape)
                 }
                 #elseif canImport(AppKit)
-                OmniVisualEffectBackdrop()
+                OmniVisualEffectBackdrop(material: .popover, opacity: 1.0)
+                    .clipShape(shape)
                 #endif
             }
 
@@ -1710,8 +1738,8 @@ public struct OmniPanelBackdrop: View {
                 solidOpaque: !profile.usesNativeGlass,
                 glassIntensity: profile.effectiveIntensity
             )
+            .clipShape(shape)
         }
-        .clipShape(shape)
         .allowsHitTesting(false)
     }
 }
@@ -2142,9 +2170,22 @@ public struct OmniPanelRimModifier: ViewModifier {
 
     public func body(content: Content) -> some View {
         let usesLiquidChrome = (backdropStyle == .glass && !reduceTransparency)
-        let rimGradient: LinearGradient = (visualTheme != .classic || usesLiquidChrome)
-            ? OmniDesign.themeRimGradient(for: visualTheme, colorScheme: colorScheme)
-            : OmniDesign.brandStroke
+        let rimGradient: LinearGradient = {
+            if visualTheme == .classic && usesLiquidChrome && colorScheme == .dark {
+                return LinearGradient(
+                    colors: [
+                        Color.white.opacity(0.44),
+                        Color.white.opacity(0.16),
+                        Color.white.opacity(0.28)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            }
+            return (visualTheme != .classic || usesLiquidChrome)
+                ? OmniDesign.themeRimGradient(for: visualTheme, colorScheme: colorScheme)
+                : OmniDesign.brandStroke
+        }()
         let rimShape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
 
         return content.overlay {
@@ -2159,10 +2200,32 @@ public struct OmniPanelRimModifier: ViewModifier {
                 rimShape
                     .strokeBorder(
                         rimGradient,
-                        lineWidth: visualTheme == .classic ? (usesLiquidChrome ? 0.75 : 1.0) : 1.75
+                        lineWidth: visualTheme == .classic ? (usesLiquidChrome ? (colorScheme == .dark ? 1.0 : 0.75) : 1.0) : 1.75
                     )
             }
             .allowsHitTesting(false)
+        }
+    }
+}
+
+private struct OmniCrystalLegibilityShadowModifier: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        // 对齐 macOS 官方桌面 Liquid Glass 小组件：不再对容器整树施加黑影，保持文字与描边自然锐利
+        content
+    }
+}
+
+private struct OmniSolidBackdropClipModifier: ViewModifier {
+    let cornerRadius: CGFloat
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        } else {
+            content
         }
     }
 }
@@ -2260,10 +2323,10 @@ public struct OmniSegmentedControl<SelectionValue: Hashable>: View {
             ZStack(alignment: .leading) {
                 // Layer 0：轻量凹槽底轨
                 Capsule()
-                    .fill(dark ? Color.white.opacity(0.11) : Color.black.opacity(0.06))
+                    .fill(dark ? Color.black.opacity(0.18) : Color.black.opacity(0.06))
                     .overlay(
                         Capsule()
-                            .strokeBorder(Color.primary.opacity(dark ? 0.14 : 0.09), lineWidth: 0.8)
+                            .strokeBorder(dark ? Color.white.opacity(0.22) : Color.primary.opacity(0.09), lineWidth: 0.8)
                             .allowsHitTesting(false)
                     )
                     .zIndex(0)
@@ -2296,10 +2359,10 @@ public struct OmniSegmentedControl<SelectionValue: Hashable>: View {
                     ForEach(Array(options.enumerated()), id: \.offset) { idx, option in
                         let isActiveText = (highlightedIndex == idx)
                         let activeInk = dark
-                            ? Color(.sRGB, red: 1.0, green: 1.0, blue: 1.0, opacity: 0.98)
+                            ? Color(.sRGB, red: 1.0, green: 1.0, blue: 1.0, opacity: 1.0)
                             : Color(.sRGB, red: 0.043, green: 0.059, blue: 0.090, opacity: 0.98)
                         let inactiveInk = dark
-                            ? Color(.sRGB, red: 1.0, green: 1.0, blue: 1.0, opacity: 0.66)
+                            ? Color(.sRGB, red: 1.0, green: 1.0, blue: 1.0, opacity: 0.76)
                             : Color(.sRGB, red: 0.08, green: 0.10, blue: 0.14, opacity: 0.64)
 
                         Text(option.title)
@@ -2408,14 +2471,14 @@ public struct OmniSegmentedControl<SelectionValue: Hashable>: View {
     }
 
     private func staticSelectedPill(accent: Color, dark: Bool) -> some View {
-        let fill: Color = dark ? Color.white.opacity(0.20) : Color.white.opacity(0.92)
-        let stroke: Color = accent.opacity(dark ? 0.38 : 0.24)
+        let fill: Color = dark ? Color.white.opacity(0.22) : Color.white.opacity(0.92)
+        let stroke: Color = dark ? Color.white.opacity(0.40) : accent.opacity(0.24)
         let shadow: Color = Color.black.opacity(dark ? 0.24 : 0.10)
         return Capsule()
             .fill(fill)
             .overlay(
                 Capsule()
-                    .fill(accent.opacity(dark ? 0.14 : 0.08))
+                    .fill(accent.opacity(dark ? 0.26 : 0.08))
                     .allowsHitTesting(false)
             )
             .overlay(

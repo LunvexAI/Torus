@@ -615,6 +615,7 @@ public struct OmniOnboardingView: View {
             case .focusMic: Image(systemName: "mic.fill")
             case .vitals: Image(systemName: "gauge.with.dots.needle.33percent")
             case .nowPlaying: Image(systemName: "music.note")
+            case .workBreak: Image(systemName: "cup.and.saucer.fill")
             case .primary: Image(systemName: "circle.dotted")
             }
         }

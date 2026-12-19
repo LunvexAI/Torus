@@ -119,6 +119,13 @@ public struct OmniConsoleView: View {
         }
     }
 
+    var usesLiquidGlassChrome: Bool {
+        OmniPanelAppearancePolicy.usesSmokedDarkGlass(
+            backdropStyle: scene.panelBackdropStyle,
+            reduceTransparency: reduceTransparency
+        )
+    }
+
     /// 实际渲染顺序 = 全序 - 隐藏集合
     var orderedVisibleSections: [OmniPopupSection] {
         let order = OmniPopupSectionOrder.normalized(OmniPopupSectionOrder.rawValues(scene.popupSectionOrder))
@@ -143,7 +150,11 @@ public struct OmniConsoleView: View {
     }
 
     public var body: some View {
-        VStack(spacing: 0) {
+        let usesSmokedDarkGlass = OmniPanelAppearancePolicy.usesSmokedDarkGlass(
+            backdropStyle: scene.panelBackdropStyle,
+            reduceTransparency: reduceTransparency
+        )
+        return VStack(spacing: 0) {
             headerBar
             if isCommandPalettePresented {
                 OmniChromeDivider(backdropStyle: scene.panelBackdropStyle)
@@ -180,6 +191,7 @@ public struct OmniConsoleView: View {
                             .padding(.horizontal, 10)
                             .padding(.vertical, 8)
                         }
+                        .background(Color.black.opacity(0.001))
                         .omniSoftScrollEdge(.vertical)
                         .scrollBounceBehavior(.basedOnSize)
                     } else {
@@ -187,6 +199,7 @@ public struct OmniConsoleView: View {
                             quickCustomizeView
                                 .padding(10)
                         }
+                        .background(Color.black.opacity(0.001))
                         .omniSoftScrollEdge(.vertical)
                         .scrollBounceBehavior(.basedOnSize)
                     }
@@ -195,6 +208,7 @@ public struct OmniConsoleView: View {
                         batteryDetailsDrilldownView
                             .padding(12)
                     }
+                    .background(Color.black.opacity(0.001))
                     .omniSoftScrollEdge(.vertical)
                     .scrollBounceBehavior(.basedOnSize)
                 case .wifiDetails:
@@ -202,6 +216,7 @@ public struct OmniConsoleView: View {
                         wifiDetailsDrilldownView
                             .padding(12)
                     }
+                    .background(Color.black.opacity(0.001))
                     .omniSoftScrollEdge(.vertical)
                     .scrollBounceBehavior(.basedOnSize)
                 case .ethernetDetails:
@@ -209,6 +224,7 @@ public struct OmniConsoleView: View {
                         ethernetDetailsDrilldownView
                             .padding(12)
                     }
+                    .background(Color.black.opacity(0.001))
                     .omniSoftScrollEdge(.vertical)
                     .scrollBounceBehavior(.basedOnSize)
                 case .audioDetails:
@@ -216,6 +232,7 @@ public struct OmniConsoleView: View {
                         audioDetailsDrilldownView
                             .padding(12)
                     }
+                    .background(Color.black.opacity(0.001))
                     .omniSoftScrollEdge(.vertical)
                     .scrollBounceBehavior(.basedOnSize)
                 case .nowPlayingDetails:
@@ -223,6 +240,25 @@ public struct OmniConsoleView: View {
                         nowPlayingDetailsDrilldownView
                             .padding(12)
                     }
+                    .background(Color.black.opacity(0.001))
+                    .omniSoftScrollEdge(.vertical)
+                    .scrollBounceBehavior(.basedOnSize)
+                case .workBreakDetails:
+                    ScrollView(.vertical, showsIndicators: true) {
+                        OmniWorkBreakDetailsView(
+                            accentTheme: scene.accentTheme,
+                            visualTheme: scene.visualTheme,
+                            onOpenFullSettings: {
+                                viewModel.navigateToSettings(
+                                    channel: .automationAndAI,
+                                    segmentID: OmniSettingsAutomationAISegment.workBreak.rawValue
+                                )
+                                viewModel.onOpenSettingsWindow(.automationAndAI)
+                            }
+                        )
+                        .padding(12)
+                    }
+                    .background(Color.black.opacity(0.001))
                     .omniSoftScrollEdge(.vertical)
                     .scrollBounceBehavior(.basedOnSize)
                 case .inputSourceList:
@@ -230,6 +266,7 @@ public struct OmniConsoleView: View {
                         inputSourceDrilldownView
                             .padding(12)
                     }
+                    .background(Color.black.opacity(0.001))
                     .omniSoftScrollEdge(.vertical)
                     .scrollBounceBehavior(.basedOnSize)
                 case .systemVitalsDetails:
@@ -238,6 +275,7 @@ public struct OmniConsoleView: View {
                             systemVitalsDrilldownView
                                 .padding(12)
                         }
+                        .background(Color.black.opacity(0.001))
                         .omniSoftScrollEdge(.vertical)
                         .scrollBounceBehavior(.basedOnSize)
                         .onAppear {
@@ -258,6 +296,7 @@ public struct OmniConsoleView: View {
                         pluginDetailsDrilldownView
                             .padding(12)
                     }
+                    .background(Color.black.opacity(0.001))
                     .omniSoftScrollEdge(.vertical)
                     .scrollBounceBehavior(.basedOnSize)
                 }
@@ -293,12 +332,15 @@ public struct OmniConsoleView: View {
                 glassIntensity: scene.liquidGlassIntensity
             )
         }
-        .clipShape(RoundedRectangle(cornerRadius: OmniDesign.panelCornerRadius, style: .continuous))
+        .omniSolidBackdropClip(
+            cornerRadius: OmniDesign.panelCornerRadius,
+            enabled: scene.panelBackdropStyle == .solid || reduceTransparency
+        )
         .omniPanelRim(cornerRadius: OmniDesign.panelCornerRadius, backdropStyle: scene.panelBackdropStyle)
         .environment(\.omniVisualTheme, scene.visualTheme)
         .environment(\.omniLiquidGlassIntensity, scene.liquidGlassIntensity)
         .environment(\.omniPanelBackdropStyle, scene.panelBackdropStyle)
-        .environment(\.omniWindowHostsNativeGlass, true)
+        .preferredColorScheme(usesSmokedDarkGlass ? .dark : nil)
         .tint(brandAccent)
         .alert(
             OmniL10n.tr("console.drill.wifi.powerOffConfirm.title"),
@@ -706,26 +748,35 @@ public struct OmniConsoleView: View {
         accent: Color,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
+        let usesGlass = usesLiquidGlassChrome
+        let primaryInk = OmniDesign.glassPrimaryInk(usesLiquidGlass: usesGlass)
+        let secondaryInk = OmniDesign.glassSecondaryInk(usesLiquidGlass: usesGlass)
+        let heroValueColor: Color = {
+            if usesGlass {
+                return (accent == .red || accent == .green) ? accent : primaryInk
+            }
+            return accent
+        }()
+        return Button(action: action) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 3) {
                     Text(title)
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(secondaryInk)
                         .lineLimit(1)
                     Spacer(minLength: 2)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 8.5, weight: .bold))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(usesGlass ? Color.white.opacity(0.55) : Color.secondary.opacity(0.65))
                 }
                 Text(value)
                     .font(.system(size: 13.5, weight: .bold).monospacedDigit())
-                    .foregroundStyle(accent)
+                    .foregroundStyle(heroValueColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)
                 Text(subtitle)
                     .font(.system(size: 9.5))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(secondaryInk)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }

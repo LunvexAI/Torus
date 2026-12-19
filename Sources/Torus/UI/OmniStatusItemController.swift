@@ -186,7 +186,7 @@ public final class OmniDualLayerStatusView: NSView {
 /// Menu Bar 单 NSStatusItem 合体多胶囊（剪贴板 + 会议麦 + 性能 + 主控制台）与 Dock 双表面控制器
 @MainActor
 public final class OmniStatusItemController: NSObject, NSViewToolTipOwner {
-    public let statusItem: NSStatusItem
+    public private(set) var statusItem: NSStatusItem
     public let dualLayerView: OmniDualLayerStatusView
     public let panel: OmniAnchoredPanel
     public let clipboardPanel: OmniClipboardFloatingPanel
@@ -235,23 +235,20 @@ public final class OmniStatusItemController: NSObject, NSViewToolTipOwner {
     public init(panel: OmniAnchoredPanel, clipboardPanel: OmniClipboardFloatingPanel? = nil) {
         self.panel = panel
         self.clipboardPanel = clipboardPanel ?? OmniClipboardFloatingPanel()
-        self.statusItem = NSStatusBar.system.statusItem(withLength: 22.0)
+        // 首次创建前预置最右侧 Preferred Position（仅当键不存在时写入，不覆盖用户手动 Command+拖动）
+        OmniStatusItemPositionPolicy.seedPreferredPositionIfUnset(
+            autosaveName: OmniStatusItemPositionPolicy.mainAutosaveName,
+            defaultPosition: OmniStatusItemPositionPolicy.defaultMainPreferredPosition
+        )
+        let initialItem = NSStatusBar.system.statusItem(withLength: 22.0)
+        self.statusItem = initialItem
         self.dualLayerView = OmniDualLayerStatusView(frame: NSRect(x: 0, y: 0, width: 22, height: 22))
         super.init()
 
-        if let button = statusItem.button {
-            button.target = self
-            button.action = #selector(handleStatusButtonClick(_:))
-            button.sendAction(on: [.leftMouseDown, .rightMouseUp])
-            button.imagePosition = .imageOnly
-            button.imageScaling = .scaleNone
-            dualLayerView.frame = button.bounds
-            dualLayerView.autoresizingMask = [.width, .height]
-            dualLayerView.onHoverCapsuleChanged = { [weak self] kind in
-                self?.handleCapsuleHoverChanged(kind)
-            }
-            button.addSubview(dualLayerView)
+        dualLayerView.onHoverCapsuleChanged = { [weak self] kind in
+            self?.handleCapsuleHoverChanged(kind)
         }
+        configureMainStatusItem(initialItem)
 
         self.panel.statusBarWindowProvider = { [weak self] in
             self?.statusItem.button?.window
@@ -317,6 +314,69 @@ public final class OmniStatusItemController: NSObject, NSViewToolTipOwner {
         }
     }
 
+    private func configureMainStatusItem(_ item: NSStatusItem) {
+        item.autosaveName = OmniStatusItemPositionPolicy.mainAutosaveName
+        guard let button = item.button else { return }
+        button.target = self
+        button.action = #selector(handleStatusButtonClick(_:))
+        button.sendAction(on: [.leftMouseDown, .rightMouseUp])
+        button.imagePosition = .imageOnly
+        button.imageScaling = .scaleNone
+        dualLayerView.removeFromSuperview()
+        dualLayerView.frame = button.bounds
+        dualLayerView.autoresizingMask = [.width, .height]
+        button.addSubview(dualLayerView)
+    }
+
+    /// 将菜单栏主图标（及已挂载的专注计时器胶囊）一键归位到第三方状态栏图标的最右侧区域
+    public func resetStatusItemPositionToRightmost() {
+        let wasVisible = statusItem.isVisible
+        let currentLength = max(22.0, statusItem.length)
+        let currentImage = statusItem.button?.image
+
+        NSStatusBar.system.removeStatusItem(statusItem)
+        OmniStatusItemPositionPolicy.resetPreferredPositionToRightmost(
+            autosaveName: OmniStatusItemPositionPolicy.mainAutosaveName,
+            defaultPosition: OmniStatusItemPositionPolicy.defaultMainPreferredPosition
+        )
+
+        let recreated = NSStatusBar.system.statusItem(withLength: currentLength)
+        statusItem = recreated
+        configureMainStatusItem(recreated)
+        recreated.button?.image = currentImage
+        recreated.isVisible = wasVisible
+        if let button = recreated.button {
+            dualLayerView.frame = button.bounds
+            dualLayerView.refreshForBackingOrBoundsChange()
+        }
+
+        if let existingFocusItem = focusTimerStatusItem {
+            let focusVisible = existingFocusItem.isVisible
+            let focusLength = existingFocusItem.length
+            let focusImage = existingFocusItem.button?.image
+            let focusTitle = existingFocusItem.button?.title ?? ""
+            let focusFont = existingFocusItem.button?.font
+            NSStatusBar.system.removeStatusItem(existingFocusItem)
+            OmniStatusItemPositionPolicy.resetPreferredPositionToRightmost(
+                autosaveName: OmniStatusItemPositionPolicy.focusTimerAutosaveName,
+                defaultPosition: OmniStatusItemPositionPolicy.defaultFocusTimerPreferredPosition
+            )
+            let recreatedFocus = NSStatusBar.system.statusItem(withLength: focusLength)
+            recreatedFocus.autosaveName = OmniStatusItemPositionPolicy.focusTimerAutosaveName
+            if let btn = recreatedFocus.button {
+                btn.target = self
+                btn.action = #selector(focusTimerStatusItemClicked(_:))
+                btn.sendAction(on: [.leftMouseUp, .rightMouseUp])
+                btn.image = focusImage
+                btn.imagePosition = .imageLeading
+                btn.title = focusTitle
+                btn.font = focusFont
+            }
+            recreatedFocus.isVisible = focusVisible
+            focusTimerStatusItem = recreatedFocus
+        }
+    }
+
     /// 专注计时器激活且开启上栏显示时，按需创建独立状态栏胶囊显示倒计时；空闲立即移除不占位
     public func syncFocusTimerStatusItem(snapshot: OmniFocusTimerSnapshot, now: Date = Date()) {
         guard let badgeText = snapshot.menuBarBadgeText(at: now),
@@ -331,7 +391,12 @@ public final class OmniStatusItemController: NSObject, NSViewToolTipOwner {
         if let existing = focusTimerStatusItem {
             item = existing
         } else {
+            OmniStatusItemPositionPolicy.seedPreferredPositionIfUnset(
+                autosaveName: OmniStatusItemPositionPolicy.focusTimerAutosaveName,
+                defaultPosition: OmniStatusItemPositionPolicy.defaultFocusTimerPreferredPosition
+            )
             let created = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+            created.autosaveName = OmniStatusItemPositionPolicy.focusTimerAutosaveName
             if let btn = created.button {
                 btn.target = self
                 btn.action = #selector(focusTimerStatusItemClicked(_:))
@@ -515,6 +580,8 @@ public final class OmniStatusItemController: NSObject, NSViewToolTipOwner {
         case .power: return OmniL10n.tr("capsule.power.toolTip")
         case .nowPlaying:
             return lastNowPlayingTooltip ?? OmniL10n.tr("capsule.nowPlaying.toolTip")
+        case .workBreak:
+            return OmniL10n.tr("workBreak.title")
         case .plugin: return lastPluginTooltip ?? OmniL10n.tr("capsule.plugin.toolTip")
         case .primary: return OmniL10n.tr("statusItem.toolTip")
         }
@@ -699,6 +766,22 @@ public final class OmniStatusItemController: NSObject, NSViewToolTipOwner {
             }
         case .focusMic:
             onToggleMicMuteQuickAction?()
+        case .workBreak:
+            let shouldPinWB = (panel.isVisible && activeHoverPreviewKind == .workBreak && shouldPinActiveHoverOnClick)
+            pinHoverPreview()
+            if shouldPinWB {
+                return
+            }
+            if panel.isVisible, onShouldDismissForCapsule?(.workBreak) == true {
+                panel.dismissPanel()
+                return
+            }
+            clipboardPanel.dismissPanel()
+            onCapsuleActivated?(.workBreak)
+            if let btn = statusItem.button {
+                let anchorRect = screenRect(for: .workBreak, on: btn)
+                panel.present(anchoredToScreenRect: anchorRect, on: btn.window?.screen)
+            }
         case .vitals:
             let shouldPinVitals = (panel.isVisible && activeHoverPreviewKind == .vitals && shouldPinActiveHoverOnClick)
             pinHoverPreview()
@@ -841,6 +924,9 @@ public final class OmniStatusItemController: NSObject, NSViewToolTipOwner {
         case .focusMic:
             clipboardPanel.dismissPanel()
             onPresentAudioDetailsRequested?()
+        case .workBreak:
+            clipboardPanel.dismissPanel()
+            onCapsuleActivated?(.workBreak)
             panel.present(anchoredToScreenRect: anchorRect, on: targetScreen)
         case .vitals:
             clipboardPanel.dismissPanel()

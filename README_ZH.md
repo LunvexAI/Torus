@@ -52,22 +52,20 @@
 
 <table>
   <tr>
-    <td width="50%" align="center">
-      <strong>Liquid Glass Bento 实时驾驶舱</strong><br />
-      <sub>集成 11 大核心模块、`⌘K` 命令栏、智能情境芯片条与自适应布局</sub><br /><br />
-      <img src="docs/assets/screenshots/zh/console-cockpit.png" alt="Torus Bento 实时控制台" width="320" />
+    <td width="31%" align="center" valign="bottom">
+      <strong>实时驾驶舱</strong><br />
+      <sub>11 模块与 <code>⌘K</code> 命令栏</sub><br /><br />
+      <img src="docs/assets/screenshots/zh/console-cockpit.webp" alt="Torus Bento 实时控制台" height="380" />
     </td>
-    <td width="50%" align="center">
-      <strong>菜单栏下拉 · 槽位与快速定制</strong><br />
-      <sub>一键切换三套主图标、8 套视觉主题、Liquid Glass 通透度与槽位映射</sub><br /><br />
-      <img src="docs/assets/screenshots/zh/console-quick-customize.png" alt="菜单栏下拉快速定制" width="320" />
+    <td width="31%" align="center" valign="bottom">
+      <strong>槽位与快速定制</strong><br />
+      <sub>主图标、主题与玻璃</sub><br /><br />
+      <img src="docs/assets/screenshots/zh/console-quick-customize.webp" alt="菜单栏下拉快速定制" height="380" />
     </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
-      <strong>「正在播放」紧凑曲目详情页</strong><br />
-      <sub>支持桌面播放器与主流浏览器音视频标签页识别、封面进度拖动与精准切歌</sub><br /><br />
-      <img src="docs/assets/screenshots/zh/console-now-playing.png" alt="正在播放紧凑曲目详情页" width="420" />
+    <td width="38%" align="center" valign="bottom">
+      <strong>正在播放详情</strong><br />
+      <sub>封面、进度与精准切歌</sub><br /><br />
+      <img src="docs/assets/screenshots/zh/console-now-playing.webp" alt="正在播放紧凑曲目详情页" height="380" />
     </td>
   </tr>
 </table>
@@ -79,78 +77,118 @@
     <td width="50%" align="center">
       <strong>菜单栏与图标 · 主图标与双端预览</strong><br />
       <sub>双豁口方环 (1:1) / 双弧环枢 / 经典三合一微环与 4 种程序坞底色</sub><br /><br />
-      <img src="docs/assets/screenshots/zh/settings-01-primary-icon.png" alt="菜单栏与图标 - 主图标设置" width="460" />
+      <img src="docs/assets/screenshots/zh/settings-01-primary-icon.webp" alt="菜单栏与图标 - 主图标设置" width="440" />
     </td>
     <td width="50%" align="center">
       <strong>菜单栏与图标 · 多胶囊排序与刘海防护</strong><br />
       <sub>14 枚胶囊纵向顺滑拖拽排序、刘海屏自动收起与独立悬停预览开关</sub><br /><br />
-      <img src="docs/assets/screenshots/zh/settings-02-multi-capsules.png" alt="菜单栏与图标 - 多胶囊管理" width="460" />
+      <img src="docs/assets/screenshots/zh/settings-02-multi-capsules.webp" alt="菜单栏与图标 - 多胶囊管理" width="440" />
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <strong>主题与控制台 · 8 套主题与连续液态玻璃</strong><br />
-      <sub>航电冷蓝默认强调色、0%–100% 连续通透滑块与零常驻 GPU 滑动透镜</sub><br /><br />
-      <img src="docs/assets/screenshots/zh/settings-04-themes-glass.png" alt="主题与控制台 - 视觉主题与液态玻璃" width="460" />
+      <sub>航电冷蓝默认强调色、0%–70% 清晰通透滑块与零常驻 GPU 滑动透镜</sub><br /><br />
+      <img src="docs/assets/screenshots/zh/settings-04-themes-glass.webp" alt="主题与控制台 - 视觉主题与液态玻璃" width="440" />
     </td>
     <td width="50%" align="center">
-      <strong>场景与智能 · 端侧 Apple Intelligence 与 JSON 插件</strong><br />
-      <sub>FoundationModels 本地模型体检、AppIntents 语音与 5 套只读模板</sub><br /><br />
-      <img src="docs/assets/screenshots/zh/settings-11-ai-plugins.png" alt="端侧 Apple Intelligence 与 JSON 插件" width="460" />
+      <strong>场景与智能 · 自动化规则与端侧 Apple Intelligence</strong><br />
+      <sub>多屏快照、边沿规则引擎、FoundationModels 体检与 JSON 插件</sub><br /><br />
+      <img src="docs/assets/screenshots/zh/settings-10-scenes-automation.webp" alt="场景、自动化与智能设置" width="440" />
     </td>
   </tr>
 </table>
 
 <details>
-<summary>展开查看其余 8 张设置界面（状态模拟器与三套图鉴、面板排序、电源充电、外设与 DDC/CI、性能监控、剪贴板、自动化规则、通用与快捷键）</summary>
+<summary>展开查看其余全部截图（7 张设置界面、3 张性能钻取页、剪贴板浮窗与 4 套图鉴）</summary>
 <br />
 <table>
   <tr>
     <td width="50%" align="center">
       <strong>色板、状态模拟器与三套主图标图鉴</strong><br />
       <sub>无副作用实时舞台、槽位命中诊断、语义色板与三套编码解析</sub><br /><br />
-      <img src="docs/assets/screenshots/zh/settings-03-palette-guide.png" alt="色板与图鉴" width="460" />
+      <img src="docs/assets/screenshots/zh/settings-03-palette-guide.webp" alt="色板与图鉴" width="440" />
     </td>
     <td width="50%" align="center">
       <strong>面板模块排序、布局尺寸与滚轮防误触</strong><br />
       <sub>11 大模块拖拽重排、紧凑/全景/宽屏布局及菜单栏滚轮音量锁</sub><br /><br />
-      <img src="docs/assets/screenshots/zh/settings-05-panel-layout.png" alt="控制台与面板设置" width="460" />
+      <img src="docs/assets/screenshots/zh/settings-05-panel-layout.webp" alt="控制台与面板设置" width="440" />
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <strong>电源与防休眠 · AppleSMC 与特权助手</strong><br />
       <sub>低电量熔断、50%–95% 硬件充电上限及 TorusPowerHelper XPC v4</sub><br /><br />
-      <img src="docs/assets/screenshots/zh/settings-06-power-awake.png" alt="电源与防休眠设置" width="460" />
+      <img src="docs/assets/screenshots/zh/settings-06-power-awake.webp" alt="电源与防休眠设置" width="440" />
     </td>
     <td width="50%" align="center">
       <strong>外设、显示与网络 · 蓝牙接管与多屏 DDC/CI</strong><br />
       <sub>AirPods 分体电量、浏览器媒体同步与回读校验 DDC/CI 亮度调节</sub><br /><br />
-      <img src="docs/assets/screenshots/zh/settings-07-peripherals-audio.png" alt="外设显示与网络设置" width="460" />
+      <img src="docs/assets/screenshots/zh/settings-07-peripherals-audio.webp" alt="外设显示与网络设置" width="440" />
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <strong>性能与传感器 · 双频率采集与网速单位</strong><br />
       <sub>省电/均衡/灵敏预设、SMC 温度风扇采样与拼音角标开关</sub><br /><br />
-      <img src="docs/assets/screenshots/zh/settings-08-vitals-sensors.png" alt="性能与传感器设置" width="460" />
+      <img src="docs/assets/screenshots/zh/settings-08-vitals-sensors.webp" alt="性能与传感器设置" width="440" />
     </td>
     <td width="50%" align="center">
       <strong>剪贴板工作台 · SQLite WAL、悬停预览与隐私过滤</strong><br />
       <sub>1–999 条历史、自定义片段、贴图钉选、截图监听与 3D 忽略规则</sub><br /><br />
-      <img src="docs/assets/screenshots/zh/settings-09-clipboard.png" alt="剪贴板设置" width="460" />
+      <img src="docs/assets/screenshots/zh/settings-09-clipboard.webp" alt="剪贴板设置" width="440" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="bottom">
+      <strong>通用、快捷键、5 语言切换与备份恢复</strong><br />
+      <sub>开机自启、6 组全局 Carbon 快捷键与差异预览配置导入导出</sub><br /><br />
+      <img src="docs/assets/screenshots/zh/settings-12-general-system.webp" alt="通用与快捷键设置" width="440" />
+    </td>
+    <td width="50%" align="center" valign="bottom">
+      <strong>13 类可选菜单栏胶囊图鉴</strong><br />
+      <sub>正在播放、CPU、GPU、内存、网速、温度、磁盘、功耗与插件速查</sub><br /><br />
+      <img src="docs/assets/screenshots/zh/guide-capsules.webp" alt="菜单栏胶囊图鉴" width="440" />
+    </td>
+  </tr>
+</table>
+<br />
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>性能钻取 · CPU 与内存</strong><br /><br />
+      <img src="docs/assets/screenshots/zh/drill-vitals-cpu-memory.webp" alt="CPU 与内存钻取" height="380" />
+    </td>
+    <td width="50%" align="center">
+      <strong>性能钻取 · GPU 与温度风扇</strong><br /><br />
+      <img src="docs/assets/screenshots/zh/drill-vitals-gpu-thermal.webp" alt="GPU 与温度钻取" height="380" />
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <strong>场景与自动化 · 多屏快照与边沿规则引擎</strong><br />
-      <sub>外接显示器热插拔自动还原亮度/音频，零轮询触发条件动作</sub><br /><br />
-      <img src="docs/assets/screenshots/zh/settings-10-scenes-automation.png" alt="场景与自动化规则" width="460" />
+      <strong>性能钻取 · 内存与磁盘 I/O</strong><br /><br />
+      <img src="docs/assets/screenshots/zh/drill-vitals-memory-gpu.webp" alt="内存与磁盘钻取" height="380" />
     </td>
     <td width="50%" align="center">
-      <strong>通用、快捷键、5 语言切换与备份恢复</strong><br />
-      <sub>开机自启、6 组全局 Carbon 快捷键与差异预览配置导入导出</sub><br /><br />
-      <img src="docs/assets/screenshots/zh/settings-12-general-system.png" alt="通用与快捷键设置" width="460" />
+      <strong>独立剪贴板浮窗</strong><br /><br />
+      <img src="docs/assets/screenshots/zh/console-clipboard-panel.webp" alt="独立剪贴板浮窗" height="380" />
+    </td>
+  </tr>
+</table>
+<br />
+<table>
+  <tr>
+    <td width="33%" align="center" valign="bottom">
+      <strong>双豁口方环 (1:1)</strong><br /><br />
+      <img src="docs/assets/screenshots/zh/guide-squircle.webp" alt="双豁口方环图鉴" height="300" />
+    </td>
+    <td width="33%" align="center" valign="bottom">
+      <strong>双弧环枢</strong><br /><br />
+      <img src="docs/assets/screenshots/zh/guide-split-torus.webp" alt="双弧环枢图鉴" height="300" />
+    </td>
+    <td width="33%" align="center" valign="bottom">
+      <strong>经典三合一微环</strong><br /><br />
+      <img src="docs/assets/screenshots/zh/guide-classic-ring.webp" alt="经典三合一微环图鉴" height="300" />
     </td>
   </tr>
 </table>
@@ -162,7 +200,7 @@
 
 | 原生工艺与双端图标统一 | 3 套主图标与 13 类可选胶囊 | 8 频道设置与 Liquid Glass | 真实硬件回读与零闲置轮询 |
 | :--- | :--- | :--- | :--- |
-| 纯原生 Swift 6 + C/IOKit/Mach 实现，无 Electron/WebView 开销。访达静态图标与运行时 Dock 磁贴统一采用雕塑玻璃极坐标雷达蓝底，默认搭配 **航电冷蓝** 强调色。 | 默认四向对称 **「双豁口方环 (1:1)」**，可随时切回 **「双弧环枢」** 与 **「经典三合一微环」**；单载体合体 14 枚槽位，支持顺滑拖拽排序与刘海防溢出。 | **4 分组 8 频道** 侧边栏，支持 `⌘F` 实时搜索、动态舞台实时预览、`0%–100%` 液态玻璃连续滑块以及零常驻 GPU 开销瞬态滑动透镜。 | 硬件写入先读后验、绝不假成功；熄屏零轮询，场景规则采用边沿事件驱动；端侧 `FoundationModels` 严格本地执行、零数据上传。 |
+| 纯原生 Swift 6 + C/IOKit/Mach 实现，无 Electron/WebView 开销。访达静态图标与运行时 Dock 磁贴统一采用雕塑玻璃极坐标雷达蓝底，默认搭配 **航电冷蓝** 强调色。 | 默认四向对称 **「双豁口方环 (1:1)」**，可随时切回 **「双弧环枢」** 与 **「经典三合一微环」**；单载体合体 14 枚槽位，支持顺滑拖拽排序与刘海防溢出。 | **4 分组 8 频道** 侧边栏，支持 `⌘F` 实时搜索、动态舞台实时预览、`0%–70%` 液态玻璃连续滑块以及零常驻 GPU 开销瞬态滑动透镜。 | 硬件写入先读后验、绝不假成功；熄屏零轮询，场景规则采用边沿事件驱动；端侧 `FoundationModels` 严格本地执行、零数据上传。 |
 
 ---
 

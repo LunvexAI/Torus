@@ -72,8 +72,26 @@ public enum OmniLiquidGlassTier: String, Sendable, Equatable {
     case crystal
 }
 
-/// Liquid Glass 连续光学参数解析器（0.0...1.0 通透强度 -> macOS 26 原生质感、底色与卡片透明度）
+/// 悬浮液态玻璃面板外观策略：
+/// 在启用 Liquid Glass 且未开启系统「减少透明度」时，统一采用深色烟熏玻璃与纯白高对比文字，
+/// 确保无论背后桌面壁纸或底层应用窗口偏亮或偏暗，文字与控件始终清晰可读；
+/// 切换至「纯色高对比」或开启「减少透明度」时立即恢复跟随系统浅色/深色外观。
+public enum OmniPanelAppearancePolicy: Sendable {
+    public static func usesSmokedDarkGlass(
+        backdropStyle: OmniPanelBackdropStyle,
+        reduceTransparency: Bool
+    ) -> Bool {
+        backdropStyle == .glass && !reduceTransparency
+    }
+}
+
+/// Liquid Glass 连续光学参数解析器（0.0...0.70 通透强度 -> macOS 26 原生质感、底色与卡片透明度）
 public struct OmniLiquidGlassProfile: Sendable, Equatable {
+    /// 与 macOS 官方桌面 Liquid Glass 小组件对齐的最大清晰度上限（禁止进入 raw `.clear` 穿透模式）
+    public static let maxGlassTransparency: Double = 0.70
+    /// 默认均衡通透度
+    public static let defaultGlassTransparency: Double = 0.65
+
     public let effectiveIntensity: Double
     public let tier: OmniLiquidGlassTier
     public let usesNativeGlass: Bool
@@ -86,6 +104,10 @@ public struct OmniLiquidGlassProfile: Sendable, Equatable {
     public let cardFillOpacityDarkClassic: Double
     public let cardFillOpacityDarkThemed: Double
     public let specularHighlightOpacity: Double
+    public let darkSmokedGlassTintAlpha: Double
+    public let darkSmokedScrimOpacity: Double
+    public let darkClassicCardScrimOpacity: Double
+    public let frostedOverlayOpacity: Double
 
     public static func resolve(
         backdropStyle: OmniPanelBackdropStyle,
@@ -93,34 +115,47 @@ public struct OmniLiquidGlassProfile: Sendable, Equatable {
         isClassicTheme: Bool,
         reduceTransparency: Bool
     ) -> OmniLiquidGlassProfile {
-        let clamped = max(0.0, min(1.0, intensity.isFinite ? intensity : 0.65))
+        let clamped = max(
+            0.0,
+            min(Self.maxGlassTransparency, intensity.isFinite ? intensity : Self.defaultGlassTransparency)
+        )
         let effective = (backdropStyle == .solid || reduceTransparency) ? 0.0 : clamped
         let usesNativeGlass = effective > 0.005
-        let prefersClearGlassStyle = effective >= 0.66
+        // 严格锁定在单层原生 Glass.regular 清晰度上限内，永不切换至会穿透背景锯齿与文字的 raw .clear 模式
+        let prefersClearGlassStyle = false
+        let normalized = usesNativeGlass ? min(1.0, effective / Self.maxGlassTransparency) : 0.0
 
         let tier: OmniLiquidGlassTier = {
             if effective <= 0.005 { return .solid }
-            if effective <= 0.45 { return .frosted }
-            if effective <= 0.70 { return .balanced }
+            if effective <= 0.35 { return .frosted }
+            if effective <= 0.66 { return .balanced }
             return .crystal
         }()
 
         let atmosphereBaseOpacity: Double = {
             if !usesNativeGlass { return 1.0 }
             if isClassicTheme {
-                // Classic 模式下大幅降低背板遮罩不透明度，让 macOS 26 原生 NSGlassEffectView 充分呈现清澈通透的物理折射
-                return max(0.0, 0.22 - effective * 0.22)
+                // Classic 模式下大幅降低背板遮罩不透明度，保留 macOS 26 原生 Glass.regular 的清澈物理折射
+                return max(0.0, 0.14 * (1.0 - normalized))
             }
-            return max(0.06, 0.42 - effective * 0.36)
+            return max(0.06, 0.42 - normalized * 0.34)
         }()
-        let atmosphereGlowOpacity = 1.0 - effective * 0.18
-        let nativeTintAlphaMultiplier = 0.45 + effective * 0.85
+        let atmosphereGlowOpacity = 1.0 - normalized * 0.18
+        let nativeTintAlphaMultiplier = 0.45 + normalized * 0.65
 
-        let cardFillOpacityLightClassic = 0.54 - effective * 0.34
-        let cardFillOpacityLightThemed = 0.50 - effective * 0.32
-        let cardFillOpacityDarkClassic = 0.14 - effective * 0.06
-        let cardFillOpacityDarkThemed = 0.38 - effective * 0.26
-        let specularHighlightOpacity = effective * 0.42
+        let cardFillOpacityLightClassic = 0.54 - normalized * 0.32
+        let cardFillOpacityLightThemed = 0.50 - normalized * 0.30
+        let cardFillOpacityDarkClassic = 0.14 - normalized * 0.04
+        let cardFillOpacityDarkThemed = 0.38 - normalized * 0.22
+        let specularHighlightOpacity = usesNativeGlass ? (0.14 + normalized * 0.14) : 0.0
+        let darkSmokedGlassTintAlpha = usesNativeGlass ? max(0.0, 0.14 - normalized * 0.08) : 0.0
+        // 全区间零黑纱：仅通过等亮度中性 .ultraThinMaterial 柔雾垫层调节通透感，明暗度始终恒定
+        let darkSmokedScrimOpacity: Double = 0.0
+        let darkClassicCardScrimOpacity: Double = usesNativeGlass ? 0.12 : 0.0
+        // 在 70% 上限时仍保留 0.22 基准柔雾柔化壁纸树叶与底层文字，向左拖动平滑递增至 0.78
+        let frostedOverlayOpacity: Double = usesNativeGlass
+            ? (0.22 + pow(max(0.0, 1.0 - normalized), 1.15) * 0.56)
+            : 0.0
 
         return OmniLiquidGlassProfile(
             effectiveIntensity: effective,
@@ -134,7 +169,11 @@ public struct OmniLiquidGlassProfile: Sendable, Equatable {
             cardFillOpacityLightThemed: cardFillOpacityLightThemed,
             cardFillOpacityDarkClassic: cardFillOpacityDarkClassic,
             cardFillOpacityDarkThemed: cardFillOpacityDarkThemed,
-            specularHighlightOpacity: specularHighlightOpacity
+            specularHighlightOpacity: specularHighlightOpacity,
+            darkSmokedGlassTintAlpha: darkSmokedGlassTintAlpha,
+            darkSmokedScrimOpacity: darkSmokedScrimOpacity,
+            darkClassicCardScrimOpacity: darkClassicCardScrimOpacity,
+            frostedOverlayOpacity: frostedOverlayOpacity
         )
     }
 }
@@ -154,19 +193,20 @@ public enum OmniMenuBarCapsuleKind: String, CaseIterable, Identifiable, Sendable
     case power
     case plugin
     case nowPlaying
+    case workBreak
     case primary
 
     public var id: String { rawValue }
 
     /// 除核心主图标外的所有可选扩展功能胶囊（均默认关闭，按需开启）
     public static var optionalKinds: [OmniMenuBarCapsuleKind] {
-        [.clipboard, .cpu, .gpu, .memory, .network, .temperature, .fps, .disk, .power, .nowPlaying, .focusMic, .vitals, .plugin]
+        [.clipboard, .cpu, .gpu, .memory, .network, .temperature, .fps, .disk, .power, .nowPlaying, .workBreak, .focusMic, .vitals, .plugin]
     }
 
     /// 菜单栏默认排列顺序（主图标默认居最右，支持自由拖拽或按钮重新排序）
     public static let defaultDisplayOrder: [OmniMenuBarCapsuleKind] = [
         .clipboard, .cpu, .gpu, .memory, .network, .temperature, .fps, .disk, .power,
-        .focusMic, .vitals, .nowPlaying, .plugin, .primary
+        .focusMic, .vitals, .nowPlaying, .workBreak, .plugin, .primary
     ]
 
     /// 默认开启「悬停展开预览面板」的图标集合（默认全部胶囊与主图标开启，支持按胶囊逐一或一键关闭）
@@ -182,7 +222,7 @@ public enum OmniMenuBarCapsuleKind: String, CaseIterable, Identifiable, Sendable
         switch self {
         case .cpu, .gpu, .memory, .network, .temperature, .fps, .disk, .power, .plugin:
             return true
-        case .clipboard, .focusMic, .vitals, .nowPlaying, .primary:
+        case .clipboard, .focusMic, .vitals, .nowPlaying, .workBreak, .primary:
             return false
         }
     }
@@ -381,6 +421,8 @@ public struct OmniStatusBarStripLayout: Sendable, Equatable {
                 : max(16.0, (clampedIcon * 0.84).rounded())
         case .cpu, .gpu, .memory, .temperature, .fps, .disk, .power:
             return max(23.0, (clampedIcon * 1.06).rounded())
+        case .workBreak:
+            return max(20.0, (clampedIcon * 0.98).rounded())
         case .primary, .focusMic, .vitals:
             return max(15.0, (clampedIcon * 0.92).rounded())
         }
@@ -698,6 +740,8 @@ public enum OmniPanelSizeResolver: Sendable {
             return readsRunningMediaTrackInfo
                 ? CGSize(width: 416.0, height: 544.0)
                 : CGSize(width: 416.0, height: 320.0)
+        case .workBreakDetails:
+            return CGSize(width: 416.0, height: 610.0)
         case .audioDetails:
             return CGSize(width: min(baseW, 480.0), height: min(baseH, 560.0))
         case .batteryDetails:
@@ -791,5 +835,60 @@ public enum OmniBentoRowPacker {
             rows.append(.full(leftover))
         }
         return rows
+    }
+}
+
+/// 菜单栏 NSStatusItem 默认靠右位置策略（基于 macOS 标准 Preferred Position 偏好键，零私有 API 且绝不覆盖用户手动拖拽）
+public enum OmniStatusItemPositionPolicy: Sendable {
+    public static let mainAutosaveName: String = "com.torus.statusitem.main"
+    public static let focusTimerAutosaveName: String = "com.torus.statusitem.focusTimer"
+    /// 距离屏幕最右端的默认期望偏移（pt）：约位于时钟 + 控制中心 + 电池之后、系统 Wi-Fi 图标旁
+    public static let defaultMainPreferredPosition: Double = 238.0
+    /// 专注计时器按需胶囊默认紧邻主图标左侧
+    public static let defaultFocusTimerPreferredPosition: Double = 286.0
+    /// 上一版出厂默认偏移（用于一次性静默迁移，避免升级用户仍停在最右端控制中心旁）
+    public static let legacyMainPreferredPosition: Double = 1.0
+    public static let legacyFocusTimerPreferredPosition: Double = 48.0
+
+    public static func preferredPositionKey(for autosaveName: String) -> String {
+        "NSStatusItem Preferred Position \(autosaveName)"
+    }
+
+    /// 仅在偏好键尚未存在或仍为旧版出厂默认值时写入默认推荐偏移；用户手动拖拽值绝不覆盖
+    @discardableResult
+    public static func seedPreferredPositionIfUnset(
+        autosaveName: String,
+        defaultPosition: Double,
+        legacyDefaultPosition: Double? = nil,
+        userDefaults: UserDefaults = .standard
+    ) -> Bool {
+        let key = preferredPositionKey(for: autosaveName)
+        if let existing = userDefaults.object(forKey: key) as? NSNumber {
+            let resolvedLegacy = legacyDefaultPosition ?? {
+                if autosaveName == mainAutosaveName { return legacyMainPreferredPosition }
+                if autosaveName == focusTimerAutosaveName { return legacyFocusTimerPreferredPosition }
+                return nil
+            }()
+            guard let legacy = resolvedLegacy, abs(existing.doubleValue - legacy) < 0.01 else {
+                return false
+            }
+            userDefaults.set(defaultPosition, forKey: key)
+            return true
+        }
+        guard userDefaults.object(forKey: key) == nil else {
+            return false
+        }
+        userDefaults.set(defaultPosition, forKey: key)
+        return true
+    }
+
+    /// 强制重置指定状态栏项的首选位置到默认推荐值（用于设置页一键归位）
+    public static func resetPreferredPositionToRightmost(
+        autosaveName: String,
+        defaultPosition: Double,
+        userDefaults: UserDefaults = .standard
+    ) {
+        let key = preferredPositionKey(for: autosaveName)
+        userDefaults.set(defaultPosition, forKey: key)
     }
 }

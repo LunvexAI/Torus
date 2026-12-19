@@ -4,7 +4,7 @@ All notable releases and engineering updates of **Torus** are documented in this
 
 本文档记录 **Torus（环枢）** 的版本发布与能力演进（英文在上，中文在下）。官方网站：[torus.lunvexai.com](https://torus.lunvexai.com)。
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2026-12-20
 
 ### English
 
@@ -34,6 +34,11 @@ Major feature & productivity milestone **Torus v1.1.0** (Version `1.1.0`, Build 
 
 ---
 
+#### Work & Break Reminder, Per-Metric Collectors & Stability Fixes
+- **Work & Break Reminder (`OmniWorkBreak*`) & Custom Steaming-Cup Ring Capsule**: Introduces unified Work/Break intervals (quick presets + direct custom minute typing), 20-20-20 eye rest, hydration logging, and user-defined recurring reminders; defaults to a gentle non-activating top-right Liquid Glass corner overlay with optional macOS system notifications (real `UNUserNotificationCenter` status check and authorization guidance) or full-screen break mask; full-screen mode adds **+5m Break**, manual Lock Screen / Sleep, and **default 2-minute idle Screen Saver** (switchable to Lock Screen with inline toggle — exiting Screen Saver returns directly to the active break mask); ships a persistent custom vector **steaming cup + progress micro-ring** menu bar capsule routed into the unified panel with live per-reminder countdowns, inline controls, a uniform 14-day `MM/dd` bar chart, and JSON backup/merge import.
+- **7 Per-Metric Telemetry Collectors (`OmniVitalsCollectorFlags`)**: Adds independent switches for `CPU / Memory / GPU / FPS / Thermals & Fans / Disk & Volumes / Top Processes & Energy` with Minimal / Balanced (default) / Full presets; disabled collectors skip underlying hardware calls, hide linked menu bar capsules, and display honest `--` instead of fake `0 KB`.
+- **Liquid Glass 70% Clarity Ceiling, Scrolling & Launch Fixes**: Caps Liquid Glass intensity at `0%–70%` on single-layer `Glass.regular` with unified Settings preview stages and default menu bar placement near Wi-Fi/Battery; fixes scroll-wheel dead-zones across the transparent gaps of all 11 dropdown `ScrollView` panes (plus Clipboard & Settings); moves `OmniScreenshotWatcher` startup off the main thread so Desktop TCC prompts never block launch; refreshes all 5 READMEs with 44 compressed Retina WebP screenshots (`111.74 MB -> 2.97 MB`) and adds the independent open-source / Apple non-affiliation disclaimer to the website footer.
+
 ### 简体中文
 
 **Torus（环枢）v1.1.0**（版本号 `1.1.0`，构建号 `110`）是一个全面的功能与体验升级版本，带来 Liquid Glass 视觉校准、更紧凑的菜单栏胶囊间距、Apple Silicon P/E 大小核体征监测、零轮询音视频隐私状态栏提示、实时 Live HUD、原生桌面取色器、系统维护与废纸篓优先的安全空间清理、AES-256-GCM 剪贴板加密与文件暂存架、可选日程一键入会、番茄钟与菜单栏倒计时胶囊、多步骤延时自动化工作流、基于 `⌘K` 的窗口平铺、可选 LRC 同步歌词以及外部脚本联动能力。
@@ -58,6 +63,11 @@ Major feature & productivity milestone **Torus v1.1.0** (Version `1.1.0`, Build 
 - **多步骤延时自动化工作流**：扩展每日定时、应用启动、专注开始/完成触发器，新增延时等待、切换深色模式、夜览、原彩显示、启动番茄钟、推出全部外置卷及触发 Live HUD 等动作，并支持在设置页点击按钮立即试跑验证。
 - **`⌘K` 窗口快速切换与 6 预设窗口平铺**：结合 `CGWindowListCopyWindowInfo` 与 `AXUIElement` 实现打开窗口列表切换，以及左半/右半/上半/下半/居中 80%/最大化六种平铺操作；同步加入按应用自动切换键盘输入法规则（`OmniAppInputSourceRule`）。
 - **可选 LRC 同步歌词与 `torus://` / 脚本 HUD 推送**：在「正在播放」详情中增加默认关闭的 LRC 同步歌词（本地缓存 + 按需 `lrclib.net` 查询）；支持 `torus://` 深度路由与本地 `live-hud-push.json`（上限 16 KB，带防重 Token）外部脚本推送，同时强化有界子进程执行超时与退出码处理。
+
+#### 工作休息提醒、逐项采集开关与稳定性修复
+- **工作休息提醒（`OmniWorkBreak*`）与自定义热气杯进度微环胶囊**：支持工作/休息节律（预设胶囊 + 直接键盘输入自定义分钟数）、20-20-20 护眼远眺、饮水打卡与用户自定义周期提醒增删改；默认采用温和不抢焦点的右上角 Liquid Glass 角落浮窗，可选系统通知（含真实 `UNUserNotificationCenter` 权限状态检测与授权引导）或全屏遮罩；全屏休息支持 **「再休息 5 分钟」**、手动锁屏/休眠与 **默认无操作 2 分钟启动屏保**（可切换为自动锁屏或一键开关，退出屏保仍回到休息界面）；新增跨重启持久化的矢量 **「热气杯 + 进度微环」** 菜单栏胶囊，并入统一主面板显示全部提醒实时倒计时、就地快捷设置、统一 `MM/dd` 近 14 日柱状统计图与 JSON 导入导出。
+- **7 项逐项设备状态采集开关（`OmniVitalsCollectorFlags`）**：提供 `CPU / 内存 / GPU / FPS / 温度与风扇 / 磁盘与卷 / Top 进程与能耗` 独立开关与三档预设（精简省电 / 均衡推荐默认 / 完整监控）；关闭某项后直接跳过底层传感器调用并联动隐藏对应菜单栏胶囊，界面诚实显示 `--`（杜绝假 `0 KB`）。
+- **Liquid Glass 70% 清晰上限、空隙滑动与启动修复**：锁定 `0%–70%` 通透上限、统一设置页预览舞台与默认靠拢系统 Wi-Fi/电池位置；修复全部 11 处下拉面板（含剪贴板与设置页）卡片空隙处滚轮滑不动的问题；将 `OmniScreenshotWatcher` 目录监听移至后台队列异步执行，杜绝桌面权限弹窗阻塞应用启动；全部 5 份 README 替换为压缩后的 44 张 WebP 截图（`111.74 MB -> 2.97 MB`），全站页脚补齐独立开源项目与 Apple 非隶属声明。
 
 ## [1.0.3] - 2026-12-16
 

@@ -120,7 +120,7 @@ final class TierThreeInfrastructureTests: XCTestCase {
         let base = OmniPreferencesStore.Preferences()
         var imported = OmniPreferencesStore.Preferences()
         imported.appearance.visualTheme = .aurora
-        imported.appearance.liquidGlassIntensity = 0.85
+        imported.appearance.liquidGlassIntensity = 0.50
         imported.appearance.autoCollapseCapsulesForNotch = true
         imported.appearance.hardwareChargeLimitEnabled = true
         imported.appearance.hardwareChargeLimitPercent = 75

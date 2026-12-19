@@ -116,6 +116,10 @@ public struct OmniClipboardPanelView: View {
         let orderedVisibleHits = prefs.pinsPosition == .top ? (pinnedHits + unpinnedHits) : (unpinnedHits + pinnedHits)
         let selectedItem = selectedEntry
         let slideoutLeftToRight = (viewModel.clipboardSlideoutPlacement == .right)
+        let usesSmokedDarkGlass = OmniPanelAppearancePolicy.usesSmokedDarkGlass(
+            backdropStyle: scene.panelBackdropStyle,
+            reduceTransparency: reduceTransparency
+        )
 
         HStack(spacing: 0) {
             if viewModel.clipboardSlideoutExpanded && !slideoutLeftToRight {
@@ -153,11 +157,15 @@ public struct OmniClipboardPanelView: View {
                 )
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: OmniDesign.panelCornerRadius, style: .continuous))
+        .omniSolidBackdropClip(
+            cornerRadius: OmniDesign.panelCornerRadius,
+            enabled: scene.panelBackdropStyle == .solid || reduceTransparency
+        )
         .omniPanelRim(cornerRadius: OmniDesign.panelCornerRadius, backdropStyle: scene.panelBackdropStyle)
         .environment(\.omniVisualTheme, scene.visualTheme)
         .environment(\.omniLiquidGlassIntensity, scene.liquidGlassIntensity)
         .environment(\.omniPanelBackdropStyle, scene.panelBackdropStyle)
+        .preferredColorScheme(usesSmokedDarkGlass ? .dark : nil)
         .tint(brandAccent)
         .onAppear {
             installEventMonitorIfNeeded()
@@ -538,6 +546,9 @@ public struct OmniClipboardPanelView: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.black.opacity(0.001))
+                    .contentShape(Rectangle())
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }

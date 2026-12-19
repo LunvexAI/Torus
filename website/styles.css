@@ -76,6 +76,11 @@ a {
 }
 
 button {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -286,14 +291,140 @@ kbd {
 }
 
 .desktop-stage {
+  position: relative;
   border-radius: 28px;
   overflow: hidden;
-  background: var(--stage-bg);
-  border: 1px solid var(--border-hairline);
-  box-shadow: 0 28px 70px -24px rgba(0, 0, 0, 0.25);
-  min-height: 680px;
+  background: #1f4f4d;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 32px 76px -22px rgba(0, 0, 0, 0.34);
+  min-height: 700px;
   display: flex;
   flex-direction: column;
+  isolation: isolate;
+}
+
+.stage-wallpaper {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  /* 默认：明朗清透的冷杉翡翠青蓝 + 柔和日光橄榄（零红零紫、不压暗） */
+  background:
+    radial-gradient(ellipse 72% 58% at 14% 20%, rgba(112, 198, 174, 0.56) 0%, transparent 62%),
+    radial-gradient(ellipse 68% 58% at 86% 24%, rgba(78, 152, 196, 0.54) 0%, transparent 60%),
+    radial-gradient(ellipse 62% 50% at 64% 88%, rgba(182, 176, 98, 0.44) 0%, transparent 58%),
+    radial-gradient(ellipse 66% 58% at 16% 84%, rgba(44, 118, 108, 0.64) 0%, transparent 62%),
+    linear-gradient(150deg, #1f524c 0%, #2a6d6c 38%, #265966 70%, #1a4052 100%);
+  transition: background 0.35s ease;
+}
+
+.desktop-stage[data-wallpaper="aurora"] .stage-wallpaper {
+  /* 静谧海蓝：明朗蔚蓝与清澄青蓝（零紫零粉） */
+  background:
+    radial-gradient(ellipse 78% 58% at 20% 18%, rgba(86, 186, 224, 0.48) 0%, transparent 62%),
+    radial-gradient(ellipse 72% 58% at 82% 24%, rgba(68, 134, 198, 0.50) 0%, transparent 60%),
+    radial-gradient(ellipse 66% 52% at 66% 86%, rgba(64, 182, 178, 0.36) 0%, transparent 58%),
+    radial-gradient(ellipse 62% 54% at 18% 82%, rgba(40, 96, 146, 0.52) 0%, transparent 60%),
+    linear-gradient(156deg, #15314f 0%, #1f4d78 44%, #1d5c78 74%, #143652 100%);
+}
+
+.desktop-stage[data-wallpaper="coast"] .stage-wallpaper {
+  /* 雾岩晨光：清爽浅灰蓝与柔和海雾青（零红零紫） */
+  background:
+    radial-gradient(ellipse 72% 56% at 18% 20%, rgba(164, 188, 198, 0.48) 0%, transparent 60%),
+    radial-gradient(ellipse 68% 56% at 82% 24%, rgba(102, 152, 186, 0.50) 0%, transparent 58%),
+    radial-gradient(ellipse 66% 52% at 72% 86%, rgba(186, 178, 142, 0.36) 0%, transparent 60%),
+    radial-gradient(ellipse 64% 54% at 16% 82%, rgba(68, 102, 120, 0.52) 0%, transparent 60%),
+    linear-gradient(152deg, #354c58 0%, #446474 42%, #3a5666 74%, #293e4a 100%);
+}
+
+.wp-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(58px);
+  opacity: 0.46;
+}
+
+.wp-orb-1 {
+  width: 420px;
+  height: 260px;
+  top: 6%;
+  left: -6%;
+  background: linear-gradient(125deg, #4b8a7d, #3b7188);
+  transform: rotate(-16deg);
+}
+
+.wp-orb-2 {
+  width: 440px;
+  height: 280px;
+  top: 26%;
+  right: -8%;
+  background: linear-gradient(135deg, #37657a, #2d5a7c);
+  transform: rotate(20deg);
+}
+
+.wp-orb-3 {
+  width: 340px;
+  height: 280px;
+  bottom: -10%;
+  left: 34%;
+  background: radial-gradient(circle, rgba(132, 124, 72, 0.58), rgba(48, 86, 78, 0.24) 68%, transparent);
+}
+
+.wp-orb-4 {
+  width: 260px;
+  height: 170px;
+  top: 48%;
+  left: 16%;
+  background: linear-gradient(90deg, rgba(64, 118, 136, 0.32), rgba(74, 124, 108, 0.32));
+  transform: rotate(-12deg);
+}
+
+.desktop-stage[data-wallpaper="aurora"] .wp-orb-1 {
+  background: linear-gradient(120deg, #38889e, #2f6c9c);
+}
+
+.desktop-stage[data-wallpaper="aurora"] .wp-orb-2 {
+  background: linear-gradient(135deg, #2d628c, #337a8e);
+}
+
+.desktop-stage[data-wallpaper="aurora"] .wp-orb-3 {
+  background: radial-gradient(circle, rgba(56, 128, 152, 0.58), rgba(32, 72, 108, 0.28) 68%, transparent);
+}
+
+.desktop-stage[data-wallpaper="aurora"] .wp-orb-4 {
+  background: linear-gradient(90deg, rgba(56, 132, 138, 0.38), rgba(46, 96, 138, 0.38));
+}
+
+.desktop-stage[data-wallpaper="coast"] .wp-orb-1 {
+  background: linear-gradient(120deg, #7c929c, #52738a);
+}
+
+.desktop-stage[data-wallpaper="coast"] .wp-orb-2 {
+  background: linear-gradient(135deg, #4b6e82, #385a72);
+}
+
+.desktop-stage[data-wallpaper="coast"] .wp-orb-3 {
+  background: radial-gradient(circle, rgba(138, 130, 104, 0.46), rgba(56, 82, 96, 0.26) 68%, transparent);
+}
+
+.desktop-stage[data-wallpaper="coast"] .wp-orb-4 {
+  background: linear-gradient(90deg, rgba(96, 120, 132, 0.34), rgba(116, 126, 114, 0.34));
+}
+
+.wp-grid-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.12;
+  background-image: radial-gradient(ellipse 80% 60% at 50% 50%, rgba(120, 200, 190, 0.18) 0%, transparent 72%);
+}
+
+.stage-menubar,
+.stage-workspace,
+.stage-dock-wrap {
+  position: relative;
+  z-index: 1;
 }
 
 .stage-menubar {
@@ -303,17 +434,17 @@ kbd {
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
-  background: rgba(255, 255, 255, 0.56);
-  color: #1d1d1f;
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  background: rgba(16, 20, 26, 0.36);
+  color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 :root[data-theme="dark"] .stage-menubar {
-  background: rgba(20, 22, 28, 0.65);
+  background: rgba(12, 16, 22, 0.44);
   color: #f5f5f7;
-  border-bottom-color: rgba(255, 255, 255, 0.1);
+  border-bottom-color: rgba(255, 255, 255, 0.14);
 }
 
 .stage-menubar-left {
@@ -424,10 +555,78 @@ kbd {
   white-space: nowrap;
 }
 
-.mb-cap-icon {
-  width: 20px;
-  padding: 0;
+.mb-sys-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0.84;
+  flex-shrink: 0;
+}
+
+.mb-sys-batt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 12px;
+  padding: 0 3px;
+  border-radius: 3.5px;
+  border: 1px solid currentColor;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.mb-sys-batt i {
+  font-style: normal;
+}
+
+.oc-glass-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.oc-glass-chip {
+  appearance: none;
+  border: 1px solid rgba(120, 120, 128, 0.25);
+  background: rgba(120, 120, 128, 0.08);
+  color: inherit;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+:root[data-theme="dark"] .oc-glass-chip {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.oc-glass-chip.active {
+  background: var(--console-accent, #7ac4ff);
   border-color: transparent;
+  color: var(--console-accent-ink, #0c1322);
+  font-weight: 600;
+}
+
+.oc-setting-hint {
+  margin: 6px 0 0;
+  font-size: 10px;
+  line-height: 1.45;
+  opacity: 0.72;
+}
+
+.mb-cap-icon {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
   background: transparent;
 }
 
@@ -482,16 +681,276 @@ kbd {
 }
 
 .omni-console {
+  position: relative;
   width: 100%;
   max-width: 460px;
   border-radius: 22px;
   background: var(--console-bg);
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(195%) brightness(1.06);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(195%) brightness(1.06);
   border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 28px 60px -16px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  box-shadow: 0 28px 60px -16px rgba(15, 23, 42, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.65);
   overflow: hidden;
-  transition: max-width 0.25s ease, opacity 0.2s ease, transform 0.2s ease, background 0.25s ease;
+  transition: max-width 0.25s ease, opacity 0.2s ease, transform 0.2s ease, background 0.22s ease, border-color 0.22s ease;
+}
+
+/* 1:1 复刻真机 OmniPanelAppearancePolicy：启用 Liquid Glass 时统一为深色通透玻璃 + 纯白锐利字阶 + 等亮度柔雾 */
+.omni-console[data-glass-surface="liquid"],
+.omni-clip-panel[data-glass-surface="liquid"] {
+  --text-primary: rgba(255, 255, 255, 0.96);
+  --text-secondary: rgba(255, 255, 255, 0.78);
+  --console-card: rgba(0, 0, 0, var(--glass-card-scrim, 0.12));
+  --console-card-border: rgba(255, 255, 255, 0.22);
+  --console-subtle: rgba(255, 255, 255, 0.12);
+  --bg-card: rgba(255, 255, 255, 0.20);
+  color: rgba(255, 255, 255, 0.96);
+  /* 1:1 对齐真机无色透明中性烟熏玻璃：零蓝绿偏色、零顶部发白，忠实柔化透出真实背景色 */
+  background: rgba(28, 30, 32, calc(0.10 + var(--glass-frost-alpha, 0.09) * 0.65));
+  backdrop-filter: blur(var(--glass-blur, 22px)) saturate(145%);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 22px)) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 24px 56px -16px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.omni-console[data-glass-surface="liquid"] > *,
+.omni-clip-panel[data-glass-surface="liquid"] > * {
+  position: relative;
+  z-index: 1;
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-header,
+.omni-console[data-glass-surface="liquid"] .oc-footer-bar {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-tile-v,
+.omni-console[data-glass-surface="liquid"] .oc-node-v {
+  color: rgba(255, 255, 255, 0.96);
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-tab.active,
+.omni-console[data-glass-surface="liquid"] .oc-filter-btn.active {
+  background: rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-card,
+.omni-console[data-glass-surface="liquid"] .oc-tile {
+  background: rgba(0, 0, 0, var(--glass-card-scrim, 0.12));
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-circle-btn,
+.omni-console[data-glass-surface="liquid"] .oc-scene-chip,
+.omni-console[data-glass-surface="liquid"] .oc-rule-pill,
+.omni-console[data-glass-surface="liquid"] .oc-footer-btn,
+.omni-console[data-glass-surface="liquid"] .oc-dur-btn,
+.omni-console[data-glass-surface="liquid"] .oc-cap-btn,
+.omni-console[data-glass-surface="liquid"] .oc-accent-pill,
+.omni-console[data-glass-surface="liquid"] .oc-chip-toggle,
+.omni-console[data-glass-surface="liquid"] .oc-step-btn,
+.omni-console[data-glass-surface="liquid"] .oc-dev-row,
+.omni-console[data-glass-surface="liquid"] .oc-theme-swatch,
+.omni-console[data-glass-surface="liquid"] .np-controls button,
+.omni-clip-panel[data-glass-surface="liquid"] .oc-circle-btn,
+.omni-clip-panel[data-glass-surface="liquid"] .oc-dur-btn {
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  color: rgba(255, 255, 255, 0.92);
+  box-shadow: none;
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-now-playing {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.omni-console[data-glass-surface="liquid"] .np-info {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.95);
+  box-shadow: none;
+}
+
+.omni-console[data-glass-surface="liquid"] .np-source {
+  background: rgba(122, 196, 255, 0.22);
+  color: #bae6fd;
+  border: 1px solid rgba(122, 196, 255, 0.28);
+}
+
+.omni-console[data-glass-surface="liquid"] .np-play-btn {
+  background: rgba(122, 196, 255, 0.26) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(147, 197, 253, 0.44) !important;
+  box-shadow: none !important;
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-badge {
+  color: #bae6fd;
+  background: rgba(122, 196, 255, 0.22);
+  border: 1px solid rgba(122, 196, 255, 0.34);
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-pill-green {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.24);
+  border: 1px solid rgba(110, 231, 183, 0.32);
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-pill-accent {
+  color: #bae6fd;
+  background: rgba(122, 196, 255, 0.22);
+  border: 1px solid rgba(122, 196, 255, 0.32);
+  box-shadow: none;
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-status-tag {
+  color: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-status-tag.awake-on {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.26);
+  border-color: rgba(252, 211, 77, 0.38);
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-accent-num,
+.omni-console[data-glass-surface="liquid"] .oc-tile-v {
+  color: rgba(255, 255, 255, 0.96);
+}
+
+.omni-console[data-glass-surface="liquid"] .mini-stat {
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.omni-console[data-glass-surface="liquid"] .mini-stat:first-child {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(252, 211, 77, 0.28);
+}
+
+.omni-console[data-glass-surface="liquid"] .mini-stat strong {
+  color: #ffffff;
+}
+
+.omni-console[data-glass-surface="liquid"] .mini-stat strong.warm {
+  color: #fcd34d;
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-power-flow {
+  background: rgba(0, 0, 0, 0.20);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.omni-console[data-glass-surface="liquid"] .pf-node.accent {
+  color: #93c5fd;
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-scene-chip.active,
+.omni-console[data-glass-surface="liquid"] .oc-dur-btn.active,
+.omni-console[data-glass-surface="liquid"] .oc-cap-btn.active,
+.omni-console[data-glass-surface="liquid"] .oc-accent-pill.active,
+.omni-clip-panel[data-glass-surface="liquid"] .oc-dur-btn.active {
+  background: rgba(59, 130, 246, 0.36);
+  border-color: rgba(147, 197, 253, 0.72);
+  color: #ffffff;
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-seg-btn {
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-seg-btn.active {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-chip-toggle.active {
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  border-color: rgba(147, 197, 253, 0.56);
+  color: #ffffff;
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-footer-primary {
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  border: 1px solid rgba(147, 197, 253, 0.48);
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-card-link,
+.omni-console[data-glass-surface="liquid"] .oc-setting-label,
+.omni-console[data-glass-surface="liquid"] .np-info strong {
+  color: rgba(255, 255, 255, 0.96);
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-mini-link,
+.omni-console[data-glass-surface="liquid"] .oc-dev-badge {
+  color: #93c5fd;
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-circle-btn.active {
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  color: #ffffff;
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-glass-chip {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-glass-chip.active {
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  border-color: rgba(147, 197, 253, 0.56);
+  color: #ffffff;
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-sub-divider {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.omni-console[data-glass-surface="liquid"] .oc-mute-mini {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #93c5fd;
+}
+
+.dock-real-icon,
+.dock-svg-icon {
+  width: 38px;
+  height: 38px;
+  display: block;
+  border-radius: 9px;
+}
+
+.dock-real-icon {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.32));
+}
+
+.omni-console[data-glass-surface="solid"],
+.omni-clip-panel[data-glass-surface="solid"] {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: #f5f6f9;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="dark"] .omni-console[data-glass-surface="solid"],
+:root[data-theme="dark"] .omni-clip-panel[data-glass-surface="solid"] {
+  background: #17191f;
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 :root[data-theme="dark"] .omni-console {
@@ -717,6 +1176,14 @@ kbd {
   border-bottom: 1px solid var(--console-card-border);
 }
 
+.oc-toast[hidden],
+.oc-cmd-drawer[hidden],
+.oc-drill-nav[hidden],
+.omni-clip-panel[hidden],
+.omni-pin-window[hidden] {
+  display: none !important;
+}
+
 /* 驾驶舱滚动体 */
 .oc-scroll-body {
   padding: 10px 12px 14px;
@@ -877,8 +1344,10 @@ kbd {
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--console-accent) 26%, transparent);
   background: color-mix(in srgb, var(--console-accent) 16%, transparent);
   color: var(--console-accent);
+  box-shadow: none;
 }
 
 .oc-status-tag {
@@ -1136,7 +1605,14 @@ kbd {
 }
 
 .np-info {
+  flex: 1;
   min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  box-shadow: none;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1826,11 +2302,46 @@ kbd {
   gap: 8px;
   padding: 6px 10px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.28);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16);
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+.stage-control-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px 22px;
+  margin-top: 16px;
+}
+
+.stage-ctrl-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage-ctrl-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-right: 2px;
+}
+
+.shortcut-pill.active {
+  background: var(--btn-blue, #2563eb);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+:root[data-theme="dark"] .shortcut-pill.active {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: rgba(147, 197, 253, 0.45);
 }
 
 :root[data-theme="dark"] .stage-dock {
@@ -2009,6 +2520,10 @@ kbd {
   font-size: 11.5px;
   color: var(--text-secondary);
   margin-bottom: 32px;
+}
+
+.sha-pill[hidden] {
+  display: none;
 }
 
 .sha-pill code {
@@ -2582,10 +3097,31 @@ kbd {
 }
 
 .icon-style-preview {
-  padding: 14px 0;
+  width: 112px;
+  height: 112px;
+  margin: 8px 0 6px;
+  border-radius: 24px;
+  /* 中性无色透明烟熏磨砂玻璃槽：零蓝绿染剂，衬托纯白图标与绿/青/橙/红状态弧 */
+  background: linear-gradient(160deg, rgba(58, 62, 66, 0.68) 0%, rgba(40, 42, 46, 0.74) 100%);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.10),
+    0 10px 22px -10px rgba(0, 0, 0, 0.28);
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+:root[data-theme="dark"] .icon-style-preview {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.20);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 10px 24px -10px rgba(0, 0, 0, 0.36);
 }
 
 .icon-style-card h4 {
@@ -2669,14 +3205,25 @@ kbd {
   font-size: 11px;
   font-weight: 600;
   padding: 3px 8px;
-  border-radius: 7px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: rgba(54, 58, 62, 0.72);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  color: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
   font-variant-numeric: tabular-nums;
-  max-width: 120px;
+  max-width: 126px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+:root[data-theme="dark"] .cap-mini-pill {
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.96);
+  border-color: rgba(255, 255, 255, 0.20);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .cap-state-dot {

@@ -259,6 +259,17 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.syncPanelNativeGlassBackdrop()
+                self.refreshUI()
+            }
+        }
+        NotificationCenter.default.addObserver(
+            forName: OmniSystemAppearance.didChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
                 self?.syncPanelNativeGlassBackdrop()
             }
         }
@@ -332,6 +343,7 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
         self.clipboardPanel = standaloneClipboardPanel
         self.statusController = controller
         self.settingsWindowController = settingsController
+        syncPanelNativeGlassBackdrop(for: anchoredPanel)
         controller.onNotchCollapsedCountChanged = { [weak self] collapsedCount in
             guard let self, self.viewModel.notchCollapsedCapsuleCount != collapsedCount else { return }
             self.viewModel.notchCollapsedCapsuleCount = collapsedCount
@@ -1025,6 +1037,10 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
                 self.viewModel.selectedTab = .dashboard
                 self.viewModel.route = .pluginDetails
                 self.refreshLocalIconPluginNow(showToast: false)
+            case .workBreak:
+                self.viewModel.selectedTab = .dashboard
+                self.viewModel.route = .workBreakDetails
+                break
             case .clipboard, .focusMic, .primary:
                 return
             }
@@ -1054,6 +1070,8 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
                 return self.viewModel.route == .nowPlayingDetails
             case .plugin:
                 return self.viewModel.route == .pluginDetails
+            case .workBreak:
+                return self.viewModel.route == .workBreakDetails
             case .clipboard, .focusMic, .primary:
                 return false
             }
@@ -1521,28 +1539,27 @@ final class OmniAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func syncPanelNativeGlassBackdrop(for explicitPanel: OmniAnchoredPanel? = nil) {
-        guard let panel = explicitPanel ?? statusController?.panel else { return }
-        let profile = OmniLiquidGlassProfile.resolve(
+        let targetPanel = explicitPanel ?? statusController?.panel
+        targetPanel?.openAnimation = currentScene.panelOpenAnimation
+
+        let usesSmokedDarkGlass = OmniPanelAppearancePolicy.usesSmokedDarkGlass(
             backdropStyle: currentScene.panelBackdropStyle,
-            intensity: currentScene.liquidGlassIntensity,
-            isClassicTheme: currentScene.visualTheme == .classic,
             reduceTransparency: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
         )
-        let colorScheme: SwiftUI.ColorScheme = viewModel.isSystemDarkMode ? .dark : .light
-        let tintColor = profile.usesNativeGlass
-            ? OmniDesign.themeGlassNSColor(
-                for: currentScene.visualTheme,
-                colorScheme: colorScheme,
-                intensityMultiplier: profile.nativeTintAlphaMultiplier
-            )
-            : nil
-        panel.openAnimation = currentScene.panelOpenAnimation
-        panel.syncNativeGlassBackdrop(
-            usesNativeGlass: profile.usesNativeGlass,
-            prefersClearStyle: profile.prefersClearGlassStyle,
-            tintColor: tintColor,
-            cornerRadius: OmniDesign.panelCornerRadius
-        )
+        let resolvedAppearance = usesSmokedDarkGlass
+            ? NSAppearance(named: .darkAqua)
+            : OmniSystemAppearance.current().nsAppearance
+
+        if let targetPanel, targetPanel.appearance != resolvedAppearance {
+            targetPanel.appearance = resolvedAppearance
+        }
+        if let clipPanel = clipboardPanel, clipPanel.appearance != resolvedAppearance {
+            clipPanel.appearance = resolvedAppearance
+        }
+        settingsWindowController?.syncWindowAppearance(backdropStyle: currentScene.panelBackdropStyle)
+        if let updateWin = updateWindowController?.window, updateWin.appearance != resolvedAppearance {
+            updateWin.appearance = resolvedAppearance
+        }
     }
 
     func renderStatusbarWithLiveState(skipDockUpdate: Bool = false) {

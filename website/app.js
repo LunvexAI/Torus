@@ -402,7 +402,18 @@
       "set.dockLight": "浅色背景",
       "set.visualThemes": "全应用视觉主题 (8 套流光折射)",
       "set.accentThemes": "驾驶舱强调色方案",
+      "stage.wpLabel": "壁纸",
+      "stage.wpFoliage": "深林青雾",
+      "stage.wpAurora": "静谧海蓝",
+      "stage.wpCoast": "雾岩晨光",
+      "stage.glassLabel": "玻璃",
+      "stage.glass65": "65% 高透",
       "set.glass": "Liquid Glass 液态玻璃通透度",
+      "set.glassPreset0": "0% 纯色实底",
+      "set.glassPreset25": "25% 磨砂通透",
+      "set.glassPreset50": "50% 均衡玻璃",
+      "set.glassPreset70": "70% 清晰液态",
+      "set.glassHint": "最高 70% 已对齐 macOS 官方液态玻璃清晰度上限，在保持明暗恒定的同时确保文字自然锐利可读。",
       "set.capsulesAll": "13 类按需菜单栏胶囊 (实时渲染)",
       "set.preMin": "极简",
       "set.preDev": "开发者",
@@ -483,7 +494,7 @@
       "faq.kicker": "使用与排障指南",
       "faq.title": "常见问题。",
       "faq.q1": "为什么首次打开提示“无法验证开发者”？如何安全放行？",
-      "faq.a1": "当前发布的社区版 Torus-1.1.0.dmg 使用公开的 Ad-hoc 签名构建，未经过付费 Apple 公证。这是 macOS Gatekeeper 对所有未公证独立开源软件的标准提示。将 Torus.app 拖入「应用程序」后，在终端执行 xattr -cr /Applications/Torus.app 或在「系统设置 → 隐私与安全性」点击「仍要打开」即可放行。",
+      "faq.a1": "当前发布的社区版 Torus-{verRaw}.dmg 使用公开的 Ad-hoc 签名构建，未经过付费 Apple 公证。这是 macOS Gatekeeper 对所有未公证独立开源软件的标准提示。将 Torus.app 拖入「应用程序」后，在终端执行 xattr -cr /Applications/Torus.app 或在「系统设置 → 隐私与安全性」点击「仍要打开」即可放行。",
       "faq.q2": "覆盖升级新版后，不想每次重新授权定位、蓝牙和辅助功能怎么办？",
       "faq.a2": "Ad-hoc 签名每次编译都会生成不同的 CDHash。保持官方 DMG 挂载时运行 bash /Volumes/Torus*/Local-Sign-Torus.command，会在你自己的登录钥匙串中生成并固定一枚本机代码签名证书；后续覆盖更新再次签名为同一身份，系统权限即可无缝保留。",
       "faq.q3": "为什么显示当前 Wi-Fi 名称 (SSID) 需要开启定位权限？会获取我的位置吗？",
@@ -528,7 +539,7 @@
       "priv.colPerm": "权限",
       "priv.colUse": "用途",
       "priv.colGuard": "隐私边界",
-      "footer.note": "Torus 完全在本地 Mac 运行，不收集任何使用统计、硬件序列号或剪贴板内容。",
+      "footer.note": "Torus 完全在本地 Mac 运行，不收集任何使用统计、硬件序列号或剪贴板内容。Torus 为独立开源项目，与 Apple Inc. 不存在隶属、赞助或官方合作关系。",
       "footer.docs": "文档",
       "footer.changelog": "更新日志",
       "footer.guide": "安装指南",
@@ -540,10 +551,10 @@
       clipLabel: "剪贴板",
       awakeActiveFmt: "{mode} · {dur}",
       awakeInf: "持续",
-      glassSolid: "实色高对比",
-      glassFrosted: "磨砂玻璃",
+      glassSolid: "纯色实底",
+      glassFrosted: "磨砂通透",
       glassBalanced: "均衡玻璃",
-      glassCrystal: "通透液态玻璃",
+      glassCrystal: "清晰液态",
       ancStates: { anc: "降噪开启", transparency: "通透模式", off: "关闭" },
       drillTitles: {
         batteryDetails: "电池与功耗流向详情",
@@ -695,7 +706,18 @@
       "set.dockLight": "Light",
       "set.visualThemes": "App-Wide Visual Themes (8 Refraction Styles)",
       "set.accentThemes": "Cockpit Accent Palette",
+      "stage.wpLabel": "Wallpaper",
+      "stage.wpFoliage": "Deep Pine",
+      "stage.wpAurora": "Quiet Slate",
+      "stage.wpCoast": "Mist Rock",
+      "stage.glassLabel": "Glass",
+      "stage.glass65": "65% Clear",
       "set.glass": "Liquid Glass Intensity",
+      "set.glassPreset0": "0% Solid",
+      "set.glassPreset25": "25% Frosted",
+      "set.glassPreset50": "50% Balanced",
+      "set.glassPreset70": "70% Clear Glass",
+      "set.glassHint": "Capped at 70% to match Apple's official Liquid Glass clarity ceiling with equal-luminance frost and crisp text.",
       "set.capsulesAll": "13 Optional Menu Bar Capsules (Live)",
       "set.preMin": "Minimal",
       "set.preDev": "Developer",
@@ -777,7 +799,7 @@
       "faq.kicker": "Setup & Troubleshooting",
       "faq.title": "Frequently Asked Questions.",
       "faq.q1": "Why does macOS show an unverified developer warning on first launch?",
-      "faq.a1": "The community build Torus-1.1.0.dmg uses transparent ad-hoc signing without paid Apple notarization. After dragging Torus.app into /Applications, run xattr -cr /Applications/Torus.app in Terminal or click Open Anyway in System Settings -> Privacy & Security.",
+      "faq.a1": "The community build Torus-{verRaw}.dmg uses transparent ad-hoc signing without paid Apple notarization. After dragging Torus.app into /Applications, run xattr -cr /Applications/Torus.app in Terminal or click Open Anyway in System Settings -> Privacy & Security.",
       "faq.q2": "How do I preserve Location, Bluetooth, and Accessibility permissions across updates?",
       "faq.a2": "Ad-hoc builds generate a new CDHash on each release. With the official DMG mounted, run bash /Volumes/Torus*/Local-Sign-Torus.command once to create and bind a reusable local certificate in your Login Keychain so overwrite upgrades keep existing TCC grants.",
       "faq.q3": "Why does Wi-Fi SSID display require Location Services?",
@@ -823,7 +845,7 @@
       "priv.colPerm": "Permission",
       "priv.colUse": "Purpose",
       "priv.colGuard": "Privacy Boundary",
-      "footer.note": "Torus runs 100% locally on your Mac and collects zero analytics, hardware serials, or clipboard data.",
+      "footer.note": "Torus runs 100% locally on your Mac and collects zero analytics, hardware serials, or clipboard data. Torus is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Apple Inc.",
       "footer.docs": "Docs",
       "footer.changelog": "Changelog",
       "footer.guide": "Install Guide",
@@ -835,10 +857,10 @@
       clipLabel: "Clip",
       awakeActiveFmt: "{mode} · {dur}",
       awakeInf: "On",
-      glassSolid: "Solid High-Contrast",
-      glassFrosted: "Frosted Glass",
-      glassBalanced: "Balanced Glass",
-      glassCrystal: "Crystal Liquid Glass",
+      glassSolid: "Solid",
+      glassFrosted: "Frosted",
+      glassBalanced: "Balanced",
+      glassCrystal: "Clear Glass",
       ancStates: { anc: "ANC On", transparency: "Transparency", off: "Off" },
       drillTitles: {
         batteryDetails: "Battery & Power Flow",
@@ -866,7 +888,7 @@
   };
 
   const VISUAL_THEMES = [
-    { id: "classic", zh: "经典 Classic", en: "Classic", grad: "linear-gradient(135deg,#e2e8f0,#f8fafc)", lightAccent: "#2563EB", darkAccent: "#5B9DF9", darkInk: "#0C1322" },
+    { id: "classic", zh: "经典 Classic", en: "Classic", grad: "linear-gradient(135deg,#e2e8f0,#f8fafc)", lightAccent: "#2563EB", darkAccent: "#7AC4FF", darkInk: "#0C1322" },
     { id: "intelligence", zh: "灵动虹彩", en: "Intelligence", grad: "linear-gradient(135deg,#8B5CF6,#EC4899,#F97316)", lightAccent: "#8B3DFF", darkAccent: "#C084FC", darkInk: "#0E1117" },
     { id: "neon", zh: "赛博霓虹", en: "Neon", grad: "linear-gradient(135deg,#A855F7,#06B6D4)", lightAccent: "#0891B2", darkAccent: "#22D3EE", darkInk: "#0E1117" },
     { id: "nightSky", zh: "晴空夜幕", en: "Night Sky", grad: "linear-gradient(135deg,#6382FF,#3B5BDB)", lightAccent: "#3B5BDB", darkAccent: "#748FFC", darkInk: "#0E1117" },
@@ -877,7 +899,7 @@
   ];
 
   const ACCENT_THEMES = [
-    { id: "cobalt", zh: "航电冷蓝", en: "Cobalt", light: "#2563EB", dark: "#5B9DF9", darkInk: "#0C1322" },
+    { id: "cobalt", zh: "航电冷蓝", en: "Cobalt", light: "#2563EB", dark: "#7AC4FF", darkInk: "#0C1322" },
     { id: "pine", zh: "冷杉翠绿", en: "Alpine Pine", light: "#059669", dark: "#34D399", darkInk: "#0B1914" },
     { id: "teal", zh: "冰川松石青", en: "Glacier Teal", light: "#0D9488", dark: "#2DD4BF", darkInk: "#0F172A" },
     { id: "mono", zh: "钛银单色", en: "Monochrome", light: "#1F2937", dark: "#E5E7EB", darkInk: "#111318" },
@@ -1139,7 +1161,8 @@
     dockBackdrop: "brandBlue",
     visualTheme: "classic",
     accentTheme: "cobalt",
-    glassIntensity: 65,
+    glassIntensity: 50,
+    wallpaper: "foliage",
     bottomStyle: "dots",
     battery: 85,
     powerSource: "charging", // 默认充电态：顶部豁口展示饱满充电闪电，更贴合日常插电与 AppIcon 形象
@@ -1174,6 +1197,8 @@
     clipItems: CLIPBOARD_SEED.map((x) => ({ ...x })),
     startupItems: STARTUP_ITEMS.map((x) => ({ ...x })),
     latestVersion: "v1.1.0",
+    latestDmgSizeBytes: 19742495,
+    latestSha256: "d81cd334791b0bbaef3e5b5503b895bc0f3aa9ec03203048e02f094aa2d5f223",
     latestDmgUrl: "https://github.com/LunvexAI/Torus/releases/latest",
     toastTimer: null,
   };
@@ -1188,6 +1213,11 @@
       str = str.replaceAll(`{${k}}`, String(v));
     }
     return str;
+  }
+
+  function isConsoleDarkSurface() {
+    const isPageDark = document.documentElement.dataset.theme === "dark";
+    return Number(state.glassIntensity) > 0 || isPageDark;
   }
 
   function resolveEffectiveCenterMode() {
@@ -1242,36 +1272,96 @@
   }
 
   function syncConsoleColors() {
-    const isDark = document.documentElement.dataset.theme === "dark";
+    const isPageDark = document.documentElement.dataset.theme === "dark";
     const vis = VISUAL_THEMES.find((v) => v.id === state.visualTheme) || VISUAL_THEMES[0];
     const acc = ACCENT_THEMES.find((a) => a.id === state.accentTheme) || ACCENT_THEMES[0];
+
+    const engine = window.TorusGlassEngine;
+    const rawPct = Math.max(0, Math.min(70, Number(state.glassIntensity)));
+    const profile = engine
+      ? engine.resolveProfile({
+          backdropStyle: rawPct <= 0 ? "solid" : "glass",
+          intensity: rawPct / 100,
+          isClassicTheme: state.visualTheme === "classic",
+          reduceTransparency: false,
+        })
+      : {
+          effectiveIntensity: rawPct / 100,
+          tier: rawPct <= 0 ? "solid" : rawPct <= 35 ? "frosted" : rawPct <= 66 ? "balanced" : "crystal",
+          usesNativeGlass: rawPct > 0,
+          cssVars: {
+            "--glass-blur": rawPct > 0 ? "24px" : "0px",
+            "--glass-frost-alpha": rawPct > 0 ? "0.080" : "0.000",
+            "--glass-tint-alpha": rawPct > 0 ? "0.180" : "1.000",
+            "--glass-specular": rawPct > 0 ? "0.260" : "0.000",
+            "--glass-card-scrim": rawPct > 0 ? "0.120" : "0.000",
+            "--glass-rim-top": rawPct > 0 ? "0.480" : "0.000",
+          },
+        };
+
+    // 与真机 OmniPanelAppearancePolicy 1:1 一致：启用 Liquid Glass 时统一采用深色玻璃高对比强调色（#7AC4FF）
+    const isDarkSurface = profile.usesNativeGlass ? true : isPageDark;
     const resolvedAccent =
-      state.visualTheme === "classic" ? (isDark ? acc.dark : acc.light) : (isDark ? vis.darkAccent : vis.lightAccent);
-    const resolvedInk = !isDark
+      state.visualTheme === "classic"
+        ? (isDarkSurface ? acc.dark : acc.light)
+        : (isDarkSurface ? vis.darkAccent : vis.lightAccent);
+    const resolvedInk = !isDarkSurface
       ? "#ffffff"
       : state.visualTheme === "classic"
       ? acc.darkInk
       : vis.darkInk;
+
+    const surfaceMode = profile.usesNativeGlass ? "liquid" : "solid";
+    const stageEl = $("#desktop-stage");
+    if (stageEl) {
+      stageEl.dataset.wallpaper = state.wallpaper || "foliage";
+    }
+
+    [$("#omni-console"), $("#omni-clip-panel")].forEach((panelEl) => {
+      if (!panelEl) return;
+      panelEl.dataset.glassSurface = surfaceMode;
+      panelEl.style.setProperty("--console-accent", resolvedAccent);
+      panelEl.style.setProperty("--console-accent-ink", resolvedInk);
+      Object.keys(profile.cssVars).forEach((key) => {
+        panelEl.style.setProperty(key, profile.cssVars[key]);
+      });
+    });
 
     const consoleEl = $("#omni-console");
     if (consoleEl) {
       consoleEl.dataset.visual = state.visualTheme;
       consoleEl.dataset.accent = state.accentTheme;
       consoleEl.dataset.layout = state.layoutPreset;
-      consoleEl.style.setProperty("--console-accent", resolvedAccent);
-      consoleEl.style.setProperty("--console-accent-ink", resolvedInk);
     }
 
-    const clamped = Math.max(0, Math.min(100, state.glassIntensity));
-    const alpha = (0.96 - (clamped / 100) * 0.34).toFixed(2);
-    const blur = Math.round((clamped / 100) * 32);
-    document.documentElement.style.setProperty("--glass-alpha", alpha);
-    document.documentElement.style.setProperty("--glass-blur", `${blur}px`);
+    Object.keys(profile.cssVars).forEach((key) => {
+      document.documentElement.style.setProperty(key, profile.cssVars[key]);
+    });
 
-    const label =
-      clamped <= 5 ? t("glassSolid") : clamped <= 45 ? t("glassFrosted") : clamped <= 80 ? t("glassBalanced") : t("glassCrystal");
+    const clamped = Math.round(profile.effectiveIntensity * 100);
+    const tierMap = {
+      solid: t("glassSolid"),
+      frosted: t("glassFrosted"),
+      balanced: t("glassBalanced"),
+      crystal: t("glassCrystal"),
+    };
     const badge = $("#set-glass-badge");
-    if (badge) badge.textContent = `${label} · ${clamped}%`;
+    if (badge) badge.textContent = `${tierMap[profile.tier]} · ${clamped}%`;
+    const slider = $("#set-glass-slider");
+    if (slider) slider.value = clamped;
+    $$("[data-glass-preset]").forEach((btn) => {
+      const val = Number(btn.dataset.glassPreset);
+      btn.classList.toggle("active", Math.abs(clamped - val) < 3);
+    });
+    $$("[data-stage-glass]").forEach((btn) => {
+      const val = Number(btn.dataset.stageGlass);
+      btn.classList.toggle("active", Math.abs(clamped - val) < 3);
+    });
+    $$("[data-stage-wallpaper]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.stageWallpaper === state.wallpaper);
+    });
+    renderMenubarAndDock();
+    renderIconGuideGrid();
   }
 
   /* 菜单栏全 13 胶囊（按真机真实顺序 & 剩余宽度自适应防溢出）+ 1:1 品牌蓝底雷达 Dock */
@@ -1373,8 +1463,8 @@
     if (state.capsules.has("clipboard")) {
       pills.push({
         key: "clipboard",
-        estW: 22,
-        html: `<button type="button" class="mb-cap-pill mb-cap-icon" data-cap-action="clipboard" title="${t("clipLabel")}"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="3.2" y="2.8" width="9.6" height="11.2" rx="1.7"/><rect x="5.7" y="1.4" width="4.6" height="2" rx="0.9" fill="currentColor" stroke="none"/><path d="M5.4 6.8h5.2M5.4 9.5h5.2M5.4 12.1h3.4" stroke-linecap="round"/></svg></button>`,
+        estW: 24,
+        html: `<button type="button" class="mb-cap-pill mb-cap-icon" data-cap-action="clipboard" title="${t("clipLabel")}"><svg viewBox="0 0 16 16" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="3.0" y="2.6" width="10.0" height="11.6" rx="1.7"/><rect x="5.6" y="1.2" width="4.8" height="2.1" rx="0.9" fill="currentColor" stroke="none"/><path d="M5.4 6.8h5.2M5.4 9.5h5.2M5.4 12.1h3.4" stroke-linecap="round"/></svg></button>`,
       });
     }
 
@@ -1408,13 +1498,13 @@
       : "";
 
     host.innerHTML = visiblePills.map((p) => p.html).join("") + overflowHtml;
-    primary.innerHTML = renderPrimaryIconFromParams(iconParams(22));
+    // 舞台菜单栏恒为深色毛玻璃，主图标前景固定纯白（与 macOS 深色菜单栏 1:1 对齐）
+    primary.innerHTML = renderPrimaryIconFromParams(iconParams(22, "#FFFFFF"));
 
-    // Header 左上角品牌图标改为与真机一致的静谧单色品牌环，不带状态绿框或多余色点
+    // Header 左上角品牌图标随驾驶舱表面深浅自适应（液态玻璃态下恒为纯白）
     const brandMini = $("#oc-brand-icon");
     if (brandMini) {
-      const isDark = document.documentElement.dataset.theme === "dark";
-      const monoInk = isDark ? "#F5F5F7" : "#1D1D1F";
+      const monoInk = isConsoleDarkSurface() ? "#F5F5F7" : "#1D1D1F";
       brandMini.innerHTML = renderPrimaryIconFromParams({
         sizePx: 19,
         style: state.primaryStyle,
@@ -1432,53 +1522,59 @@
       });
     }
 
-    // OmniWidgetRenderer+Dock.swift 1:1 品牌蓝底 (#00A9FF -> #148EFF -> #2672FF) + 极坐标雷达底纹 + 86% 图标
+    // Dock 应用图标：默认态直接使用真机 torus-icon.png；切换其他底色或主图标形态时以 86% 占比纯白渲染
     const dockBtn = $("#dock-torus-tile");
     if (dockBtn) {
       const sysDark = document.documentElement.dataset.theme === "dark";
-      let bgFill = "url(#torusDockBlueGrad)";
-      let ink = "#FFFFFF";
-      let border = "rgba(255,255,255,0.3)";
-      let radarColor = "#B8F0FF";
-      let radarOp = 0.24;
-      if (state.dockBackdrop === "dark" || (state.dockBackdrop === "system" && sysDark)) {
-        bgFill = "#17171C";
-        ink = "#FFFFFF";
-        border = "rgba(255,255,255,0.2)";
-        radarColor = "#FFFFFF";
-        radarOp = 0.08;
-      } else if (state.dockBackdrop === "light" || (state.dockBackdrop === "system" && !sysDark)) {
-        bgFill = "#FFFFFF";
-        ink = "#1F1F24";
-        border = "rgba(0,0,0,0.12)";
-        radarColor = "#0A84FF";
-        radarOp = 0.08;
-      }
+      if (state.dockBackdrop === "brandBlue" && state.primaryStyle === "prismCapsule") {
+        dockBtn.innerHTML = `<img src="assets/torus-icon.png" alt="Torus" class="dock-real-icon" width="38" height="38" />`;
+      } else {
+        const isBrandBlue = state.dockBackdrop === "brandBlue";
+        let bgFill = "url(#torusDockBlueGrad)";
+        let ink = "#FFFFFF";
+        let radarColor = "#B8F0FF";
+        let radarOp = 0.22;
+        if (state.dockBackdrop === "dark" || (state.dockBackdrop === "system" && sysDark)) {
+          bgFill = "#17171C";
+          ink = "#FFFFFF";
+          radarColor = "#FFFFFF";
+          radarOp = 0.08;
+        } else if (state.dockBackdrop === "light" || (state.dockBackdrop === "system" && !sysDark)) {
+          bgFill = "#FFFFFF";
+          ink = "#1F1F24";
+          radarColor = "#0A84FF";
+          radarOp = 0.08;
+        }
 
-      const inner = renderPrimaryIconFromParams(iconParams(27, ink));
-      dockBtn.innerHTML = `<svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
-        <defs>
-          <linearGradient id="torusDockBlueGrad" x1="0.5" y1="0" x2="0.5" y2="1">
-            <stop offset="0%" stop-color="#00A9FF"/>
-            <stop offset="50%" stop-color="#148EFF"/>
-            <stop offset="100%" stop-color="#2672FF"/>
-          </linearGradient>
-          <radialGradient id="radarCenterMask" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#000" stop-opacity="0"/>
-            <stop offset="45%" stop-color="#000" stop-opacity="0.25"/>
-            <stop offset="100%" stop-color="#fff" stop-opacity="1"/>
-          </radialGradient>
-          <mask id="dockRadarMask"><rect width="40" height="40" fill="url(#radarCenterMask)"/></mask>
-        </defs>
-        <rect x="0.5" y="0.5" width="39" height="39" rx="9" fill="${bgFill}" stroke="${border}"/>
-        <g mask="url(#dockRadarMask)" stroke="${radarColor}" stroke-opacity="${radarOp}" stroke-width="0.65" fill="none">
-          <circle cx="20" cy="20" r="12.1"/>
-          <circle cx="20" cy="20" r="18.7"/>
-          <line x1="3" y1="3" x2="37" y2="37"/>
-          <line x1="37" y1="3" x2="3" y2="37"/>
-        </g>
-        <g transform="translate(6.5,6.5)">${inner}</g>
-      </svg>`;
+        const innerParams = iconParams(32.5, ink);
+        if (isBrandBlue) {
+          innerParams.accentInk = "#FFFFFF";
+        }
+        const inner = renderPrimaryIconFromParams(innerParams);
+        dockBtn.innerHTML = `<svg viewBox="0 0 40 40" width="38" height="38" class="dock-svg-icon" aria-hidden="true">
+          <defs>
+            <linearGradient id="torusDockBlueGrad" x1="0.5" y1="0" x2="0.5" y2="1">
+              <stop offset="0%" stop-color="#00A9FF"/>
+              <stop offset="50%" stop-color="#148EFF"/>
+              <stop offset="100%" stop-color="#2672FF"/>
+            </linearGradient>
+            <radialGradient id="radarCenterMask" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#000" stop-opacity="0"/>
+              <stop offset="45%" stop-color="#000" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="#fff" stop-opacity="1"/>
+            </radialGradient>
+            <mask id="dockRadarMask"><rect width="40" height="40" fill="url(#radarCenterMask)"/></mask>
+          </defs>
+          <rect x="0" y="0" width="40" height="40" rx="9" fill="${bgFill}"/>
+          <g mask="url(#dockRadarMask)" stroke="${radarColor}" stroke-opacity="${radarOp}" stroke-width="0.65" fill="none">
+            <circle cx="20" cy="20" r="12.1"/>
+            <circle cx="20" cy="20" r="18.7"/>
+            <line x1="3" y1="3" x2="37" y2="37"/>
+            <line x1="37" y1="3" x2="3" y2="37"/>
+          </g>
+          <g transform="translate(3.75,3.75)">${inner}</g>
+        </svg>`;
+      }
     }
   }
 
@@ -1493,8 +1589,7 @@
       { style: "splitTorus", zh: "双弧 · 防休眠琥珀", en: "Split Torus · Awake", st: state.lang === "zh" ? "琥珀外弧保活态" : "Awake Amber Arc", p: { battery: 85, powerSource: "battery", awake: true } },
       { style: "classicRing", zh: "经典三合一微环", en: "Classic 3-in-1 Ring", st: state.lang === "zh" ? "顶部闪电 + 4 圆点" : "Top Bolt + 4 Dots", p: { battery: 85, powerSource: "charging" } },
     ];
-    const isDark = document.documentElement.dataset.theme === "dark";
-    const ink = isDark ? "#F5F5F7" : "#1D1D1F";
+    const ink = isConsoleDarkSurface() ? "#F5F5F7" : "#1D1D1F";
     grid.innerHTML = items
       .map((item) => {
         const svg = renderPrimaryIconFromParams({
@@ -1758,8 +1853,8 @@
     const host = $("#icon-styles-showcase");
     if (!host) return;
     const isZh = state.lang === "zh";
-    const isDark = document.documentElement.dataset.theme === "dark";
-    const ink = isDark ? "#F5F5F7" : "#1D1D1F";
+    // 对齐应用内深色菜单栏与液态玻璃预览舞台：图标主体恒定纯白，放置于深色圆角玻璃槽内
+    const ink = "#FFFFFF";
     const scen = state.labScenario || "charging";
     const overrides = {
       charging: { battery: 85, powerSource: "charging", awake: false, centerMode: "wifi", volume: 65 },
@@ -2023,6 +2118,38 @@
     }
   }
 
+  function formatDmgSizeLabel(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return null;
+    const mb = bytes / (1024 * 1024);
+    return `${mb.toFixed(1)} MB`;
+  }
+
+  function extractSha256FromRelease(data, dmgAsset) {
+    if (dmgAsset && typeof dmgAsset.digest === "string") {
+      const m = dmgAsset.digest.match(/^sha256:([a-fA-F0-9]{64})$/);
+      if (m) return m[1].toLowerCase();
+    }
+    if (data && typeof data.body === "string") {
+      const m = data.body.match(/\b([a-fA-F0-9]{64})\b/);
+      if (m) return m[1].toLowerCase();
+    }
+    return null;
+  }
+
+  function applyDmgSize() {
+    const label = formatDmgSizeLabel(state.latestDmgSizeBytes);
+    if (!label) return;
+    const heroEl = $("#hero-dmg-size");
+    if (heroEl) heroEl.textContent = label;
+    const archEl = $("#arch-dmg-size");
+    if (archEl) archEl.textContent = `${label} Universal 2`;
+  }
+
+  function applySha256() {
+    const shaEl = $("#dl-sha-code");
+    if (shaEl && state.latestSha256) shaEl.textContent = state.latestSha256;
+  }
+
   async function fetchLatestRelease() {
     try {
       const resp = await fetch("https://api.github.com/repos/LunvexAI/Torus/releases/latest", {
@@ -2035,7 +2162,17 @@
       const dmgAsset = (data.assets || []).find((a) => a.name && a.name.endsWith(".dmg"));
       if (dmgAsset && dmgAsset.browser_download_url) state.latestDmgUrl = dmgAsset.browser_download_url;
       else if (data.html_url) state.latestDmgUrl = data.html_url;
+      if (dmgAsset && Number.isFinite(dmgAsset.size) && dmgAsset.size > 0) {
+        state.latestDmgSizeBytes = dmgAsset.size;
+      }
+      const liveSha = extractSha256FromRelease(data, dmgAsset);
+      if (liveSha) state.latestSha256 = liveSha;
+      else if (state.latestVersion !== "v1.1.0") state.latestSha256 = null;
       $("#dl-dmg-btn").href = state.latestDmgUrl;
+      applyDmgSize();
+      applySha256();
+      const shaPill = $("#dl-sha-code")?.closest(".sha-pill");
+      if (shaPill) shaPill.hidden = !state.latestSha256;
       applyLanguage(state.lang);
     } catch (_) {}
   }
@@ -2412,9 +2549,30 @@
       syncDashboardControls();
     });
     $("#set-glass-slider").addEventListener("input", (e) => {
-      state.glassIntensity = Number(e.target.value);
+      state.glassIntensity = Math.max(0, Math.min(70, Number(e.target.value)));
       syncConsoleColors();
     });
+    const glassPresets = $("#set-glass-presets");
+    if (glassPresets) {
+      glassPresets.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-glass-preset]");
+        if (!btn) return;
+        state.glassIntensity = Math.max(0, Math.min(70, Number(btn.dataset.glassPreset)));
+        syncConsoleColors();
+      });
+    }
+    $$("[data-stage-wallpaper]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.wallpaper = b.dataset.stageWallpaper;
+        syncConsoleColors();
+      })
+    );
+    $$("[data-stage-glass]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.glassIntensity = Math.max(0, Math.min(70, Number(b.dataset.stageGlass)));
+        syncConsoleColors();
+      })
+    );
     $$("[data-app-bottom]").forEach((b) =>
       b.addEventListener("click", () => {
         state.bottomStyle = b.dataset.appBottom;
@@ -2565,6 +2723,7 @@
   function init() {
     applyTheme(state.themeMode);
     applyLanguage(state.lang);
+    applyDmgSize();
     bindEvents();
     fetchLatestRelease();
   }

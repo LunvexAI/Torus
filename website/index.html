@@ -100,7 +100,7 @@
             <span data-i18n="metric.modules">整合核心模块</span>
           </div>
           <div class="metric-cell">
-            <strong>13</strong>
+            <strong>14</strong>
             <span data-i18n="metric.capsules">按需菜单栏胶囊</span>
           </div>
           <div class="metric-cell">
@@ -108,7 +108,7 @@
             <span data-i18n="metric.sleep">熄屏零轮询功耗</span>
           </div>
           <div class="metric-cell">
-            <strong>~16 MB</strong>
+            <strong id="hero-dmg-size">18.8 MB</strong>
             <span data-i18n="metric.size">Universal 2 原生包体</span>
           </div>
           <div class="metric-cell">
@@ -134,7 +134,14 @@
         </div>
 
         <!-- 模拟 macOS 桌面与真实弹窗载体 -->
-        <div class="desktop-stage" id="desktop-stage">
+        <div class="desktop-stage" id="desktop-stage" data-wallpaper="foliage">
+          <div class="stage-wallpaper" aria-hidden="true">
+            <span class="wp-orb wp-orb-1"></span>
+            <span class="wp-orb wp-orb-2"></span>
+            <span class="wp-orb wp-orb-3"></span>
+            <span class="wp-orb wp-orb-4"></span>
+            <span class="wp-grid-grain"></span>
+          </div>
           <!-- 真实 macOS 菜单栏（13 类胶囊可点交互 + 主图标） -->
           <div class="stage-menubar">
             <div class="stage-menubar-left">
@@ -149,6 +156,11 @@
             <div class="stage-menubar-right">
               <div class="mb-capsules" id="mb-capsules"></div>
               <button type="button" class="mb-primary-trigger" id="mb-primary-trigger" data-i18n-title="stage.toggleTip" title="点击展开或收起驾驶舱"></button>
+              <span class="mb-sys-icons" aria-hidden="true">
+                <svg viewBox="0 0 16 12" width="12" height="10" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><path d="M1.4 3.6a10 10 0 0 1 13.2 0"/><path d="M3.9 6.3a6.4 6.4 0 0 1 8.2 0"/><circle cx="8" cy="9.4" r="1.15" fill="currentColor" stroke="none"/></svg>
+                <span class="mb-sys-batt"><i>85</i></span>
+                <svg viewBox="0 0 14 12" width="11" height="10" fill="none" stroke="currentColor" stroke-width="1.25"><rect x="1" y="1.4" width="12" height="3.6" rx="1.8"/><circle cx="10.8" cy="3.2" r="1.15" fill="currentColor" stroke="none"/><rect x="1" y="7" width="12" height="3.6" rx="1.8"/><circle cx="3.2" cy="8.8" r="1.15" fill="currentColor" stroke="none"/></svg>
+              </span>
               <span class="mb-clock">18:42</span>
             </div>
           </div>
@@ -156,7 +168,7 @@
           <!-- 桌面工作区：承载主驾驶舱弹窗 + 独立剪贴板工作台浮窗 + 屏幕贴图窗 -->
           <div class="stage-workspace">
             <!-- 主驾驶舱锚定弹窗 -->
-            <div class="omni-console" id="omni-console" data-visual="classic" data-accent="cobalt" data-layout="panoramic">
+            <div class="omni-console" id="omni-console" data-visual="classic" data-accent="cobalt" data-layout="panoramic" data-glass-surface="liquid">
               <!-- HeaderBar -->
               <div class="oc-header">
                 <div class="oc-brand">
@@ -600,9 +612,16 @@
                 <div class="oc-setting-block">
                   <div class="oc-setting-head">
                     <label class="oc-setting-label" for="set-glass-slider" data-i18n="set.glass">Liquid Glass 液态玻璃通透度</label>
-                    <span class="oc-pill-accent" id="set-glass-badge">均衡玻璃 · 65%</span>
+                    <span class="oc-pill-accent" id="set-glass-badge">均衡玻璃 · 50%</span>
                   </div>
-                  <input type="range" id="set-glass-slider" min="0" max="100" value="65" />
+                  <input type="range" id="set-glass-slider" min="0" max="70" value="50" />
+                  <div class="oc-glass-presets" id="set-glass-presets">
+                    <button type="button" class="oc-glass-chip" data-glass-preset="0" data-i18n="set.glassPreset0">0% 纯色实底</button>
+                    <button type="button" class="oc-glass-chip" data-glass-preset="25" data-i18n="set.glassPreset25">25% 磨砂通透</button>
+                    <button type="button" class="oc-glass-chip active" data-glass-preset="50" data-i18n="set.glassPreset50">50% 均衡玻璃</button>
+                    <button type="button" class="oc-glass-chip" data-glass-preset="70" data-i18n="set.glassPreset70">70% 清晰液态</button>
+                  </div>
+                  <p class="oc-setting-hint" data-i18n="set.glassHint">最高 70% 已对齐 macOS 官方液态玻璃清晰度上限，在保持明暗恒定的同时确保文字自然锐利可读。</p>
                 </div>
 
                 <div class="oc-setting-block">
@@ -645,7 +664,7 @@
             </div>
 
             <!-- 独立弹出：「SQLite 剪贴板与贴图工作台」浮窗 -->
-            <div class="omni-clip-panel" id="omni-clip-panel" hidden>
+            <div class="omni-clip-panel" id="omni-clip-panel" data-glass-surface="liquid" hidden>
               <div class="oc-header">
                 <strong class="oc-title" data-i18n="clip.title">剪贴板与贴图工作台</strong>
                 <button type="button" class="oc-circle-btn" id="close-clip-panel-btn" aria-label="Close">&times;</button>
@@ -688,7 +707,23 @@
           </div>
         </div>
 
-        <!-- 舞台下方 1 行轻盈体验快捷跳转 -->
+        <!-- 舞台下方 1 行轻盈体验快捷跳转（壁纸折射对比 + Liquid Glass 档位 + 快捷动作） -->
+        <div class="stage-control-strip">
+          <div class="stage-ctrl-group">
+            <span class="stage-ctrl-label" data-i18n="stage.wpLabel">壁纸</span>
+            <button type="button" class="shortcut-pill active" data-stage-wallpaper="foliage" data-i18n="stage.wpFoliage">深林青雾</button>
+            <button type="button" class="shortcut-pill" data-stage-wallpaper="aurora" data-i18n="stage.wpAurora">静谧海蓝</button>
+            <button type="button" class="shortcut-pill" data-stage-wallpaper="coast" data-i18n="stage.wpCoast">雾岩晨光</button>
+          </div>
+          <div class="stage-ctrl-group">
+            <span class="stage-ctrl-label" data-i18n="stage.glassLabel">玻璃</span>
+            <button type="button" class="shortcut-pill" data-stage-glass="0" data-i18n="set.glassPreset0">0% 纯色实底</button>
+            <button type="button" class="shortcut-pill" data-stage-glass="25" data-i18n="set.glassPreset25">25% 磨砂通透</button>
+            <button type="button" class="shortcut-pill active" data-stage-glass="50" data-i18n="set.glassPreset50">50% 均衡玻璃</button>
+            <button type="button" class="shortcut-pill" data-stage-glass="65" data-i18n="stage.glass65">65% 高透</button>
+            <button type="button" class="shortcut-pill" data-stage-glass="70" data-i18n="set.glassPreset70">70% 清晰液态</button>
+          </div>
+        </div>
         <div class="stage-shortcuts" id="stage-shortcuts">
           <button type="button" class="shortcut-pill" data-quick-demo="wide" data-i18n="quick.wide">体验宽屏双栏</button>
           <button type="button" class="shortcut-pill" data-quick-demo="clip" data-i18n="quick.clip">打开剪贴板与贴图</button>
@@ -804,7 +839,7 @@
                 </tr>
                 <tr>
                   <td data-i18n="arch.rowBundle">完整安装包体积</td>
-                  <td>~16 MB Universal 2</td>
+                  <td id="arch-dmg-size">18.8 MB Universal 2</td>
                   <td>150 – 320 MB+</td>
                 </tr>
                 <tr>
@@ -984,7 +1019,7 @@
 
         <div class="sha-pill">
           <span>SHA-256:</span>
-          <code id="dl-sha-code">45b72f7188e0e54b8ccf2475d932db7c71a9608072d7b4066c9e524b36765ad7</code>
+          <code id="dl-sha-code">d81cd334791b0bbaef3e5b5503b895bc0f3aa9ec03203048e02f094aa2d5f223</code>
           <button type="button" class="sha-copy" data-copy-target="dl-sha-code" data-i18n="common.copy">复制</button>
         </div>
 
@@ -1041,7 +1076,7 @@
   <footer class="apple-footer">
     <div class="apple-container footer-wrap">
       <div class="footer-top">
-        <span data-i18n="footer.note">Torus 完全在本地 Mac 运行，不收集任何使用统计、硬件序列号或剪贴板内容。</span>
+        <span data-i18n="footer.note">Torus 完全在本地 Mac 运行，不收集任何使用统计、硬件序列号或剪贴板内容。Torus 为独立开源项目，与 Apple Inc. 不存在隶属、赞助或官方合作关系。</span>
       </div>
       <div class="footer-bottom">
         <span>Copyright &copy; 2026 LunvexAI / Torus contributors.</span>
@@ -1060,6 +1095,7 @@
     </div>
   </footer>
 
+  <script src="glass-engine.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

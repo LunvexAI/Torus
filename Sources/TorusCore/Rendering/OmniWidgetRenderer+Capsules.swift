@@ -590,7 +590,7 @@ extension OmniWidgetRenderer {
                 )
             }
             return LabeledMetricContent(topText: "PLG", bottomText: "--", topAlertColor: nil, bottomAlertColor: nil)
-        case .clipboard, .focusMic, .vitals, .nowPlaying, .primary:
+        case .clipboard, .focusMic, .vitals, .nowPlaying, .workBreak, .primary:
             return LabeledMetricContent(topText: "", bottomText: "", topAlertColor: nil, bottomAlertColor: nil)
         }
     }
@@ -696,6 +696,8 @@ extension OmniWidgetRenderer {
                     scene: scene,
                     marqueeOffsetPt: nowPlayingMarqueeOffsetPt
                 )
+            case .workBreak:
+                layers = renderWorkBreakCapsuleLayers(size: slot.frame.size, scene: scene)
             case .cpu, .gpu, .memory, .network, .temperature, .fps, .disk, .power, .plugin:
                 layers = renderLabeledMetricCapsuleLayers(kind: slot.kind, size: slot.frame.size, scene: scene)
             case .primary:
@@ -763,6 +765,108 @@ extension OmniWidgetRenderer {
         }
         chromaticImage.isTemplate = false
         return (templateImage, chromaticImage)
+    }
+
+    /// 渲染「工作休息提醒」菜单栏胶囊（方案 A：自定义矢量热气杯 + 外围进度微环，零额外耗电）
+    public static func renderWorkBreakCapsuleLayers(
+        size: CGSize,
+        scene: OmniSceneState
+    ) -> (templateImage: NSImage, chromaticImage: NSImage?) {
+        let template = NSImage(size: size, flipped: false) { rect in
+            let dim = min(rect.width, rect.height)
+            let center = NSPoint(x: rect.midX, y: rect.midY)
+            let ringRadius = max(6.5, dim * 0.44)
+            let ringLine = max(1.15, dim * 0.068)
+
+            // 1. 外围细进度微环底轨（呼应 Torus 主图标环形设计语言）
+            let trackPath = NSBezierPath()
+            trackPath.appendArc(withCenter: center, radius: ringRadius, startAngle: 0, endAngle: 360)
+            trackPath.lineWidth = ringLine
+            NSColor.black.withAlphaComponent(0.24).setStroke()
+            trackPath.stroke()
+
+            // 2. 进度弧段（使用专注计时器或默认满圆 72% 装饰弧，保证静态无额外定时器）
+            let rawProgress: Double = {
+                if scene.focusTimer.isActive {
+                    return max(0.08, min(1.0, scene.focusTimer.progress()))
+                }
+                return 0.72
+            }()
+            let progressPath = NSBezierPath()
+            progressPath.lineCapStyle = .round
+            progressPath.lineWidth = ringLine
+            let startAngle: CGFloat = 90
+            let endAngle: CGFloat = startAngle - CGFloat(rawProgress * 360.0)
+            progressPath.appendArc(withCenter: center, radius: ringRadius, startAngle: startAngle, endAngle: endAngle, clockwise: true)
+            NSColor.black.setStroke()
+            progressPath.stroke()
+
+            // 3. 居中自定义矢量热气杯（杯身 + 把手 + 杯托）
+            let cupW = dim * 0.36
+            let cupH = dim * 0.25
+            let cupX = center.x - cupW * 0.56
+            let cupY = center.y - dim * 0.19
+            let cupRect = NSRect(x: cupX, y: cupY, width: cupW, height: cupH)
+            let cupPath = NSBezierPath()
+            cupPath.move(to: NSPoint(x: cupRect.minX, y: cupRect.maxY))
+            cupPath.line(to: NSPoint(x: cupRect.maxX, y: cupRect.maxY))
+            cupPath.line(to: NSPoint(x: cupRect.maxX - cupW * 0.08, y: cupRect.minY + cupH * 0.24))
+            cupPath.curve(
+                to: NSPoint(x: cupRect.minX + cupW * 0.08, y: cupRect.minY + cupH * 0.24),
+                controlPoint1: NSPoint(x: cupRect.maxX - cupW * 0.14, y: cupRect.minY - cupH * 0.05),
+                controlPoint2: NSPoint(x: cupRect.minX + cupW * 0.14, y: cupRect.minY - cupH * 0.05)
+            )
+            cupPath.close()
+            NSColor.black.setFill()
+            cupPath.fill()
+
+            // 把手
+            let handlePath = NSBezierPath()
+            handlePath.lineWidth = max(0.95, dim * 0.052)
+            handlePath.lineCapStyle = .round
+            let hTop = NSPoint(x: cupRect.maxX - 0.3, y: cupRect.maxY - cupH * 0.18)
+            let hBot = NSPoint(x: cupRect.maxX - 0.6, y: cupRect.minY + cupH * 0.30)
+            handlePath.move(to: hTop)
+            handlePath.curve(
+                to: hBot,
+                controlPoint1: NSPoint(x: cupRect.maxX + cupW * 0.30, y: cupRect.maxY - cupH * 0.10),
+                controlPoint2: NSPoint(x: cupRect.maxX + cupW * 0.28, y: cupRect.minY + cupH * 0.22)
+            )
+            NSColor.black.setStroke()
+            handlePath.stroke()
+
+            // 杯托底线
+            let saucerPath = NSBezierPath()
+            saucerPath.lineWidth = max(0.95, dim * 0.052)
+            saucerPath.lineCapStyle = .round
+            let saucerY = cupRect.minY - dim * 0.045
+            saucerPath.move(to: NSPoint(x: cupRect.minX - cupW * 0.08, y: saucerY))
+            saucerPath.line(to: NSPoint(x: cupRect.maxX + cupW * 0.12, y: saucerY))
+            saucerPath.stroke()
+
+            // 4. 顶部两缕静态波浪热气（辨识度更高，零后台唤醒）
+            let steamStroke = max(0.85, dim * 0.046)
+            for idx in 0..<2 {
+                let sx = cupRect.minX + cupW * (idx == 0 ? 0.32 : 0.66)
+                let sy0 = cupRect.maxY + dim * 0.055
+                let sy1 = sy0 + dim * 0.14
+                let steam = NSBezierPath()
+                steam.lineWidth = steamStroke
+                steam.lineCapStyle = .round
+                steam.move(to: NSPoint(x: sx, y: sy0))
+                steam.curve(
+                    to: NSPoint(x: sx, y: sy1),
+                    controlPoint1: NSPoint(x: sx - dim * 0.05, y: sy0 + (sy1 - sy0) * 0.35),
+                    controlPoint2: NSPoint(x: sx + dim * 0.05, y: sy0 + (sy1 - sy0) * 0.70)
+                )
+                NSColor.black.withAlphaComponent(0.90).setStroke()
+                steam.stroke()
+            }
+
+            return true
+        }
+        template.isTemplate = true
+        return (template, nil)
     }
     #endif
 }

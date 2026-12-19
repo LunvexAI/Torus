@@ -140,12 +140,14 @@ public enum OmniSettingsClipboardSegment: String, CaseIterable, Identifiable, Se
 /// 频道 7（场景、自动化与 AI）页内分段
 public enum OmniSettingsAutomationAISegment: String, CaseIterable, Identifiable, Sendable, Hashable {
     case scenesAndRules
+    case workBreak
     case aiAndPlugins
 
     public var id: String { rawValue }
     public var l10nKey: String {
         switch self {
         case .scenesAndRules: return "settings.seg.scenesAndRules"
+        case .workBreak: return "settings.seg.workBreak"
         case .aiAndPlugins: return "settings.seg.aiAndPlugins"
         }
     }
@@ -388,6 +390,15 @@ public enum OmniSettingsSearchEngine {
             titleKey: "settings.automation.sectionTitle",
             subtitleKey: "settings.automation.hint",
             keywords: ["自动化", "触发", "规则", "联动", "automation", "trigger", "rule"]
+        ),
+        OmniSettingsSearchItem(
+            id: "work-break-reminder",
+            channel: .automationAndAI,
+            segmentID: OmniSettingsAutomationAISegment.workBreak.rawValue,
+            segmentL10nKey: OmniSettingsAutomationAISegment.workBreak.l10nKey,
+            titleKey: "workBreak.title",
+            subtitleKey: "workBreak.subtitle",
+            keywords: ["工作休息提醒", "休息", "久坐", "护眼", "饮水", "通知", "提醒", "break", "rest", "water", "eye", "reminder", "sedentary"]
         ),
         OmniSettingsSearchItem(
             id: "apple-intelligence",

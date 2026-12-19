@@ -48,19 +48,24 @@
 
 ## スクリーンショット
 
-### ライブ Bento コックピット＆再生中詳細
+### ライブ Bento コックピット・クイックカスタム・再生中詳細
 
 <table>
   <tr>
-    <td width="52%" align="center">
-      <strong>Liquid Glass Bento ライブコックピット</strong><br />
-      <sub>11 モジュール統合、<code>⌘K</code> コマンドパレット、シーンチップ、適応サイズ</sub><br /><br />
-      <img src="docs/assets/screenshots/en/console-cockpit.png" alt="Torus Bento Cockpit" width="350" />
+    <td width="31%" align="center" valign="bottom">
+      <strong>ライブコックピット</strong><br />
+      <sub>11 モジュール &amp; <code>⌘K</code></sub><br /><br />
+      <img src="docs/assets/screenshots/en/console-cockpit.webp" alt="Torus Bento Cockpit" height="380" />
     </td>
-    <td width="48%" align="center">
-      <strong>再生中コンパクト詳細ビュー</strong><br />
-      <sub>音楽アプリ＆主要ブラウザタブのメディア検出、シークバー、曲送り対応</sub><br /><br />
-      <img src="docs/assets/screenshots/en/console-now-playing.png" alt="Now Playing Drilldown" width="380" />
+    <td width="31%" align="center" valign="bottom">
+      <strong>クイックカスタム</strong><br />
+      <sub>アイコン・テーマ・ガラス</sub><br /><br />
+      <img src="docs/assets/screenshots/en/console-quick-customize.webp" alt="Slots and Quick Customize" height="380" />
+    </td>
+    <td width="38%" align="center" valign="bottom">
+      <strong>再生中詳細ビュー</strong><br />
+      <sub>カバー・シーク・曲送り</sub><br /><br />
+      <img src="docs/assets/screenshots/en/console-now-playing.webp" alt="Now Playing Drilldown" height="380" />
     </td>
   </tr>
 </table>
@@ -72,70 +77,110 @@
     <td width="50%" align="center">
       <strong>プライマリアイコン＆Dock 統合プレビュー</strong><br />
       <sub>Open Squircle (1:1) / Split Torus / Classic Ring と 4 種の Dock 背景</sub><br /><br />
-      <img src="docs/assets/screenshots/en/settings-01-primary-icon.png" alt="Primary Icon Settings" width="460" />
+      <img src="docs/assets/screenshots/en/settings-01-primary-icon.webp" alt="Primary Icon Settings" width="440" />
     </td>
     <td width="50%" align="center">
       <strong>14 スロット・カプセル並べ替え＆ノッチ保護</strong><br />
       <sub>縦方向ドラッグで並べ替え、ノッチ画面での自動折りたたみに対応</sub><br /><br />
-      <img src="docs/assets/screenshots/en/settings-02-multi-capsules.png" alt="Multi-Capsule Settings" width="460" />
+      <img src="docs/assets/screenshots/en/settings-02-multi-capsules.webp" alt="Multi-Capsule Settings" width="440" />
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <strong>8 テーマ＆連続 Liquid Glass 透過スライダー</strong><br />
-      <sub>Avionics Cobalt 標準アクセントと待機 GPU 負荷ゼロのスライドレンズ</sub><br /><br />
-      <img src="docs/assets/screenshots/en/settings-04-themes-glass.png" alt="Themes and Liquid Glass" width="460" />
+      <sub>Avionics Cobalt 標準アクセントと 0%–70% 調整・待機 GPU 負荷ゼロ</sub><br /><br />
+      <img src="docs/assets/screenshots/en/settings-04-themes-glass.webp" alt="Themes and Liquid Glass" width="440" />
     </td>
     <td width="50%" align="center">
-      <strong>オンデバイス Apple Intelligence＆JSON プラグイン</strong><br />
-      <sub>FoundationModels ローカル診断、AppIntents 連携、5 種の組み込みテンプレート</sub><br /><br />
-      <img src="docs/assets/screenshots/en/settings-11-ai-plugins.png" alt="Apple Intelligence and JSON Plugins" width="460" />
+      <strong>シーン・自動化＆オンデバイス Apple Intelligence</strong><br />
+      <sub>デスクスナップショット、ゼロポーリングルール、FoundationModels、JSON プラグイン</sub><br /><br />
+      <img src="docs/assets/screenshots/en/settings-10-scenes-automation.webp" alt="Scenes, Rules and AI" width="440" />
     </td>
   </tr>
 </table>
 
 <details>
-<summary>残り 8 つの設定画面を表示（シミュレータ＆図鑑、パネル順序、電源＆SMC、周辺機器＆DDC/CI、センサー、クリップボード、シーン＆ルール、一般＆ホットキー）</summary>
+<summary>残りのスクリーンショットをすべて表示（設定 7 画面、詳細 3 画面、クリップボード、アイコン図鑑 4 種）</summary>
 <br />
 <table>
   <tr>
     <td width="50%" align="center">
       <strong>ステージシミュレータ＆3 スタイル図鑑</strong><br /><br />
-      <img src="docs/assets/screenshots/en/settings-03-palette-guide.png" alt="Palette and Guide" width="460" />
+      <img src="docs/assets/screenshots/en/settings-03-palette-guide.webp" alt="Palette and Guide" width="440" />
     </td>
     <td width="50%" align="center">
       <strong>モジュール順序・パネルサイズ＆誤操作防止</strong><br /><br />
-      <img src="docs/assets/screenshots/en/settings-05-panel-layout.png" alt="Panel Layout" width="460" />
+      <img src="docs/assets/screenshots/en/settings-05-panel-layout.webp" alt="Panel Layout" width="440" />
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <strong>電力フロー＆充電上限（TorusPowerHelper XPC v4）</strong><br /><br />
-      <img src="docs/assets/screenshots/en/settings-06-power-awake.png" alt="Power and Awake" width="460" />
+      <img src="docs/assets/screenshots/en/settings-06-power-awake.webp" alt="Power and Awake" width="440" />
     </td>
     <td width="50%" align="center">
       <strong>Bluetooth 引継・再生中同期＆外付けディスプレイ DDC/CI</strong><br /><br />
-      <img src="docs/assets/screenshots/en/settings-07-peripherals-audio.png" alt="Peripherals and Display" width="460" />
+      <img src="docs/assets/screenshots/en/settings-07-peripherals-audio.webp" alt="Peripherals and Display" width="440" />
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <strong>テレメトリサンプリング＆通信速度単位</strong><br /><br />
-      <img src="docs/assets/screenshots/en/settings-08-vitals-sensors.png" alt="Vitals and Sensors" width="460" />
+      <img src="docs/assets/screenshots/en/settings-08-vitals-sensors.webp" alt="Vitals and Sensors" width="440" />
     </td>
     <td width="50%" align="center">
       <strong>SQLite WAL クリップボード＆プライバシーフィルタ</strong><br /><br />
-      <img src="docs/assets/screenshots/en/settings-09-clipboard.png" alt="Clipboard Settings" width="460" />
+      <img src="docs/assets/screenshots/en/settings-09-clipboard.webp" alt="Clipboard Settings" width="440" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="bottom">
+      <strong>一般設定・グローバルショートカット・5 言語＆バックアップ</strong><br /><br />
+      <img src="docs/assets/screenshots/en/settings-12-general-system.webp" alt="General Preferences" width="440" />
+    </td>
+    <td width="50%" align="center" valign="bottom">
+      <strong>13 種オプションカプセル図鑑</strong><br /><br />
+      <img src="docs/assets/screenshots/en/guide-capsules.webp" alt="Capsules Guide" height="392" />
+    </td>
+  </tr>
+</table>
+<br />
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>詳細 · CPU &amp; メモリ</strong><br /><br />
+      <img src="docs/assets/screenshots/en/drill-vitals-cpu-memory.webp" alt="CPU and Memory Drilldown" height="380" />
+    </td>
+    <td width="50%" align="center">
+      <strong>詳細 · GPU &amp; 温度・ファン</strong><br /><br />
+      <img src="docs/assets/screenshots/en/drill-vitals-gpu-thermal.webp" alt="GPU and Thermal Drilldown" height="380" />
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <strong>スマートシーン・デスクプロファイル＆自動化ルール</strong><br /><br />
-      <img src="docs/assets/screenshots/en/settings-10-scenes-automation.png" alt="Scenes and Rules" width="460" />
+      <strong>詳細 · メモリ &amp; Swap</strong><br /><br />
+      <img src="docs/assets/screenshots/en/drill-vitals-memory-gpu.webp" alt="Memory and Swap Drilldown" height="380" />
     </td>
     <td width="50%" align="center">
-      <strong>一般設定・グローバルショートカット・5 言語＆バックアップ</strong><br /><br />
-      <img src="docs/assets/screenshots/en/settings-12-general-system.png" alt="General Preferences" width="460" />
+      <strong>独立クリップボードパネル</strong><br /><br />
+      <img src="docs/assets/screenshots/en/console-clipboard-panel.webp" alt="Clipboard Panel" height="380" />
+    </td>
+  </tr>
+</table>
+<br />
+<table>
+  <tr>
+    <td width="33%" align="center" valign="bottom">
+      <strong>Open Squircle (1:1)</strong><br /><br />
+      <img src="docs/assets/screenshots/en/guide-squircle.webp" alt="Open Squircle Guide" height="300" />
+    </td>
+    <td width="33%" align="center" valign="bottom">
+      <strong>Split Torus</strong><br /><br />
+      <img src="docs/assets/screenshots/en/guide-split-torus.webp" alt="Split Torus Guide" height="300" />
+    </td>
+    <td width="33%" align="center" valign="bottom">
+      <strong>Classic 3-in-1 Ring</strong><br /><br />
+      <img src="docs/assets/screenshots/en/guide-classic-ring.webp" alt="Classic 3-in-1 Ring Guide" height="300" />
     </td>
   </tr>
 </table>
@@ -147,7 +192,7 @@
 
 | 純ネイティブ実装＆アイコン統一 | 3 主アイコン＆13 カプセル | 8 チャンネル設定＆Liquid Glass | 実ハードウェア検証＆待機負荷ゼロ |
 | :--- | :--- | :--- | :--- |
-| Electron や WebView を使わない Swift 6 + C/IOKit/Mach 設計。Finder 用アイコンと Dock タイルは彫刻風ブランドブルー背景＋**Avionics Cobalt** を標準採用。 | 対称設計の **Open Squircle (1:1)**、**Split Torus**、**Classic 3-in-1 Ring** を即時切替。14 スロット並べ替えとノッチ保護を搭載。 | `⌘F` 検索可能な 4 グループ 8 チャンネル設定、ライブプレビュー舞台、`0%–100%` Liquid Glass 調整、待機 GPU 消費ゼロのレンズ効果。 | 書き込み後の実値リードバック検証により偽装表示を排除。画面消灯時はポーリング停止、`FoundationModels` も完全オフライン実行。 |
+| Electron や WebView を使わない Swift 6 + C/IOKit/Mach 設計。Finder 用アイコンと Dock タイルは彫刻風ブランドブルー背景＋**Avionics Cobalt** を標準採用。 | 対称設計の **Open Squircle (1:1)**、**Split Torus**、**Classic 3-in-1 Ring** を即時切替。14 スロット並べ替えとノッチ保護を搭載。 | `⌘F` 検索可能な 4 グループ 8 チャンネル設定、ライブプレビュー舞台、`0%–70%` Liquid Glass 調整、待機 GPU 消費ゼロのレンズ効果。 | 書き込み後の実値リードバック検証により偽装表示を排除。画面消灯時はポーリング停止、`FoundationModels` も完全オフライン実行。 |
 
 ---
 

@@ -172,6 +172,7 @@
                 <li><strong>3 套对称主图标</strong>：<strong>双豁口方环 (1:1)</strong>（默认）、<strong>双弧环枢</strong>、<strong>经典三合一微环</strong>；</li>
                 <li><strong>外环色彩语义优先级</strong>：防休眠保活（琥珀橙） &gt; 低电量警告（红） &gt; 低电量模式（黄） &gt; 充电中（绿） &gt; 插电稳态（青蓝）。</li>
                 <li><strong>13 类可选微胶囊</strong>：支持拖拽全序排列及「极紧 1pt / 紧凑 2pt / 舒展 5pt」间距，刘海屏机型开启自动折叠后将从尾部依次收起，并始终保留最核心的菜单栏主图标。</li>
+                <li><strong>菜单栏默认定位与 Liquid Glass 清晰上限</strong>：首次启动基于标准 <code>NSStatusItem Preferred Position</code> 默认置于系统电池与 Wi-Fi 图标旁（不覆盖用户按住 <code>⌘</code> 拖动后的位置，设置页提供一键重置）；全应用 Liquid Glass 通透度锁定在 <code>0%–70%</code>（单层原生 <code>Glass.regular</code> + 等亮度柔雾），确保文字自然锐利。</li>
               </ul>
             </section>
 
@@ -325,6 +326,7 @@ swift build --disable-sandbox</code></pre>
                 <li><strong>Three Symmetric Styles</strong>: <strong>Open Squircle (1:1, default)</strong>, <strong>Split Torus</strong>, and <strong>Classic 3-in-1 Ring</strong>.</li>
                 <li><strong>Ring Color Priority</strong>: Keep Awake (Amber) &gt; Low Battery (Red) &gt; Low Power Mode (Yellow) &gt; Charging (Green) &gt; Plugged Idle (Cyan).</li>
                 <li><strong>Compact Multi-Capsule Strip</strong>: Reorderable 14-slot strip with ultra-tight spacing (`1 / 2 / 5 pt`) and Notch Overflow Guard collapsing trailing pills first while keeping the primary hub visible.</li>
+                <li><strong>Smart Placement &amp; Liquid Glass Ceiling</strong>: Uses standard <code>NSStatusItem Preferred Position</code> to seed first-launch placement near the system Battery and Wi-Fi icons without overriding user <code>⌘-drag</code> order (plus a one-click reset in Settings). Liquid Glass intensity is capped at <code>0%–70%</code> on single-layer native <code>Glass.regular</code> with equal-luminance frost for crisp legibility.</li>
               </ul>
             </section>
 
@@ -382,7 +384,7 @@ swift build --disable-sandbox</code></pre>
   <footer class="apple-footer">
     <div class="apple-container footer-wrap">
       <div class="footer-top">
-        <span data-i18n="footer.note">Torus 完全在本地 Mac 运行，不收集任何使用统计、硬件序列号或剪贴板内容。</span>
+        <span data-i18n="footer.note">Torus 完全在本地 Mac 运行，不收集任何使用统计、硬件序列号或剪贴板内容。Torus 为独立开源项目，与 Apple Inc. 不存在隶属、赞助或官方合作关系。</span>
       </div>
       <div class="footer-bottom">
         <span>Copyright &copy; 2026 LunvexAI / Torus contributors.</span>

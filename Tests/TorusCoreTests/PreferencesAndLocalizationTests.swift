@@ -973,7 +973,7 @@ final class PreferencesAndLocalizationTests: XCTestCase {
 
         let frosted = OmniLiquidGlassProfile.resolve(
             backdropStyle: .glass,
-            intensity: 0.35,
+            intensity: 0.25,
             isClassicTheme: true,
             reduceTransparency: false
         )
@@ -983,12 +983,21 @@ final class PreferencesAndLocalizationTests: XCTestCase {
 
         let balanced = OmniLiquidGlassProfile.resolve(
             backdropStyle: .glass,
-            intensity: 0.65,
+            intensity: 0.50,
             isClassicTheme: true,
             reduceTransparency: false
         )
         XCTAssertEqual(balanced.tier, .balanced)
         XCTAssertFalse(balanced.prefersClearGlassStyle)
+
+        let defaultBalanced = OmniLiquidGlassProfile.resolve(
+            backdropStyle: .glass,
+            intensity: 0.65,
+            isClassicTheme: true,
+            reduceTransparency: false
+        )
+        XCTAssertEqual(defaultBalanced.tier, .balanced)
+        XCTAssertFalse(defaultBalanced.prefersClearGlassStyle)
 
         let crystal = OmniLiquidGlassProfile.resolve(
             backdropStyle: .glass,
@@ -996,8 +1005,9 @@ final class PreferencesAndLocalizationTests: XCTestCase {
             isClassicTheme: false,
             reduceTransparency: false
         )
+        XCTAssertEqual(crystal.effectiveIntensity, OmniLiquidGlassProfile.maxGlassTransparency, accuracy: 0.0001)
         XCTAssertEqual(crystal.tier, .crystal)
-        XCTAssertTrue(crystal.prefersClearGlassStyle)
+        XCTAssertFalse(crystal.prefersClearGlassStyle)
         XCTAssertLessThan(crystal.atmosphereBaseOpacity, frosted.atmosphereBaseOpacity)
         XCTAssertGreaterThan(crystal.specularHighlightOpacity, frosted.specularHighlightOpacity)
 
@@ -1007,6 +1017,8 @@ final class PreferencesAndLocalizationTests: XCTestCase {
             isClassicTheme: true,
             reduceTransparency: false
         )
+        XCTAssertEqual(crystalClassic.effectiveIntensity, 0.70, accuracy: 0.0001)
+        XCTAssertFalse(crystalClassic.prefersClearGlassStyle)
         XCTAssertLessThan(crystalClassic.cardFillOpacityLightClassic, balanced.cardFillOpacityLightClassic)
         XCTAssertLessThan(balanced.cardFillOpacityLightClassic, frosted.cardFillOpacityLightClassic)
         XCTAssertEqual(solidProfile.specularHighlightOpacity, 0.0, accuracy: 0.0001)
@@ -1017,20 +1029,22 @@ final class PreferencesAndLocalizationTests: XCTestCase {
         XCTAssertEqual(decodedLegacy.liquidGlassIntensity, 0.65, accuracy: 0.0001)
 
         var clamped = OmniSceneState(liquidGlassIntensity: 2.5)
-        XCTAssertEqual(clamped.liquidGlassIntensity, 1.0, accuracy: 0.0001)
+        XCTAssertEqual(clamped.liquidGlassIntensity, OmniLiquidGlassProfile.maxGlassTransparency, accuracy: 0.0001)
         clamped = OmniSceneState(liquidGlassIntensity: -0.4)
         XCTAssertEqual(clamped.liquidGlassIntensity, 0.0, accuracy: 0.0001)
 
+        // 旧版 > 0.70 的持久化偏好必须在解码与 apply 时钳制到官方清晰度上限 0.70
         let prefs = OmniPreferencesStore.AppearancePreferences(
             panelBackdropStyle: .glass,
             liquidGlassIntensity: 0.88
         )
+        XCTAssertEqual(prefs.liquidGlassIntensity, 0.70, accuracy: 0.0001)
         let data = try JSONEncoder().encode(prefs)
         let decoded = try JSONDecoder().decode(OmniPreferencesStore.AppearancePreferences.self, from: data)
-        XCTAssertEqual(decoded.liquidGlassIntensity, 0.88, accuracy: 0.0001)
+        XCTAssertEqual(decoded.liquidGlassIntensity, 0.70, accuracy: 0.0001)
         var restored = OmniSceneState()
         decoded.apply(to: &restored)
-        XCTAssertEqual(restored.liquidGlassIntensity, 0.88, accuracy: 0.0001)
+        XCTAssertEqual(restored.liquidGlassIntensity, 0.70, accuracy: 0.0001)
     }
 
     func testEnablingCapsuleAutoEnablesHoverAndPersistsOrder() throws {
@@ -1252,5 +1266,56 @@ final class PreferencesAndLocalizationTests: XCTestCase {
             )
         )
         XCTAssertEqual(userChoseSystemPrefs.appearance.dockBackgroundStyle, .system)
+    }
+
+    func testStatusItemPositionPolicySeedsOnceAndRespectsUserDrag() {
+        let suiteName = "com.torus.tests.statusItemPosition.\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suiteName) else {
+            XCTFail("Failed to create isolated UserDefaults suite")
+            return
+        }
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let key = OmniStatusItemPositionPolicy.preferredPositionKey(
+            for: OmniStatusItemPositionPolicy.mainAutosaveName
+        )
+        XCTAssertEqual(key, "NSStatusItem Preferred Position com.torus.statusitem.main")
+
+        // 首次预置写入系统 Wi-Fi / 电池旁默认推荐偏移（238.0）
+        let didSeed = OmniStatusItemPositionPolicy.seedPreferredPositionIfUnset(
+            autosaveName: OmniStatusItemPositionPolicy.mainAutosaveName,
+            defaultPosition: OmniStatusItemPositionPolicy.defaultMainPreferredPosition,
+            userDefaults: defaults
+        )
+        XCTAssertTrue(didSeed)
+        XCTAssertEqual(defaults.double(forKey: key), 238.0, accuracy: 0.0001)
+
+        // 旧版出厂默认值（1.0）静默迁移至 238.0
+        defaults.set(1.0, forKey: key)
+        let didMigrateLegacy = OmniStatusItemPositionPolicy.seedPreferredPositionIfUnset(
+            autosaveName: OmniStatusItemPositionPolicy.mainAutosaveName,
+            defaultPosition: OmniStatusItemPositionPolicy.defaultMainPreferredPosition,
+            userDefaults: defaults
+        )
+        XCTAssertTrue(didMigrateLegacy)
+        XCTAssertEqual(defaults.double(forKey: key), 238.0, accuracy: 0.0001)
+
+        // 模拟用户按住 Command 拖动图标到自定义位置后，再次启动不得覆盖
+        defaults.set(186.0, forKey: key)
+        let didSeedAgain = OmniStatusItemPositionPolicy.seedPreferredPositionIfUnset(
+            autosaveName: OmniStatusItemPositionPolicy.mainAutosaveName,
+            defaultPosition: OmniStatusItemPositionPolicy.defaultMainPreferredPosition,
+            userDefaults: defaults
+        )
+        XCTAssertFalse(didSeedAgain)
+        XCTAssertEqual(defaults.double(forKey: key), 186.0, accuracy: 0.0001)
+
+        // 用户主动点击重置默认位置后恢复到 238.0
+        OmniStatusItemPositionPolicy.resetPreferredPositionToRightmost(
+            autosaveName: OmniStatusItemPositionPolicy.mainAutosaveName,
+            defaultPosition: OmniStatusItemPositionPolicy.defaultMainPreferredPosition,
+            userDefaults: defaults
+        )
+        XCTAssertEqual(defaults.double(forKey: key), 238.0, accuracy: 0.0001)
     }
 }

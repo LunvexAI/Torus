@@ -10,6 +10,7 @@ public enum OmniSystemAppearance: String, CaseIterable, Sendable, Equatable {
 
     /// 应用独立外观偏好键（避免污染或误用系统级 AppleInterfaceStyle 造成状态卡死）
     public static let storageKey = "com.torus.app.appearanceMode"
+    public static let didChangeNotification = Notification.Name("com.torus.app.appearanceModeDidChange")
 
     public static func current(defaults: UserDefaults = .standard) -> OmniSystemAppearance {
         if let raw = defaults.string(forKey: storageKey),
@@ -46,6 +47,7 @@ public enum OmniSystemAppearance: String, CaseIterable, Sendable, Equatable {
                 win.appearance = nsAppearance
             }
         }
+        NotificationCenter.default.post(name: Self.didChangeNotification, object: nil)
         #endif
     }
 
@@ -60,6 +62,7 @@ public enum OmniSystemAppearance: String, CaseIterable, Sendable, Equatable {
         for win in windows {
             win.appearance = target
         }
+        NotificationCenter.default.post(name: Self.didChangeNotification, object: nil)
     }
     #endif
 }
@@ -213,6 +216,7 @@ public enum OmniPanelRoute: String, Sendable, Equatable, Hashable {
     case ethernetDetails     // 以太网详情页（链路速度、接口名、IPv4/IPv6、路由器、DNS、互联网共享）
     case audioDetails        // 音频与外接显示详情页（输出设备列表、AirPods聆听模式、麦克风输入切换、DDC/Gamma显示控制）
     case nowPlayingDetails   // 正在播放曲目详情与控制页（封面、进度条、切歌、播放器联动）
+    case workBreakDetails    // 工作休息提醒详情与快捷设置页（统一 Liquid Glass 下拉面板）
     case inputSourceList     // 键盘输入法切换列表页
     case systemVitalsDetails // 设备性能详情页（CPU、内存压力、GPU、温度风扇、磁盘空间与I/O）
     case pluginDetails       // 本地只读 JSON 图标插件详情与交互测试页

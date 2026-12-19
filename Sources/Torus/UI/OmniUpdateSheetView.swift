@@ -16,6 +16,7 @@ public struct OmniUpdateSheetView: View {
     var onClose: () -> Void
     @ObservedObject private var updater = OmniUpdaterController.shared
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     public init(viewModel: OmniConsoleViewModel, onClose: @escaping () -> Void = {}) {
         self.viewModel = viewModel
@@ -41,7 +42,11 @@ public struct OmniUpdateSheetView: View {
     }
 
     public var body: some View {
-        Group {
+        let usesCrystalDarkGlass = OmniPanelAppearancePolicy.usesSmokedDarkGlass(
+            backdropStyle: viewModel.scene.panelBackdropStyle,
+            reduceTransparency: reduceTransparency
+        )
+        return Group {
             if let update = updater.availableUpdate {
                 if isCompactProgressOrReadyStage {
                     compactProgressOrReadyView(update: update)
@@ -64,6 +69,7 @@ public struct OmniUpdateSheetView: View {
         .environment(\.omniVisualTheme, viewModel.scene.visualTheme)
         .environment(\.omniLiquidGlassIntensity, viewModel.scene.liquidGlassIntensity)
         .environment(\.omniPanelBackdropStyle, viewModel.scene.panelBackdropStyle)
+        .preferredColorScheme(usesCrystalDarkGlass ? .dark : nil)
         .tint(brandAccent)
     }
 

@@ -48,19 +48,24 @@
 
 ## Screenshots
 
-### Live Bento Cockpit &amp; Now Playing Drilldown
+### Live Bento Cockpit, Quick Customize &amp; Now Playing
 
 <table>
   <tr>
-    <td width="52%" align="center">
-      <strong>Liquid Glass Bento Cockpit</strong><br />
-      <sub>11 unified modules, <code>⌘K</code> command drawer, quick scene chips, and route-adaptive sizing</sub><br /><br />
-      <img src="docs/assets/screenshots/en/console-cockpit.png" alt="Torus Live Bento Cockpit" width="350" />
+    <td width="31%" align="center" valign="bottom">
+      <strong>Bento Cockpit</strong><br />
+      <sub>11 modules &amp; <code>⌘K</code> drawer</sub><br /><br />
+      <img src="docs/assets/screenshots/en/console-cockpit.webp" alt="Torus Live Bento Cockpit" height="380" />
     </td>
-    <td width="48%" align="center">
-      <strong>Now Playing Compact Drilldown</strong><br />
-      <sub>Desktop players &amp; browser media tabs with artwork, seek bar, and quick transport</sub><br /><br />
-      <img src="docs/assets/screenshots/en/console-now-playing.png" alt="Now Playing Compact Drilldown" width="380" />
+    <td width="31%" align="center" valign="bottom">
+      <strong>Slots &amp; Quick Customize</strong><br />
+      <sub>Styles, themes &amp; glass</sub><br /><br />
+      <img src="docs/assets/screenshots/en/console-quick-customize.webp" alt="Slots and Quick Customize" height="380" />
+    </td>
+    <td width="38%" align="center" valign="bottom">
+      <strong>Now Playing Drilldown</strong><br />
+      <sub>Artwork, seek &amp; transport</sub><br /><br />
+      <img src="docs/assets/screenshots/en/console-now-playing.webp" alt="Now Playing Compact Drilldown" height="380" />
     </td>
   </tr>
 </table>
@@ -72,78 +77,118 @@
     <td width="50%" align="center">
       <strong>Primary Icon &amp; Unified App/Dock Preview</strong><br />
       <sub>Open Squircle (1:1), Split Torus, Classic Ring, and 4 Dock tile backdrops</sub><br /><br />
-      <img src="docs/assets/screenshots/en/settings-01-primary-icon.png" alt="Primary Icon Settings" width="460" />
+      <img src="docs/assets/screenshots/en/settings-01-primary-icon.webp" alt="Primary Icon Settings" width="440" />
     </td>
     <td width="50%" align="center">
       <strong>14-Slot Capsule Manager &amp; Reordering</strong><br />
       <sub>Smooth vertical drag-reorder, notch overflow protection, and per-capsule hover toggles</sub><br /><br />
-      <img src="docs/assets/screenshots/en/settings-02-multi-capsules.png" alt="Multi-Capsule Manager Settings" width="460" />
+      <img src="docs/assets/screenshots/en/settings-02-multi-capsules.webp" alt="Multi-Capsule Manager Settings" width="440" />
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <strong>8 Visual Themes &amp; Continuous Liquid Glass</strong><br />
-      <sub>Avionics Cobalt default accent, 8 atmosphere themes, and zero-idle-GPU sliding lenses</sub><br /><br />
-      <img src="docs/assets/screenshots/en/settings-04-themes-glass.png" alt="Themes and Liquid Glass Settings" width="460" />
+      <sub>Avionics Cobalt default accent, 0%–70% calibrated Liquid Glass, and zero-idle-GPU lenses</sub><br /><br />
+      <img src="docs/assets/screenshots/en/settings-04-themes-glass.webp" alt="Themes and Liquid Glass Settings" width="440" />
     </td>
     <td width="50%" align="center">
-      <strong>On-Device Apple Intelligence &amp; JSON Plugins</strong><br />
-      <sub>Live FoundationModels check, AppIntents shortcuts, and 5 built-in read-only templates</sub><br /><br />
-      <img src="docs/assets/screenshots/en/settings-11-ai-plugins.png" alt="Apple Intelligence and Local JSON Plugins" width="460" />
+      <strong>Smart Scenes, Automation &amp; Apple Intelligence</strong><br />
+      <sub>Desk snapshots, zero-polling rules, local FoundationModels, and JSON plugins</sub><br /><br />
+      <img src="docs/assets/screenshots/en/settings-10-scenes-automation.webp" alt="Scenes, Rules and AI Settings" width="440" />
     </td>
   </tr>
 </table>
 
 <details>
-<summary>Explore all 8 remaining Settings channels (Simulator &amp; Palette, Panel Order, Power &amp; SMC, Peripherals &amp; DDC/CI, Vitals, Clipboard, Scenes &amp; Rules, General &amp; Hotkeys)</summary>
+<summary>Explore all remaining screenshots (7 Settings channels, 3 Vitals drilldowns, Clipboard panel, and 4 Icon Guides)</summary>
 <br />
 <table>
   <tr>
     <td width="50%" align="center">
       <strong>Unified Stage Simulator, Palette &amp; Three-Style Guide</strong><br />
       <sub>Zero-side-effect live stage, semantic hex overrides, and 3 primary icon guides</sub><br /><br />
-      <img src="docs/assets/screenshots/en/settings-03-palette-guide.png" alt="Palette and Guide Settings" width="460" />
+      <img src="docs/assets/screenshots/en/settings-03-palette-guide.webp" alt="Palette and Guide Settings" width="440" />
     </td>
     <td width="50%" align="center">
       <strong>Console Module Ordering, Sizing &amp; Scroll Guards</strong><br />
       <sub>Reorder all 11 modules, switch Compact/Panoramic/Wide layouts, and scroll-wheel locks</sub><br /><br />
-      <img src="docs/assets/screenshots/en/settings-05-panel-layout.png" alt="Console and Panel Layout Settings" width="460" />
+      <img src="docs/assets/screenshots/en/settings-05-panel-layout.webp" alt="Console and Panel Layout Settings" width="440" />
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <strong>Power Flow, Awake Guard &amp; Privileged Helper</strong><br />
       <sub>AppleSMC charge limits (50%–95%), low-battery auto-release, and XPC v4 status</sub><br /><br />
-      <img src="docs/assets/screenshots/en/settings-06-power-awake.png" alt="Power and Awake Settings" width="460" />
+      <img src="docs/assets/screenshots/en/settings-06-power-awake.webp" alt="Power and Awake Settings" width="440" />
     </td>
     <td width="50%" align="center">
       <strong>Bluetooth Takeover, Now Playing &amp; Multi-Display DDC/CI</strong><br />
       <sub>Per-ear AirPods battery, browser media tracking, and read-back verified DDC/CI</sub><br /><br />
-      <img src="docs/assets/screenshots/en/settings-07-peripherals-audio.png" alt="Peripherals and Display Settings" width="460" />
+      <img src="docs/assets/screenshots/en/settings-07-peripherals-audio.webp" alt="Peripherals and Display Settings" width="440" />
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <strong>System Vitals Cadence, Sensors &amp; Speed Formatting</strong><br />
       <sub>Split fast/slow polling presets, thermal/fan sensors, and Pinyin input label</sub><br /><br />
-      <img src="docs/assets/screenshots/en/settings-08-vitals-sensors.png" alt="Vitals and Sensors Settings" width="460" />
+      <img src="docs/assets/screenshots/en/settings-08-vitals-sensors.webp" alt="Vitals and Sensors Settings" width="440" />
     </td>
     <td width="50%" align="center">
       <strong>SQLite Clipboard Workbench, Pins &amp; Privacy Filters</strong><br />
       <sub>1–999 WAL history, hover preview delay, screenshot watcher, and 3D ignore rules</sub><br /><br />
-      <img src="docs/assets/screenshots/en/settings-09-clipboard.png" alt="Clipboard Settings" width="460" />
+      <img src="docs/assets/screenshots/en/settings-09-clipboard.webp" alt="Clipboard Settings" width="440" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="bottom">
+      <strong>General Preferences, Hotkeys, 5 Languages &amp; Backup</strong><br />
+      <sub>Native login startup, Carbon shortcuts, instant locale switching, and JSON import/export</sub><br /><br />
+      <img src="docs/assets/screenshots/en/settings-12-general-system.webp" alt="General Preferences Settings" width="440" />
+    </td>
+    <td width="50%" align="center" valign="bottom">
+      <strong>13 Optional Menu Bar Capsules Guide</strong><br />
+      <sub>Visual index for Now Playing, CPU, GPU, RAM, Network, Temp, Disk, Power, and Plugins</sub><br /><br />
+      <img src="docs/assets/screenshots/en/guide-capsules.webp" alt="Optional Menu Bar Capsules Guide" height="392" />
+    </td>
+  </tr>
+</table>
+<br />
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>Vitals Drilldown · CPU &amp; Memory</strong><br /><br />
+      <img src="docs/assets/screenshots/en/drill-vitals-cpu-memory.webp" alt="CPU and Memory Drilldown" height="380" />
+    </td>
+    <td width="50%" align="center">
+      <strong>Vitals Drilldown · GPU &amp; Thermal</strong><br /><br />
+      <img src="docs/assets/screenshots/en/drill-vitals-gpu-thermal.webp" alt="GPU and Thermal Drilldown" height="380" />
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <strong>Smart Scenes, Desk Profiles &amp; Edge Automations</strong><br />
-      <sub>Multi-display hot-plug snapshots and zero-polling <code>Trigger -> Action</code> rules</sub><br /><br />
-      <img src="docs/assets/screenshots/en/settings-10-scenes-automation.png" alt="Scenes and Automation Settings" width="460" />
+      <strong>Vitals Drilldown · Memory &amp; Swap</strong><br /><br />
+      <img src="docs/assets/screenshots/en/drill-vitals-memory-gpu.webp" alt="Memory and Swap Drilldown" height="380" />
     </td>
     <td width="50%" align="center">
-      <strong>General Preferences, Hotkeys, 5 Languages &amp; Backup</strong><br />
-      <sub>Native login startup, Carbon shortcuts, instant locale switching, and JSON import/export</sub><br /><br />
-      <img src="docs/assets/screenshots/en/settings-12-general-system.png" alt="General Preferences Settings" width="460" />
+      <strong>Persistent Clipboard Panel</strong><br /><br />
+      <img src="docs/assets/screenshots/en/console-clipboard-panel.webp" alt="Persistent Clipboard Panel" height="380" />
+    </td>
+  </tr>
+</table>
+<br />
+<table>
+  <tr>
+    <td width="33%" align="center" valign="bottom">
+      <strong>Open Squircle (1:1)</strong><br /><br />
+      <img src="docs/assets/screenshots/en/guide-squircle.webp" alt="Open Squircle Guide" height="300" />
+    </td>
+    <td width="33%" align="center" valign="bottom">
+      <strong>Split Torus</strong><br /><br />
+      <img src="docs/assets/screenshots/en/guide-split-torus.webp" alt="Split Torus Guide" height="300" />
+    </td>
+    <td width="33%" align="center" valign="bottom">
+      <strong>Classic 3-in-1 Ring</strong><br /><br />
+      <img src="docs/assets/screenshots/en/guide-classic-ring.webp" alt="Classic 3-in-1 Ring Guide" height="300" />
     </td>
   </tr>
 </table>
@@ -155,7 +200,7 @@
 
 | Native Craft &amp; Unified Identity | 3 Primary Styles &amp; 13 Capsules | 8-Channel Settings &amp; Liquid Glass | Hardware Truth &amp; Zero Idle Polling |
 | :--- | :--- | :--- | :--- |
-| Written in Swift 6 + C/IOKit/Mach with zero Electron or WebView bloat. Static Finder artwork and dynamic Dock tiles share the sculpted Brand Blue polar-radar squircle paired with **Avionics Cobalt** by default. | Ships with four-way symmetric **Open Squircle (1:1)** (`prismCapsule`), **Split Torus**, and **Classic 3-in-1 Ring**. Drag-reorder 14 menu bar slots with automatic notch-overflow protection. | Searchable (`⌘F`) **4-Group, 8-Channel** sidebar with live menu bar/Dock stage previews, `0%–100%` Liquid Glass tuning, and transient sliding lenses with zero idle GPU draw. | Hardware writes read back before updating UI — never optimistic fakes. Zero polling on display sleep, edge-triggered desk rules, and strict on-device `FoundationModels` inference. |
+| Written in Swift 6 + C/IOKit/Mach with zero Electron or WebView bloat. Static Finder artwork and dynamic Dock tiles share the sculpted Brand Blue polar-radar squircle paired with **Avionics Cobalt** by default. | Ships with four-way symmetric **Open Squircle (1:1)** (`prismCapsule`), **Split Torus**, and **Classic 3-in-1 Ring**. Drag-reorder 14 menu bar slots with automatic notch-overflow protection. | Searchable (`⌘F`) **4-Group, 8-Channel** sidebar with live menu bar/Dock stage previews, `0%–70%` Liquid Glass tuning, and transient sliding lenses with zero idle GPU draw. | Hardware writes read back before updating UI — never optimistic fakes. Zero polling on display sleep, edge-triggered desk rules, and strict on-device `FoundationModels` inference. |
 
 ---
 
